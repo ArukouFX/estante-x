@@ -8,7 +8,7 @@ from pathlib import Path
 
 APP = "estante-x"
 NOMBRE = "Estante X"
-VERSION = "0.4.1"
+VERSION = "0.4.2"
 
 HOME = Path.home()
 CONF_DIR = HOME / ".config" / APP
@@ -21,6 +21,7 @@ CAPTURAS_DIR = DATA_DIR / "capturas"
 MINIATURAS_DIR = DATA_DIR / "miniaturas"
 AUTOSTART_FILE = HOME / ".config" / "autostart" / f"{APP}.desktop"
 WEB_DIR = Path(__file__).resolve().parent / "web"
+ICONO = WEB_DIR / "icono.svg"
 PROYECTO_DIR = Path(__file__).resolve().parent.parent
 
 OLD_CONF = HOME / ".config" / "mi-launcher"
@@ -91,6 +92,13 @@ def migrar_desde_mi_launcher():
     return True
 
 
+def icono_app():
+    """Icono de Estante X; si Qt no puede leer SVG, el icono genérico de juegos del tema."""
+    from PyQt6.QtGui import QIcon
+    ic = QIcon(str(ICONO))
+    return QIcon.fromTheme("applications-games") if ic.pixmap(32).isNull() else ic
+
+
 def comando_lanzar():
     """Comando con el que se arranca Estante X (para el inicio automatico)."""
     exe = shutil.which(APP)
@@ -111,7 +119,7 @@ def set_autostart(enabled):
             cmd = f"env PYTHONPATH={shlex.quote(str(PROYECTO_DIR))} {cmd}"
         AUTOSTART_FILE.write_text(
             "[Desktop Entry]\nType=Application\nName=Estante X\n"
-            f"Exec={cmd}\nIcon=applications-games\nX-KDE-autostart-phase=2\n",
+            f"Exec={cmd}\nIcon={ICONO}\nX-KDE-autostart-phase=2\n",
             encoding="utf-8")
     elif AUTOSTART_FILE.exists():
         AUTOSTART_FILE.unlink()

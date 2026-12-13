@@ -21,6 +21,7 @@ def main():
     app.setApplicationName(rutas.APP)
     app.setApplicationDisplayName(rutas.NOMBRE)
     app.setDesktopFileName(rutas.APP)
+    app.setWindowIcon(rutas.icono_app())
     app.setQuitOnLastWindowClosed(False)      # la ventana se oculta mientras juegas
     from .ventana import Ventana
     w = Ventana()

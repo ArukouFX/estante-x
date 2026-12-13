@@ -15,7 +15,7 @@ preguntar() { read -r -p "$1 [S/n] " r; [[ ! "$r" =~ ^[nN]$ ]]; }
 
 if command -v pacman >/dev/null; then
     echo "==> Dependencias (pacman)"
-    sudo pacman -S --needed python-pyqt6 python-pyqt6-webengine
+    sudo pacman -S --needed python-pyqt6 python-pyqt6-webengine qt6-svg
     echo "Opcionales: python-evdev (mando), spectacle (capturas), gamemode, mangohud, gamescope."
     if preguntar "¿Instalar los opcionales?"; then
         sudo pacman -S --needed python-evdev spectacle gamemode mangohud gamescope
@@ -33,6 +33,10 @@ else
     "$DIR/.venv/bin/pip" install --upgrade pip
     "$DIR/.venv/bin/pip" install PyQt6 PyQt6-WebEngine evdev
 fi
+
+echo "==> Icono"
+install -Dm644 "$DIR/estante_x/web/icono.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/estante-x.svg"
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 
 echo "==> Lanzador en $BIN/estante-x"
 mkdir -p "$BIN" "$APPS"

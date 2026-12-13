@@ -1,5 +1,8 @@
 # Cambios
 
+## 0.4.2
+- Nuevo logo con un mando: barra superior, icono de la aplicación, bandeja del sistema, menú de aplicaciones y página del control remoto.
+
 ## 0.4.1
 - Licencia MIT.
 - Manual completo en el README: instalación, uso, guía para modificar el código y solución de problemas.

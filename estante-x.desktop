@@ -4,6 +4,6 @@ Name=Estante X
 GenericName=Launcher de juegos
 Comment=Tu biblioteca de juegos en una estantería 3D
 Exec=estante-x
-Icon=applications-games
+Icon=estante-x
 Categories=Game;
 Keywords=juegos;launcher;steam;lutris;heroic;emuladores;

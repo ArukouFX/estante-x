@@ -1,4 +1,6 @@
-# Estante X
+<p align="center"><img src="estante_x/web/icono.svg" width="110" alt="Logo de Estante X"></p>
+
+<h1 align="center">Estante X</h1>
 
 Launcher de juegos para Linux con tu biblioteca en una estantería 3D. Reúne juegos de Steam, Lutris, Heroic (Epic, GOG, Amazon), emuladores y ejecutables propios; sigue tus partidas, te premia con logros, guarda capturas con el mando y se controla desde el móvil.
 
@@ -380,3 +382,5 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 ## Licencia
 
 Estante X se distribuye bajo la [licencia MIT](LICENSE). Puedes usarlo, modificarlo y redistribuirlo libremente, manteniendo el aviso de copyright.
+
+El dibujo del mando del logo proviene de [SVG Repo](https://www.svgrepo.com/) («game controller gaming»).

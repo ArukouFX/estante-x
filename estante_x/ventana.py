@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import (QBuffer, QByteArray, QEvent, QIODevice, QObject, Qt, QTimer, QUrl,
                           pyqtSignal, pyqtSlot)
-from PyQt6.QtGui import QColor, QIcon, QKeyEvent, QKeySequence, QShortcut
+from PyQt6.QtGui import QColor, QKeyEvent, QKeySequence, QShortcut
 from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
@@ -196,7 +196,7 @@ class Ventana(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(rutas.NOMBRE)
-        self.setWindowIcon(QIcon.fromTheme("applications-games"))
+        self.setWindowIcon(rutas.icono_app())
         self.migrado = rutas.migrar_desde_mi_launcher()
         self.config = {**DEFAULT_CONFIG, **load_json(CONFIG_FILE, {})}
         self.load_data()

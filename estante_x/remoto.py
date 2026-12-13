@@ -101,6 +101,9 @@ class Remoto(QObject):
                 if u.path == "/":
                     body = (WEB_DIR / "remoto.html").read_bytes()
                     return self._send(200, body, "text/html; charset=utf-8")
+                if u.path in ("/logo.svg", "/icono.svg"):
+                    body = (WEB_DIR / u.path[1:]).read_bytes()
+                    return self._send(200, body, "image/svg+xml", {"Cache-Control": "max-age=86400"})
                 if not self._auth():
                     return self._json({"error": "pin"}, 401)
                 if u.path == "/api/estado":
