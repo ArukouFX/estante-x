@@ -4,5 +4,8 @@
 DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 [ -d "$DIR/estante_x" ] || DIR=/usr/share/estante-x
 PY=python3
+# instalado como paquete: siempre el Python del sistema, que es donde apt o pacman ponen PyQt6
+# (un Python de pyenv, conda o similar que vaya antes en el PATH no lo tiene)
+[ "$DIR" = /usr/share/estante-x ] && [ -x /usr/bin/python3 ] && PY=/usr/bin/python3
 [ -x "$DIR/.venv/bin/python" ] && PY="$DIR/.venv/bin/python"
 PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m estante_x "$@"
