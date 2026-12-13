@@ -53,16 +53,37 @@ else
     echo "No hay una conexión por cable activa con NetworkManager; Wake-on-LAN necesita cable."
 fi
 
-read -r -p "¿Instalar también gpu-screen-recorder para los clips? [S/n] " r
-if [[ ! "$r" =~ ^[nN]$ ]]; then
-    if [[ -n "$AUR" ]]; then "$AUR" -S --needed gpu-screen-recorder; fi
-    sudo pacman -S --needed ffmpeg
+echo "==> Cortafuegos"
+if command -v ufw >/dev/null && sudo ufw status | grep -q "Status: active"; then
+    sudo ufw allow 47984,47989,47990,48010/tcp
+    sudo ufw allow 47998:48000/udp
+    sudo ufw allow 48002,48010/udp
+    sudo ufw allow 5353/udp
+    echo "Puertos de Sunshine y de descubrimiento (mDNS) abiertos en ufw."
+elif command -v firewall-cmd >/dev/null && sudo firewall-cmd --state >/dev/null 2>&1; then
+    for pto in 47984/tcp 47989/tcp 47990/tcp 48010/tcp 47998-48000/udp 48002/udp 48010/udp 5353/udp; do
+        sudo firewall-cmd --permanent --add-port="$pto" >/dev/null
+    done
+    sudo firewall-cmd --reload >/dev/null
+    echo "Puertos de Sunshine y de descubrimiento (mDNS) abiertos en firewalld."
+else
+    echo "No hay un cortafuegos activo."
 fi
 
-if command -v ufw >/dev/null || command -v firewall-cmd >/dev/null; then
-    echo
-    echo "Tienes un cortafuegos: abre TCP 47984, 47989, 47990, 48010 y UDP 47998-48000, 48002, 48010."
+read -r -p "¿Instalar también gpu-screen-recorder para los clips? [S/n] " r
+if [[ ! "$r" =~ ^[nN]$ ]]; then
+    # un fallo aquí no debe detener el resto: los clips son opcionales
+    if [[ -n "$AUR" ]]; then
+        "$AUR" -S --needed gpu-screen-recorder ||
+            echo "No se pudo instalar gpu-screen-recorder. Actualiza con «sudo pacman -Syu» y reintenta."
+    fi
+    sudo pacman -S --needed ffmpeg || true
 fi
+
+
+IP="$(ip -4 -o addr show scope global | awk '{print $4}' | cut -d/ -f1 | head -1)"
+echo
+echo "La IP de esta PC es: ${IP:-desconocida} (escríbela en Moonlight si no aparece sola)."
 
 cat <<'FIN'
 

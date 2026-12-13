@@ -230,7 +230,7 @@ La subida se hace por el navegador y no por la API de YouTube porque Google bloq
 Estante X se integra con **Sunshine**, que transmite la PC, y **Moonlight**, que la recibe en una laptop, un móvil o un televisor:
 
 1. En la PC: `./herramientas/instalar-streaming.sh`. Instala Sunshine desde el AUR, le da el permiso de captura, lo deja como servicio, activa el descubrimiento en la red y el encendido a distancia (Wake-on-LAN), y ofrece gpu-screen-recorder para los clips.
-2. Abre `https://localhost:47990` y crea el usuario de Sunshine.
+2. Abre `https://localhost:47990` y crea el usuario de Sunshine. El script también abre los puertos en el cortafuegos (ufw o firewalld) y muestra la IP de la PC.
 3. En Estante X: Ajustes > Streaming > **Enviar biblioteca a Sunshine ahora**. Si dejas activada la opción automática, la lista se actualiza sola cuando cambia tu catálogo.
 4. En la laptop con Debian, Ubuntu o KDE neon: `./herramientas/instalar-moonlight-debian.sh AA:BB:CC:DD:EE:FF`, con la MAC que muestra Ajustes > Streaming. Instala Moonlight y un acceso directo para encender la PC.
 5. Abre Moonlight, elige la PC y escribe en Sunshine el PIN que te muestra.
@@ -281,7 +281,7 @@ También puedes escribir con el teclado físico.
 ### Control remoto
 
 1. Actívalo en **Ajustes > Control remoto**. Se genera un PIN de 6 dígitos.
-2. En el móvil o la laptop, conectados a la misma red, abre la dirección que aparece allí (por ejemplo `http://192.168.1.20:8765`).
+2. En el móvil o la laptop, conectados a la misma red, abre la dirección que aparece allí (por ejemplo `http://<IP de tu PC>:8765`).
 3. Escribe el PIN.
 
 También puedes escanear el **código QR** que aparece en menú rápido > Control remoto.
@@ -436,6 +436,7 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 | «No se pudo tomar la captura» | Instala `spectacle` (KDE) o `grim` (wlroots). |
 | Estante X no vuelve solo al cerrar un juego | Ocurre cuando no reconoce el proceso del juego. Ábrelo desde la bandeja del sistema y abre un issue indicando el origen del juego. |
 | Un juego de Steam no aplica GameMode o MangoHud | Copia la línea que genera el diálogo de Rendimiento en las opciones de lanzamiento de Steam. |
+| Moonlight no encuentra la PC | Usa la IP real de la PC (`ip -4 addr`) con el botón + de Moonlight y revisa que el cortafuegos permita los puertos de Sunshine (`instalar-streaming.sh` los abre). |
 | Moonlight muestra la imagen en negro | La PC necesita una salida de video activa: conecta un monitor, un adaptador HDMI «dummy» o una pantalla virtual. Revisa también el permiso de captura (`instalar-streaming.sh` lo da). |
 | Un clip no se reproduce en la galería | Usa «Ver en el reproductor». Algunas versiones de Qt WebEngine no incluyen el códec H.264. |
 | La combinación de clip no hace nada | Los clips se graban solo con un juego abierto desde Estante X y con gpu-screen-recorder instalado. |
