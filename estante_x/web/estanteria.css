@@ -686,3 +686,19 @@ body[data-tema="minimal"] .perfiles-pant { background: radial-gradient(ellipse a
 .medalla.img { overflow: hidden; background: rgba(255,255,255,.06); }
 .medalla.img img { width: 100%; height: 100%; object-fit: cover; }
 .externos { margin-top: 6px; }
+
+/* ====================================================================== 0.7: idiomas */
+html, body { font-family: "Inter", "Noto Sans", "Segoe UI", "Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans Devanagari",
+  "Noto Sans Arabic", "Noto Naskh Arabic", sans-serif; }
+html:lang(ja) body { font-family: "Inter", "Noto Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif; }
+html:lang(zh-CN) body { font-family: "Inter", "Noto Sans", "Noto Sans CJK SC", "Noto Sans SC", sans-serif; }
+/* en los idiomas que se leen de derecha a izquierda, la ficha y las ayudas cambian de lado */
+html[dir="rtl"] #info { left: auto; right: 56px; }
+html[dir="rtl"] #ayuda { right: auto; left: 40px; text-align: left; }
+html[dir="rtl"] #toasts { right: auto; left: 24px; }
+html[dir="rtl"] kbd { margin-left: 0; margin-right: 4px; }
+html[dir="rtl"] #escena, html[dir="rtl"] #mundo, html[dir="rtl"] .caja, html[dir="rtl"] .placa,
+html[dir="rtl"] .estuche, html[dir="rtl"] .lomo-v { direction: ltr; }
+/* textos más largos (ruso, francés) o con otra escritura: el nombre del juego no debe desbordar */
+#nombre { overflow-wrap: anywhere; }
+.mi span:first-of-type { overflow: hidden; text-overflow: ellipsis; }

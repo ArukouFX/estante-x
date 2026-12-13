@@ -6,9 +6,11 @@ import shutil
 import sys
 from pathlib import Path
 
+from .idiomas import N_
+
 APP = "estante-x"
 NOMBRE = "Estante X"
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 
 HOME = Path.home()
 CONF_DIR = HOME / ".config" / APP
@@ -65,10 +67,11 @@ DEFAULT_CONFIG = {
     "ra_clave": "",
     "igdb_id": "",
     "igdb_secreto": "",
+    "idioma": "",
 }
 
-ESTADOS = {"": "Sin estado", "pendiente": "Pendiente", "jugando": "En curso",
-           "completado": "Completado", "abandonado": "Abandonado"}
+ESTADOS = {"": N_("Sin estado"), "pendiente": N_("Pendiente"), "jugando": N_("En curso"),
+           "completado": N_("Completado"), "abandonado": N_("Abandonado")}
 
 
 def load_json(path, default):

@@ -13,6 +13,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 
 from .importadores import steam_cache_art
 from .rutas import ART_DIR
+from .idiomas import STEAM, actual
 
 UA = {"User-Agent": "Mozilla/5.0 estante-x"}
 
@@ -35,7 +36,7 @@ def download(url, dest):
 def fetch_steam(appid):
     """Descripcion, generos y arte de un juego de Steam (en espanol)."""
     res = {"datos_steam": True}
-    info = json.loads(_get(f"https://store.steampowered.com/api/appdetails?appids={appid}&l=spanish")
+    info = json.loads(_get(f"https://store.steampowered.com/api/appdetails?appids={appid}&l={STEAM[actual()]}")
                       .decode("utf-8")).get(str(appid), {})
     if info.get("success"):
         d = info["data"]

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14100c">
-<title>Estante X · Control remoto</title>
+<title>Estante X</title>
 <link rel="icon" href="/icono.svg">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icono.svg">
@@ -49,34 +49,36 @@
 <body>
 <div id="login">
   <div class="logo"><i></i>Estante <b>X</b></div>
-  <p>Escribe el PIN que aparece en Ajustes de Estante X, pestaña Control remoto.</p>
+  <p data-t>Escribe el PIN que aparece en Ajustes de Estante X, pestaña Control remoto.</p>
   <input id="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
   <p id="pin-err"></p>
-  <button class="prim" id="entrar">Entrar</button>
+  <button class="prim" id="entrar" data-t>Entrar</button>
 </div>
 <div id="app" style="display:none">
   <header>
     <div class="logo"><i></i>Estante <b>X</b></div>
-    <div id="jugando">Jugando ahora<br><b id="jn"></b>
-      <div class="acc"><button id="cap">Captura</button><button id="clip">Clip</button>
-        <button class="peligro" id="cerrar">Cerrar juego</button></div></div>
+    <div id="jugando"><span data-t>Jugando ahora</span><br><b id="jn"></b>
+      <div class="acc"><button id="cap" data-t>Captura</button><button id="clip" data-t>Clip</button>
+        <button class="peligro" id="cerrar" data-t>Cerrar juego</button></div></div>
     <input id="q" placeholder="Buscar juego" type="search">
     <div class="filtros" id="filtros"></div>
   </header>
   <main id="lista"></main>
-  <footer><button id="mostrar">Mostrar Estante X</button><button class="peligro" id="suspender">Suspender PC</button>
-    <button class="peligro" id="apagar">Apagar PC</button></footer>
+  <footer><button id="mostrar" data-t>Mostrar Estante X</button><button class="peligro" id="suspender" data-t>Suspender PC</button>
+    <button class="peligro" id="apagar" data-t>Apagar PC</button></footer>
 </div>
 <div id="hoja"><div class="c"><div class="p" id="hp"></div><div style="flex:1">
   <h2 id="hn"></h2><div class="h" id="hi"></div>
-  <div class="acc"><button class="prim" id="hj">Jugar</button><button id="hc">Cancelar</button></div></div></div></div>
+  <div class="acc"><button class="prim" id="hj" data-t>Jugar</button><button id="hc" data-t>Cancelar</button></div></div></div></div>
 <div id="msg"></div>
+<script src="/catalogo.js"></script>
+<script src="/idioma.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 let juegos = [], version = "", filtro = "Todos", elegido = null;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const hrs = s => s >= 3600 ? (s / 3600).toFixed(1) + " h" : s >= 60 ? Math.round(s / 60) + " min" : "sin jugar";
+const hrs = s => s >= 3600 ? unidad(+(s / 3600).toFixed(1), "hour") : s >= 60 ? unidad(Math.round(s / 60), "minute") : T("sin jugar");
 function aviso(t) { const m = $("msg"); m.textContent = t; m.style.display = "block"; setTimeout(() => m.style.display = "none", 2500); }
 
 async function api(path, opts) {
@@ -88,7 +90,7 @@ function mostrarLogin() { $("login").style.display = "block"; $("app").style.dis
 $("entrar").onclick = async () => {
   const r = await fetch("/api/login", { method: "POST", body: JSON.stringify({ pin: $("pin").value }) });
   if (r.ok) { $("login").style.display = "none"; $("app").style.display = "block"; version = ""; refrescar(); }
-  else $("pin-err").textContent = r.status === 429 ? "Demasiados intentos. Espera un minuto." : "PIN incorrecto.";
+  else $("pin-err").textContent = r.status === 429 ? T("Demasiados intentos. Espera un minuto.") : T("PIN incorrecto.");
 };
 $("pin").addEventListener("keydown", e => { if (e.key === "Enter") $("entrar").click(); });
 
@@ -101,14 +103,14 @@ async function refrescar() {
 }
 function pintarFiltros() {
   const f = ["Todos", "Favoritos", "En curso", ...new Set(juegos.map(j => j.origen))];
-  $("filtros").innerHTML = f.map(x => `<button class="${x === filtro ? "on" : ""}">${esc(x)}</button>`).join("");
-  [...$("filtros").children].forEach(b => b.onclick = () => { filtro = b.textContent; pintarFiltros(); pintar(); });
+  $("filtros").innerHTML = f.map(x => `<button class="${x === filtro ? "on" : ""}" data-f="${esc(x)}">${esc(T(x))}</button>`).join("");
+  [...$("filtros").children].forEach(b => b.onclick = () => { filtro = b.dataset.f; pintarFiltros(); pintar(); });
 }
 function pintar() {
   const q = $("q").value.toLowerCase();
   const vis = juegos.filter(j => (!q || j.nombre.toLowerCase().includes(q)) &&
     (filtro === "Todos" || (filtro === "Favoritos" ? j.fav : filtro === "En curso" ? j.estado === "jugando" : j.origen === filtro)))
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    .sort((a, b) => comparar(a.nombre, b.nombre));
   $("lista").innerHTML = vis.map(j => `<div class="j" data-id="${esc(j.id)}">
     <div class="p" style="${j.img ? `background-image:url('/m/${encodeURIComponent(j.id)}')` : ""}">${j.img ? "" : esc(j.nombre)}</div>
     <div class="n">${esc(j.nombre)}</div><div class="h">${hrs(j.tiempo)}</div></div>`).join("");
@@ -119,7 +121,7 @@ function abrirHoja(j) {
   $("hp").style.backgroundImage = j.img ? `url('/m/${encodeURIComponent(j.id)}')` : "";
   $("hp").textContent = j.img ? "" : j.nombre;
   $("hn").textContent = j.nombre;
-  $("hi").textContent = `${j.origen} · ${hrs(j.tiempo)}`;
+  $("hi").textContent = `${T(j.origen)} · ${hrs(j.tiempo)}`;
   $("hoja").style.display = "flex";
 }
 $("hc").onclick = () => $("hoja").style.display = "none";
@@ -127,12 +129,12 @@ $("hoja").onclick = e => { if (e.target.id === "hoja") $("hoja").style.display =
 $("hj").onclick = async () => {
   $("hoja").style.display = "none";
   await api("/api/jugar/" + encodeURIComponent(elegido.id), { method: "POST" });
-  aviso(`Abriendo ${elegido.nombre}`);
+  aviso(T("Abriendo {nombre}", { nombre: elegido.nombre }));
   setTimeout(refrescar, 4000);
 };
-$("cap").onclick = async () => { await api("/api/captura", { method: "POST" }); aviso("Captura guardada"); };
-$("clip").onclick = async () => { await api("/api/clip", { method: "POST" }); aviso("Guardando clip"); };
-$("mostrar").onclick = async () => { await api("/api/mostrar", { method: "POST" }); aviso("Listo"); };
+$("cap").onclick = async () => { await api("/api/captura", { method: "POST" }); aviso(T("Captura guardada")); };
+$("clip").onclick = async () => { await api("/api/clip", { method: "POST" }); aviso(T("Guardando clip")); };
+$("mostrar").onclick = async () => { await api("/api/mostrar", { method: "POST" }); aviso(T("Listo")); };
 // las acciones delicadas piden una segunda pulsación
 function confirmar(id, texto, ruta, hecho) {
   const b = $(id), original = b.textContent;
@@ -147,9 +149,9 @@ function confirmar(id, texto, ruta, hecho) {
     setTimeout(refrescar, 3000);
   };
 }
-confirmar("cerrar", "Toca otra vez para cerrar", "/api/cerrar", "Cerrando el juego");
-confirmar("suspender", "Toca otra vez", "/api/energia/suspender", "Suspendiendo la PC");
-confirmar("apagar", "Toca otra vez para apagar", "/api/energia/apagar", "Apagando la PC");
+confirmar("cerrar", T("Toca otra vez para cerrar"), "/api/cerrar", T("Cerrando el juego"));
+confirmar("suspender", T("Toca otra vez"), "/api/energia/suspender", T("Suspendiendo la PC"));
+confirmar("apagar", T("Toca otra vez para apagar"), "/api/energia/apagar", T("Apagando la PC"));
 $("q").addEventListener("input", pintar);
 
 refrescar().catch(() => {});

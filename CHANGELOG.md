@@ -1,5 +1,15 @@
 # Cambios
 
+## 0.7.0 · Idiomas
+- Interfaz completa en 9 idiomas: español, inglés, chino mandarín, hindi, árabe, francés, portugués de Brasil, japonés y ruso. Se elige en Ajustes > Apariencia > Idioma, es de cada perfil y, si no se elige, sigue el idioma del sistema.
+- Árabe de derecha a izquierda, en la interfaz y en los diálogos de Qt; los botones estándar de Qt usan sus propias traducciones.
+- Fechas, horas, duraciones y números con el formato de cada idioma; las descripciones de Steam y sus logros se piden en ese idioma cuando Steam lo ofrece.
+- Teclado en pantalla con alfabeto cirílico (ruso) y árabe, además del latino.
+- El control remoto del móvil usa el idioma del perfil activo.
+- Todos los textos en una tabla (`estante_x/idiomas/textos.tsv`) con la herramienta `herramientas/textos.py` y una prueba que comprueba que no falte ninguna traducción.
+- Manual completo traducido a los 8 idiomas en `docs/`, con aviso para que hablantes nativos corrijan.
+- El instalador ofrece las fuentes Noto para chino, japonés, hindi y árabe.
+
 ## 0.6.0
 - Perfiles: «¿Quién juega?» con avatares grandes en el primer arranque, después el último perfil usado; PIN opcional por perfil (cifrado con PBKDF2) y cambio desde la barra o el menú rápido. Cada perfil tiene sus favoritos, estados, tiempo, logros, retos, notas y apariencia; el catálogo y las capturas son compartidos. Los datos anteriores pasan al primer perfil.
 - Vista de vitrina: la caja se abre y muestra el disco girando junto al librillo del juego.

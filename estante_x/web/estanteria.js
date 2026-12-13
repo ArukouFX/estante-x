@@ -18,48 +18,46 @@ const actual = () => filas[sel.f] && filas[sel.f].juegos[sel.i];
 const cajaActual = () => filas[sel.f] && filas[sel.f].cajas[sel.i];
 const colorOrigen = { "Steam": "#1b2838", "Lutris": "#c6531c", "Mis juegos": "#3d4a63", "Epic": "#2a2a2a",
   "GOG": "#5b2a8c", "Amazon": "#232f3e", "Heroic": "#0d6f73" };
-const ESTADOS = { pendiente: "Pendiente", jugando: "En curso", completado: "Completado", abandonado: "Abandonado" };
+const ESTADOS = { pendiente: T("Pendiente"), jugando: T("En curso"), completado: T("Completado"), abandonado: T("Abandonado") };
 
 function fmtTiempo(s) {
   s = Math.round(s || 0);
   if (s < 60) return null;
   const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
-  return h ? `${h} h ${m} min` : `${m} min`;
+  return h ? `${unidad(h, "hour")} ${unidad(m, "minute")}` : unidad(m, "minute");
 }
 function fmtUltima(iso) {
   if (!iso) return null;
   const d = new Date(iso), hoy = new Date();
   const dias = Math.floor((new Date(hoy.toDateString()) - new Date(d.toDateString())) / 864e5);
-  if (dias <= 0) return "hoy";
-  if (dias === 1) return "ayer";
-  if (dias < 7) return `hace ${dias} días`;
-  if (dias < 30) return `hace ${Math.round(dias / 7)} semana${dias < 11 ? "" : "s"}`;
-  return d.toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
+  if (dias < 7) return relativo(-Math.max(0, dias), "day");
+  if (dias < 30) return relativo(-Math.round(dias / 7), "week");
+  return fmtFecha(d);
 }
 
 /* ---------- estantes ---------- */
 function armarFilas(lista) {
-  const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
+  const porNombre = (a, b) => comparar(a.nombre, b.nombre);
   const res = [];
   const trozos = (etiqueta, js) => {
     for (let n = 0; n < js.length; n += POR_FILA)
       res.push({ etiqueta: etiqueta + (js.length > POR_FILA ? ` · ${n / POR_FILA + 1}` : ""), juegos: js.slice(n, n + POR_FILA) });
   };
   const favs = lista.filter(j => j.favorito).sort(porNombre);
-  if (favs.length) trozos("Favoritos", favs);
+  if (favs.length) trozos(T("Favoritos"), favs);
   const rec = lista.filter(j => j.ultima).sort((a, b) => b.ultima.localeCompare(a.ultima)).slice(0, RECIENTES);
-  if (rec.length) res.push({ etiqueta: "Jugados recientemente", juegos: rec });
+  if (rec.length) res.push({ etiqueta: T("Jugados recientemente"), juegos: rec });
   const curso = lista.filter(j => j.estado === "jugando").sort(porNombre);
-  if (curso.length) trozos("En curso", curso);
+  if (curso.length) trozos(T("En curso"), curso);
   const pend = lista.filter(j => j.estado === "pendiente").sort(porNombre);
-  if (pend.length) trozos("Pendientes", pend);
+  if (pend.length) trozos(T("Pendientes"), pend);
   const cats = new Map();
   for (const j of lista) for (const c of (j.categorias || [])) {
     if (!cats.has(c)) cats.set(c, []);
     cats.get(c).push(j);
   }
-  for (const c of [...cats.keys()].sort((a, b) => a.localeCompare(b, "es"))) trozos(c, cats.get(c).sort(porNombre));
-  if (lista.length) trozos("Todos", [...lista].sort(porNombre));
+  for (const c of [...cats.keys()].sort(comparar)) trozos(c, cats.get(c).sort(porNombre));
+  if (lista.length) trozos(T("Todos"), [...lista].sort(porNombre));
   return res;
 }
 
@@ -76,7 +74,7 @@ function crearCaja(j, pos) {
       ${j.favorito ? "<b>★</b>" : ""}<span>${esc(j.nombre)}</span><i>${ini}</i></div>`;
   c.innerHTML = `<div class="sombra"></div><div class="interior">
       <div class="cara frente">
-        <div class="franja" style="background:${color}">${esc(j.origen || "Mis juegos")}</div>
+        <div class="franja" style="background:${color}">${esc(T(j.origen || "Mis juegos"))}</div>
         ${j.portada ? `<div class="arte-caja" style='${arte}'></div>` : `<div class="generada" style='${arte}'>${esc(j.nombre)}</div>`}
         <div class="plastico"></div><div class="reflejo"></div>
       </div>
@@ -95,7 +93,7 @@ function construir(mantener) {
   mundo.innerHTML = "";
   $("vacio").style.display = todos.length ? "none" : "flex";
   for (const id of ["info", "ayuda"]) $(id).style.display = lista.length ? "" : "none";
-  $("contador").textContent = todos.length ? `${lista.length} ${lista.length === 1 ? "juego" : "juegos"}` : "";
+  $("contador").textContent = todos.length ? T("Juegos: {n}", { n: fmtNum(lista.length) }) : "";
   if (!lista.length) $("arte").style.opacity = 0;
 
   sel = { f: 0, i: 0 };
@@ -178,20 +176,20 @@ function actualizarInfo() {
   info.classList.add("cambio");
   clearTimeout(infoTimer);
   infoTimer = setTimeout(() => {
-    $("estante-nombre").textContent = `${filas[sel.f].etiqueta} · ${sel.i + 1} de ${filas[sel.f].juegos.length}`;
+    $("estante-nombre").textContent = `${filas[sel.f].etiqueta} · ${T("{a} de {b}", { a: sel.i + 1, b: filas[sel.f].juegos.length })}`;
     $("nombre").innerHTML = esc(j.nombre) + (j.favorito ? '<span class="estrella">★</span>' : "");
-    const chips = [j.origen || "Mis juegos", ...(j.genero ? j.genero.split(",").map(s => s.trim()).filter(Boolean).slice(0, 4) : [])];
+    const chips = [T(j.origen || "Mis juegos"), ...(j.genero ? j.genero.split(",").map(s => s.trim()).filter(Boolean).slice(0, 4) : [])];
     $("chips").innerHTML = (j.estado ? `<span class="chip estado ${j.estado}">${ESTADOS[j.estado]}</span>` : "") +
       chips.map(c => `<span class="chip">${esc(c)}</span>`).join("") +
-      (j.logros ? `<span class="chip">${icono("trofeo", 'style="width:12px;height:12px;vertical-align:-2px"')} ${j.logros[0]}/${j.logros[1]} logros</span>` : "");
+      (j.logros ? `<span class="chip">${icono("trofeo", 'style="width:12px;height:12px;vertical-align:-2px"')} ${T("{a}/{b} logros", { a: j.logros[0], b: j.logros[1] })}</span>` : "");
     $("descripcion").textContent = j.descripcion || "";
     $("nota").textContent = j.notas || "";
     $("nota").style.display = j.notas ? "" : "none";
     const t = fmtTiempo(j.tiempo), u = fmtUltima(j.ultima);
-    $("stats").innerHTML = (t ? `<strong>${t}</strong> jugados` : "Sin tiempo registrado") +
-      (u ? ` · Última vez <strong>${u}</strong>` : " · Nunca abierto desde el launcher") + textoDuracion(j);
-    $("b-fav").textContent = j.favorito ? "Quitar de favoritos" : "Favorito";
-    $("b-capturas").textContent = j.capturas ? `Capturas (${j.capturas})` : "Capturas";
+    $("stats").innerHTML = (t ? T("Jugado: {t}", { t: `<strong>${t}</strong>` }) : T("Sin tiempo registrado")) +
+      " · " + (u ? T("Última vez: {cuando}", { cuando: `<strong>${u}</strong>` }) : T("Nunca abierto desde el launcher")) + textoDuracion(j);
+    $("b-fav").textContent = j.favorito ? T("Quitar de favoritos") : T("Favorito");
+    $("b-capturas").textContent = j.capturas ? `${T("Capturas")} (${fmtNum(j.capturas)})` : T("Capturas");
     info.classList.remove("cambio");
   }, 180);
   ponerArte(j.fondo || j.portada || "");
@@ -200,9 +198,9 @@ function textoDuracion(j) {
   const n = String(j.horas_estimadas || "").replace(",", ".").match(/\d+(\.\d+)?/g);
   if (!n) return "";
   const a = +n[0], b = n[1] ? +n[1] : 0;
-  const rango = b ? `${a}–${b} h` : `${a} h`;
+  const rango = b ? `${fmtNum(a)}–${unidad(b, "hour")}` : unidad(a, "hour");
   const pct = j.tiempo && j.estado !== "completado" ? Math.min(99, Math.round(j.tiempo / 3600 / a * 100)) : 0;
-  return ` · Para completarlo <strong>${rango}</strong>` + (pct ? ` (llevas ${pct}%)` : "");
+  return " · " + T("Para completarlo: {rango}", { rango: `<strong>${rango}</strong>` }) + (pct ? " " + T("(llevas {pct} %)", { pct }) : "");
 }
 function ponerArte(url) {
   if (url === arteActual) return;
@@ -260,7 +258,7 @@ window.carga = {
     $("carga-portada").textContent = j.portada ? "" : j.nombre;
     $("carga-portada").classList.toggle("generada-carga", !j.portada);
     $("carga-titulo").textContent = j.nombre;
-    $("carga-msg").textContent = "Iniciando…";
+    $("carga-msg").textContent = T("Iniciando…");
     el.classList.add("on");
     musica.atenuar(true);
   },

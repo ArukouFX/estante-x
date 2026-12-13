@@ -10,6 +10,7 @@ from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWidgets import QStackedWidget
 
 from .rutas import DATA_DIR
+from .idiomas import tr
 
 MARCA_FOCO = "__ESTANTEX_CAMPO__"
 
@@ -164,7 +165,7 @@ class Browser(QStackedWidget):
         tabs = []
         for i in range(self.count()):
             w = self.widget(i)
-            t = w.title() or w.url().host() or "Pestaña nueva"
+            t = w.title() or w.url().host() or tr("Pestaña nueva")
             tabs.append({"titulo": t[:40], "activa": i == self.currentIndex()})
         self.estado.emit({
             "url": v.url().toString() if v else "",

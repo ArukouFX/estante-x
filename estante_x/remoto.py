@@ -17,6 +17,7 @@ from urllib.parse import parse_qs, urlparse
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QImage
 
+from . import idiomas
 from .rutas import DATA_DIR, MINIATURAS_DIR, WEB_DIR, load_json, save_json
 
 SESIONES_FILE = DATA_DIR / "remoto_sesiones.json"
@@ -111,6 +112,11 @@ class Remoto(QObject):
                         "display": "standalone", "background_color": "#14100c", "theme_color": "#14100c",
                         "icons": [{"src": "/icono.svg", "sizes": "any", "type": "image/svg+xml"}]}).encode()
                     return self._send(200, body, "application/manifest+json")
+                if u.path == "/catalogo.js":
+                    body = ("window.IDIOMA = " + json.dumps(idiomas.catalogo(), ensure_ascii=False) + ";").encode()
+                    return self._send(200, body, "text/javascript; charset=utf-8", {"Cache-Control": "no-store"})
+                if u.path == "/idioma.js":
+                    return self._send(200, (WEB_DIR / "idioma.js").read_bytes(), "text/javascript; charset=utf-8")
                 if u.path in ("/logo.svg", "/icono.svg"):
                     body = (WEB_DIR / u.path[1:]).read_bytes()
                     return self._send(200, body, "image/svg+xml", {"Cache-Control": "max-age=86400"})

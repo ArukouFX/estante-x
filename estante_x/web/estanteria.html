@@ -26,8 +26,8 @@
     <div class="logo"><span class="logo-ic"></span>Estante <b>X</b></div>
     <div class="seg" id="seg">
       <i class="ind"></i>
-      <button data-modo="estanteria" class="on">Biblioteca</button>
-      <button data-modo="navegador">Navegador</button>
+      <button data-modo="estanteria" class="on" data-t>Biblioteca</button>
+      <button data-modo="navegador" data-t>Navegador</button>
     </div>
     <div class="solo-nav" style="gap:2px;align-items:center">
       <button class="ic" id="b-atras" aria-label="Atrás" data-i="izq"></button>
@@ -41,7 +41,7 @@
     <button class="ic solo-nav" id="b-pestana" aria-label="Pestaña nueva" data-i="mas"></button>
     <button class="nivel" id="b-nivel" aria-label="Logros">
       <svg class="anillo-xp" viewBox="0 0 28 28"><circle class="f" cx="14" cy="14" r="11"/><circle class="p" id="anillo" cx="14" cy="14" r="11" stroke-dasharray="69.1" stroke-dashoffset="69.1"/></svg>
-      <span id="nivel-txt">Nivel 1</span>
+      <span id="nivel-txt"></span>
     </button>
     <button class="nivel" id="b-retos" aria-label="Retos de la semana" data-i="bandera"><span id="retos-txt">0/3</span></button>
     <button class="ic solo-est" id="b-ruleta" aria-label="Ruleta: ¿a qué juego?" data-i="dado"></button>
@@ -66,38 +66,39 @@
   <div id="nota" style="display:none"></div>
   <div id="stats"></div>
   <div id="acciones">
-    <button class="btn primario" id="b-jugar">Jugar</button>
-    <button class="btn" id="b-fav">Favorito</button>
-    <button class="btn" id="b-capturas">Capturas</button>
-    <button class="btn" id="b-opciones">Opciones</button>
+    <button class="btn primario" id="b-jugar" data-t>Jugar</button>
+    <button class="btn" id="b-fav" data-t>Favorito</button>
+    <button class="btn" id="b-capturas" data-t>Capturas</button>
+    <button class="btn" id="b-opciones" data-t>Opciones</button>
   </div>
 </div>
 <div id="ayuda">
-  Moverse <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> · Jugar <kbd>Enter</kbd> · Opciones <kbd>Menú</kbd><br>
-  Favorito <kbd>F</kbd> · Capturas <kbd>C</kbd> · Música <kbd>M</kbd> · Buscar <kbd>Ctrl F</kbd><br>
-  <span class="solo-mando">Jugar<span class="xb a">A</span> Favorito<span class="xb x">X</span> Opciones<span class="xb y">Y</span> Estante<span class="xb lb">LB</span><span class="xb lb">RB</span> Menú<span class="xb lb">☰</span></span>
+  <span data-t>Moverse</span> <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> · <span data-t>Jugar</span> <kbd>Enter</kbd> · <span data-t>Opciones</span> <kbd data-t>Menú</kbd><br>
+  <span data-t>Favorito</span> <kbd>F</kbd> · <span data-t>Capturas</span> <kbd>C</kbd> · <span data-t>Música</span> <kbd>M</kbd> · <span data-t>Buscar</span> <kbd>Ctrl F</kbd><br>
+  <span class="solo-mando"><span data-t>Jugar</span><span class="xb a">A</span> <span data-t>Favorito</span><span class="xb x">X</span> <span data-t>Opciones</span><span class="xb y">Y</span> <span data-t>Estante</span><span class="xb lb">LB</span><span class="xb lb">RB</span> <span data-t>Menú</span><span class="xb lb">☰</span></span>
 </div>
 <div id="vacio">
-  <h1>Tu estantería está vacía</h1>
-  <p>Añade tus juegos uno a uno o impórtalos desde Steam, Lutris, Heroic o una carpeta de ROMs con el botón + de la barra.</p>
-  <button class="btn primario" id="b-anadir">Añadir juego</button>
+  <h1 data-t>Tu estantería está vacía</h1>
+  <p data-t>Añade tus juegos uno a uno o impórtalos desde Steam, Lutris, Heroic o una carpeta de ROMs con el botón + de la barra.</p>
+  <button class="btn primario" id="b-anadir" data-t>Añadir juego</button>
 </div>
 <div id="destello"></div>
 <div id="arranque"><div class="rayo r1"></div><div class="rayo r2"></div><div class="logo-a"></div>
-  <div class="marca">Estante <b>X</b></div><div class="saltar">Pulsa cualquier botón para saltar</div></div>
+  <div class="marca">Estante <b>X</b></div><div class="saltar" data-t>Pulsa cualquier botón para saltar</div></div>
 <div id="toasts"></div>
 <div id="carga">
   <div id="carga-fondo"></div>
   <div id="carga-portada"></div>
   <div id="carga-texto">
     <div id="carga-titulo"></div>
-    <div id="carga-estado"><div class="anillo"></div><span id="carga-msg">Iniciando…</span></div>
+    <div id="carga-estado"><div class="anillo"></div><span id="carga-msg" data-t>Iniciando…</span></div>
     <div id="carga-barra"><div></div></div>
-    <div id="carga-cancelar">Cancelar espera <kbd>Esc</kbd><span class="solo-mando"><span class="xb b">B</span></span></div>
+    <div id="carga-cancelar"><span data-t>Cancelar espera</span> <kbd>Esc</kbd><span class="solo-mando"><span class="xb b">B</span></span></div>
   </div>
 </div>
 
 <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script src="idioma.js"></script>
 <script src="iconos.js"></script>
 <script src="estanteria.js"></script>
 <script src="interfaz.js"></script>

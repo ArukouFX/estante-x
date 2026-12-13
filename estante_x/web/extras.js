@@ -14,7 +14,7 @@ const arranque = (() => {
   }
   function iniciar(animar) {
     if (estado !== "espera") return;
-    if (!animar) { el.classList.add("rapido"); return terminar(); }
+    if (!animar || IDIOMA.recarga) { el.classList.add("rapido"); return terminar(); }
     estado = "anima";
     el.classList.add("on");
     if (ajustes.sonidos) setTimeout(() => sonido("arranque"), 250);
@@ -171,10 +171,10 @@ function vistaPerfiles(lista, actualId, primera) {
   const el = crear("div", "perfiles-pant");
   const tarjetas = [...lista, { nuevo: true }];
   let idx = Math.max(0, lista.findIndex(p => p.id === actualId));
-  el.innerHTML = `<h1>¿Quién juega?</h1><div class="perfiles-fila">${tarjetas.map((p, i) => p.nuevo
-    ? `<button class="perfil-t nuevo" data-k="${i}"><span class="avatar"><svg class="i" viewBox="0 0 24 24">${ICONOS.mas}</svg></span><b>Nuevo perfil</b></button>`
-    : `<button class="perfil-t" data-k="${i}">${avatar(p, "xl")}<b>${esc(p.nombre)}</b>${p.pin ? `<small>${icono("candado")} con PIN</small>` : "<small>&nbsp;</small>"}</button>`).join("")}</div>
-    <div class="ayuda-p">A elegir · Y editar o borrar${primera ? "" : " · B volver"}<span class="solo-teclado"> · también con el ratón o las flechas</span></div>`;
+  el.innerHTML = `<h1>${T("¿Quién juega?")}</h1><div class="perfiles-fila">${tarjetas.map((p, i) => p.nuevo
+    ? `<button class="perfil-t nuevo" data-k="${i}"><span class="avatar"><svg class="i" viewBox="0 0 24 24">${ICONOS.mas}</svg></span><b>${T("Nuevo perfil")}</b></button>`
+    : `<button class="perfil-t" data-k="${i}">${avatar(p, "xl")}<b>${esc(p.nombre)}</b>${p.pin ? `<small>${icono("candado")} ${T("con PIN")}</small>` : "<small>&nbsp;</small>"}</button>`).join("")}</div>
+    <div class="ayuda-p">${T("A elegir · Y editar o borrar")}${primera ? "" : " · " + T("B volver")}<span class="solo-teclado"> · ${T("también con el ratón o las flechas")}</span></div>`;
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add("on"));
   const botones = [...el.querySelectorAll(".perfil-t")];
@@ -193,9 +193,9 @@ function vistaPerfiles(lista, actualId, primera) {
     const p = tarjetas[i];
     if (!p || p.nuevo) return;
     menu([
-      { t: "Editar perfil…", i: "editar", accion: () => py("editarPerfil", p.id) },
-      { t: "Borrar perfil", i: "basura", peligro: true, oculto: lista.length < 2,
-        confirmar: "Pulsa otra vez: se borran sus datos personales", accion: () => py("borrarPerfil", p.id) },
+      { t: T("Editar perfil…"), i: "editar", accion: () => py("editarPerfil", p.id) },
+      { t: T("Borrar perfil"), i: "basura", peligro: true, oculto: lista.length < 2,
+        confirmar: T("Pulsa otra vez: se borran sus datos personales"), accion: () => py("borrarPerfil", p.id) },
     ], botones[i], { titulo: p.nombre });
   }
   botones.forEach((b, i) => {
@@ -235,10 +235,10 @@ function padPin(p) {
   function pintar(error) {
     el.innerHTML = `<div class="caja-pin ${error ? "error" : ""}">${avatar(p, "l")}<h2>${esc(p.nombre)}</h2>
       <div class="puntos">${Array.from({ length: 6 }, (_, i) => `<i class="${i < pin.length ? "on" : ""} ${i >= 4 ? "opc" : ""}"></i>`).join("")}</div>
-      <div class="msg">${error ? "PIN incorrecto" : "Escribe tu PIN"}</div>
+      <div class="msg">${error ? T("PIN incorrecto") : T("Escribe tu PIN")}</div>
       <div class="teclas-pin">${TECLAS.map((r, fi) => r.map((k, ci) =>
         `<button class="tp ${fi === f && ci === c ? "sel" : ""}" data-k="${k}">${k === "⌫" ? icono("izq") : k}</button>`).join("")).join("")}</div>
-      <div class="ayuda-p">A pulsar · B borrar · ☰ aceptar</div></div>`;
+      <div class="ayuda-p">${T("A pulsar · B borrar · ☰ aceptar")}</div></div>`;
     el.querySelectorAll(".tp").forEach(b => b.onclick = () => pulsar(b.dataset.k));
   }
   function pulsar(k) {
@@ -297,10 +297,10 @@ UI.vitrina = () => {
         <div class="bandeja"><div class="disco" style='${arte}'><i></i></div><div class="clip-disco"></div></div>
         <div class="interior-tapa"><div class="librillo">
           <div class="lib-t">${esc(j.nombre)}</div>
-          <div class="lib-l">${t ? `${t} jugados` : "Sin tiempo registrado"}</div>
-          ${u ? `<div class="lib-l">Última vez ${esc(u)}</div>` : ""}
-          ${j.horas_estimadas ? `<div class="lib-l">Para completarlo: ${esc(j.horas_estimadas)} h</div>` : ""}
-          ${j.logros ? `<div class="lib-l">${j.logros[0]} de ${j.logros[1]} logros</div>` : ""}
+          <div class="lib-l">${t ? T("Jugado: {t}", { t }) : T("Sin tiempo registrado")}</div>
+          ${u ? `<div class="lib-l">${T("Última vez: {cuando}", { cuando: esc(u) })}</div>` : ""}
+          ${j.horas_estimadas ? `<div class="lib-l">${T("Para completarlo: {rango}", { rango: esc(j.horas_estimadas) + " h" })}</div>` : ""}
+          ${j.logros ? `<div class="lib-l">${T("{a}/{b} logros", { a: j.logros[0], b: j.logros[1] })}</div>` : ""}
           ${j.estado ? `<div class="lib-l">${ESTADOS[j.estado]}</div>` : ""}
           ${j.notas ? `<div class="lib-n">${esc(j.notas)}</div>` : ""}
         </div></div>
@@ -309,10 +309,10 @@ UI.vitrina = () => {
       </div></div>
       <div class="vit-info"><h2>${esc(j.nombre)}${j.favorito ? ' <span class="estrella">★</span>' : ""}</h2>
         <div class="vit-desc">${esc(j.descripcion || "")}</div>
-        <div class="vit-botones"><button class="btn primario" data-a="jugar">Jugar</button>
-          <button class="btn" data-a="abrir">${abierta ? "Cerrar la caja" : "Abrir la caja"}</button>
-          <button class="btn" data-a="cerrar">Volver</button></div>
-        <div class="ayuda-p">A jugar · X abrir o cerrar · ← → otro juego · B volver</div></div>`;
+        <div class="vit-botones"><button class="btn primario" data-a="jugar">${T("Jugar")}</button>
+          <button class="btn" data-a="abrir">${abierta ? T("Cerrar la caja") : T("Abrir la caja")}</button>
+          <button class="btn" data-a="cerrar">${T("Volver")}</button></div>
+        <div class="ayuda-p">${T("A jugar · X abrir o cerrar · ← → otro juego · B volver")}</div></div>`;
     el.querySelector(".estuche").onclick = alternar;
     el.querySelectorAll(".vit-botones .btn").forEach(b => b.onclick = () => accion(b.dataset.a));
   }
@@ -320,7 +320,7 @@ UI.vitrina = () => {
     abierta = !abierta;
     sonido(abierta ? "abrir" : "elegir");
     el.querySelector(".estuche").classList.toggle("abierto", abierta);
-    el.querySelector('[data-a="abrir"]').textContent = abierta ? "Cerrar la caja" : "Abrir la caja";
+    el.querySelector('[data-a="abrir"]').textContent = abierta ? T("Cerrar la caja") : T("Abrir la caja");
   }
   function accion(a) {
     if (a === "jugar") { capa.cerrar(); lanzar(); }
@@ -368,11 +368,11 @@ function vistaNuevos(lista) {
   const filasHtml = lista.map((g, i) => `<div class="nuevo-f" data-k="${i}">
       <div class="np" style='${g.portada ? `background-image:url("${esc(g.portada)}")` : ""}'></div>
       <div class="nt"><b>${esc(g.nombre)}</b><small>${esc(g.origen || "")}</small></div>
-      <button class="btn primario" data-a="agregar">Agregar</button><button class="btn" data-a="ignorar">Ignorar</button></div>`).join("");
-  const capa = vista("Juegos nuevos encontrados",
-    `${lista.length} ${lista.length === 1 ? "juego instalado que no está" : "juegos instalados que no están"} en tu estantería. Nada se agrega sin tu permiso.`,
-    lista.length ? `<div class="nuevos-top"><button class="btn primario" id="nv-todos">Agregar todos</button></div><div class="nuevos-lista">${filasHtml}</div>`
-      : `<div class="vacia"><b>No hay juegos nuevos</b>Estante X revisa Steam, Lutris, Heroic y tus carpetas de ROMs al iniciar y cada media hora.</div>`, {
+      <button class="btn primario" data-a="agregar">${T("Agregar")}</button><button class="btn" data-a="ignorar">${T("Ignorar")}</button></div>`).join("");
+  const capa = vista(T("Juegos nuevos encontrados"),
+    T("Juegos instalados que no están en tu estantería: {n}. Nada se agrega sin tu permiso.", { n: lista.length }),
+    lista.length ? `<div class="nuevos-top"><button class="btn primario" id="nv-todos">${T("Agregar todos")}</button></div><div class="nuevos-lista">${filasHtml}</div>`
+      : `<div class="vacia"><b>${T("No hay juegos nuevos")}</b>${T("Estante X revisa Steam, Lutris, Heroic y tus carpetas de ROMs al iniciar y cada media hora.")}</div>`, {
       tecla(b) {
         const filasEl = [...capa.cuerpo.querySelectorAll(".nuevo-f")];
         if (!filasEl.length) return false;
@@ -419,12 +419,12 @@ function logrosExternos(fuente, lista) {
   const capa = vistaLogrosAbierta;
   if (!capa || !capa.el.isConnected || !lista || !lista.length) return;
   const hechos = lista.filter(l => l.obtenido).length;
-  const sec = crear("div", "externos", `<div class="h3">${esc(fuente)} · ${hechos} de ${lista.length}</div>
+  const sec = crear("div", "externos", `<div class="h3">${esc(fuente)} · ${T("{a} de {b}", { a: hechos, b: lista.length })}</div>
     <div class="xp-linea"><div class="bar"><div style="width:${hechos / lista.length * 100}%"></div></div></div>
     <div class="rejilla-logros">${lista.map(l => `<div class="logro ${l.obtenido ? "" : "bloq"}">
       <div class="medalla img">${l.icono ? `<img loading="lazy" src="${esc(l.icono)}">` : icono("trofeo")}</div>
-      <div style="flex:1;min-width:0"><div class="lt">${esc(l.titulo)}</div><div class="ld">${esc(l.desc || "Logro oculto")}</div>
-      ${l.obtenido ? `<div class="ld">Obtenido el ${new Date(l.obtenido).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" })}</div>` : ""}</div></div>`).join("")}</div>`);
+      <div style="flex:1;min-width:0"><div class="lt">${esc(l.titulo)}</div><div class="ld">${esc(l.desc || T("Logro oculto"))}</div>
+      ${l.obtenido ? `<div class="ld">${T("Obtenido el {fecha}", { fecha: fmtFecha(l.obtenido) })}</div>` : ""}</div></div>`).join("")}</div>`);
   const ancla = capa.cuerpo.querySelector(".xp-linea");
   ancla.after(sec);
 }
@@ -476,14 +476,14 @@ Object.assign(EX, {
   perfil(p) {
     perfilActual = p;
     $("b-perfil").innerHTML = avatar(p);
-    $("b-perfil").title = `Perfil: ${p.nombre} (cambiar)`;
+    $("b-perfil").title = T("Perfil: {nombre} (cambiar)", { nombre: p.nombre });
   },
   pinIncorrecto() { if (pad) pad.error(); },
   perfilListo() {
     turnoPerfiles++;
     if (pad) pad.cerrar();
     if (selectorPerfiles) selectorPerfiles.cerrar();
-    if (perfilActual) toast({ t1: "Perfil", t2: perfilActual.nombre, icono: "persona", dur: 2200 });
+    if (perfilActual) toast({ t1: T("Perfil"), t2: perfilActual.nombre, icono: "persona", dur: 2200 });
   },
   hayNuevos(n) {
     UI.nNuevos = n;

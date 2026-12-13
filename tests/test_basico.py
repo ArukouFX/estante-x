@@ -162,6 +162,11 @@ class PruebaRemoto(unittest.TestCase):
             self.assertEqual(pedir("/api/login", b'{"pin":"123456"}')[0], 200)
             self.assertEqual(json.loads(pedir("/api/estado")[1])["juegos"][0]["nombre"], "Celeste")
             self.assertEqual(pedir("/manifest.webmanifest")[0], 200)
+            # textos del móvil: catálogo del idioma activo y la función T()
+            cod, cuerpo = pedir("/catalogo.js")
+            self.assertEqual(cod, 200)
+            self.assertIn(b"window.IDIOMA", cuerpo)
+            self.assertIn(b"function T(", pedir("/idioma.js")[1])
             self.assertEqual(pedir("/api/jugar/a1", b"")[0], 200)
             APP.processEvents()
             self.assertEqual(lanzados, ["a1"])
@@ -241,3 +246,23 @@ class PruebaNuevos(unittest.TestCase):
         cfg["ignorados"] = [roms[0]["comando"]]
         ya = [{"comando": roms[1]["comando"]}]
         self.assertFalse([g for g in nuevos.detectar(ya, cfg) if g["origen"] == "SNES"])
+
+
+class PruebaIdiomas(unittest.TestCase):
+    def test_tabla_completa(self):
+        """Todos los textos del código están traducidos a todos los idiomas, con las mismas llaves."""
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "herramientas"))
+        import textos
+        problemas = textos.revisar(textos.leer(), textos.textos_del_codigo())
+        self.assertEqual(problemas, [], "\n".join(problemas[:20]))
+
+    def test_tr(self):
+        from estante_x import idiomas
+        idiomas.poner("en")
+        self.assertEqual(idiomas.tr("Jugar"), "Play")
+        self.assertEqual(idiomas.tr("Nivel {n}", n=3), "Level 3")
+        self.assertEqual(idiomas.tr("Texto que no existe"), "Texto que no existe")
+        self.assertEqual(idiomas.tr("Vuelve a {nombre}", nombre="Un {raro}"), "Return to Un {raro}")
+        self.assertTrue(idiomas.catalogo("ar")["rtl"])
+        idiomas.poner("es")
+        self.assertEqual(idiomas.tr("Nivel {n}", n=3), "Nivel 3")

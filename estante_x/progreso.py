@@ -4,42 +4,48 @@ import random
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 
+from .idiomas import N_, tr
+
 # ---------------------------------------------------------------- logros
 
 # id: (titulo, descripcion, xp, icono)
 LOGROS_JUEGO = {
-    "primera": ("Primer paso", "Jugar por primera vez desde Estante X", 10, "play"),
-    "hora1": ("Calentando motores", "Llegar a 1 hora de juego", 15, "reloj"),
-    "hora10": ("Dedicación", "Llegar a 10 horas de juego", 40, "reloj"),
-    "hora50": ("Veterano", "Llegar a 50 horas de juego", 100, "corona"),
-    "regreso": ("El regreso", "Volver tras 14 días o más sin jugarlo", 25, "regreso"),
-    "racha3": ("Constancia", "Jugarlo 3 días seguidos", 30, "llama"),
-    "completado": ("Misión cumplida", "Marcarlo como completado", 100, "trofeo"),
-    "rescatado": ("Rescate del olvido", "Completar un juego que estaba pendiente o abandonado", 50,
+    "primera": (N_("Primer paso"), N_("Jugar por primera vez desde Estante X"), 10, "play"),
+    "hora1": (N_("Calentando motores"), N_("Llegar a 1 hora de juego"), 15, "reloj"),
+    "hora10": (N_("Dedicación"), N_("Llegar a 10 horas de juego"), 40, "reloj"),
+    "hora50": (N_("Veterano"), N_("Llegar a 50 horas de juego"), 100, "corona"),
+    "regreso": (N_("El regreso"), N_("Volver tras 14 días o más sin jugarlo"), 25, "regreso"),
+    "racha3": (N_("Constancia"), N_("Jugarlo 3 días seguidos"), 30, "llama"),
+    "completado": (N_("Misión cumplida"), N_("Marcarlo como completado"), 100, "trofeo"),
+    "rescatado": (N_("Rescate del olvido"), N_("Completar un juego que estaba pendiente o abandonado"), 50,
                   "estrella"),
-    "fotografo": ("Fotógrafo", "Tomar 5 capturas del juego", 15, "camara"),
+    "fotografo": (N_("Fotógrafo"), N_("Tomar 5 capturas del juego"), 15, "camara"),
 }
 
 LOGROS_GENERALES = {
-    "coleccion10": ("Coleccionista", "Tener 10 juegos en la estantería", 20, "estante", ("juegos", 10)),
-    "coleccion25": ("Gran colección", "Tener 25 juegos en la estantería", 40, "estante", ("juegos", 25)),
-    "coleccion50": ("Biblioteca viviente", "Tener 50 juegos en la estantería", 80, "estante",
+    "coleccion10": (N_("Coleccionista"), N_("Tener 10 juegos en la estantería"), 20, "estante", ("juegos", 10)),
+    "coleccion25": (N_("Gran colección"), N_("Tener 25 juegos en la estantería"), 40, "estante", ("juegos", 25)),
+    "coleccion50": (N_("Biblioteca viviente"), N_("Tener 50 juegos en la estantería"), 80, "estante",
                     ("juegos", 50)),
-    "explorador": ("Explorador", "Jugar 5 juegos distintos", 30, "brujula", ("distintos", 5)),
-    "trotamundos": ("Trotamundos", "Jugar 15 juegos distintos", 80, "brujula", ("distintos", 15)),
-    "racha7": ("Semana perfecta", "Jugar 7 días seguidos", 70, "llama", ("racha", 7)),
-    "racha30": ("Imparable", "Jugar 30 días seguidos", 250, "llama", ("racha", 30)),
-    "completista3": ("Cazador de finales", "Completar 3 juegos", 80, "trofeo", ("completados", 3)),
-    "completista10": ("Completista", "Completar 10 juegos", 200, "corona", ("completados", 10)),
-    "maraton": ("Maratón", "Una sesión de 3 horas seguidas", 40, "reloj", ("sesion_max", 3 * 3600)),
-    "noctambulo": ("Noctámbulo", "Terminar una sesión entre las 2 y las 5 de la madrugada", 15,
+    "explorador": (N_("Explorador"), N_("Jugar 5 juegos distintos"), 30, "brujula", ("distintos", 5)),
+    "trotamundos": (N_("Trotamundos"), N_("Jugar 15 juegos distintos"), 80, "brujula", ("distintos", 15)),
+    "racha7": (N_("Semana perfecta"), N_("Jugar 7 días seguidos"), 70, "llama", ("racha", 7)),
+    "racha30": (N_("Imparable"), N_("Jugar 30 días seguidos"), 250, "llama", ("racha", 30)),
+    "completista3": (N_("Cazador de finales"), N_("Completar 3 juegos"), 80, "trofeo", ("completados", 3)),
+    "completista10": (N_("Completista"), N_("Completar 10 juegos"), 200, "corona", ("completados", 10)),
+    "maraton": (N_("Maratón"), N_("Una sesión de 3 horas seguidas"), 40, "reloj", ("sesion_max", 3 * 3600)),
+    "noctambulo": (N_("Noctámbulo"), N_("Terminar una sesión entre las 2 y las 5 de la madrugada"), 15,
                    "luna", ("noctambulo", 1)),
-    "madrugador": ("Madrugador", "Empezar a jugar entre las 6 y las 8 de la mañana", 15, "sol",
+    "madrugador": (N_("Madrugador"), N_("Empezar a jugar entre las 6 y las 8 de la mañana"), 15, "sol",
                    ("madrugador", 1)),
-    "museo": ("Museo personal", "Guardar 25 capturas en total", 40, "camara", ("capturas", 25)),
-    "horas100": ("Cien horas", "Sumar 100 horas entre todos los juegos", 120, "corona",
+    "museo": (N_("Museo personal"), N_("Guardar 25 capturas en total"), 40, "camara", ("capturas", 25)),
+    "horas100": (N_("Cien horas"), N_("Sumar 100 horas entre todos los juegos"), 120, "corona",
                  ("horas", 100)),
 }
+
+
+def _textos_reto(r):
+    return {"titulo": tr(r["titulo"], nombre=r.get("nombre", "")), "desc": tr(r["desc"])}
 
 
 def xp_para_nivel(n):
@@ -113,29 +119,29 @@ class Progreso:
         olvidados = [g for g in games if g.get("estado") == "abandonado" or
                      (g.get("ultima") and g["ultima"] < hace30)]
         opciones = [
-            {"tipo": "variedad", "titulo": "Explorador de la semana", "desc": "Juega 3 juegos distintos",
+            {"tipo": "variedad", "titulo": N_("Explorador de la semana"), "desc": N_("Juega 3 juegos distintos"),
              "meta": 3, "xp": 80},
-            {"tipo": "dias", "titulo": "Constancia", "desc": "Juega 4 días distintos de la semana",
+            {"tipo": "dias", "titulo": N_("Constancia"), "desc": N_("Juega 4 días distintos de la semana"),
              "meta": 4, "xp": 90},
-            {"tipo": "fotos", "titulo": "Álbum de la semana", "desc": "Guarda 3 capturas o clips",
+            {"tipo": "fotos", "titulo": N_("Álbum de la semana"), "desc": N_("Guarda 3 capturas o clips"),
              "meta": 3, "xp": 60},
         ]
         if pend:
-            opciones.append({"tipo": "pendientes", "titulo": "A por los pendientes",
-                             "desc": "Juega 2 horas a juegos pendientes", "meta": 7200, "xp": 120,
+            opciones.append({"tipo": "pendientes", "titulo": N_("A por los pendientes"),
+                             "desc": N_("Juega 2 horas a juegos pendientes"), "meta": 7200, "xp": 120,
                              "juegos": pend})
         if olvidados:
             g = rnd.choice(olvidados)
-            opciones.append({"tipo": "regreso", "titulo": f"Vuelve a {g['nombre']}",
-                             "desc": "Juega 30 minutos a un juego que tenías olvidado",
+            opciones.append({"tipo": "regreso", "titulo": N_("Vuelve a {nombre}"), "nombre": g["nombre"],
+                             "desc": N_("Juega 30 minutos a un juego que tenías olvidado"),
                              "meta": 1800, "xp": 100, "juego": g["id"]})
         if curso:
             g = rnd.choice(curso)
-            opciones.append({"tipo": "larga", "titulo": f"Sesión larga en {g['nombre']}",
-                             "desc": "Una sesión de al menos 1 hora", "meta": 3600, "xp": 70,
+            opciones.append({"tipo": "larga", "titulo": N_("Sesión larga en {nombre}"), "nombre": g["nombre"],
+                             "desc": N_("Una sesión de al menos 1 hora"), "meta": 3600, "xp": 70,
                              "juego": g["id"]})
-            opciones.append({"tipo": "completar", "titulo": "Cierra un capítulo",
-                             "desc": "Completa un juego esta semana", "meta": 1, "xp": 150})
+            opciones.append({"tipo": "completar", "titulo": N_("Cierra un capítulo"),
+                             "desc": N_("Completa un juego esta semana"), "meta": 1, "xp": 150})
         # se priorizan los retos ligados a tus juegos y se completa con generales
         especiales = [o for o in opciones if o["tipo"] in ("pendientes", "regreso", "completar", "larga")]
         generales = [o for o in opciones if o not in especiales]
@@ -173,7 +179,7 @@ class Progreso:
         lista = []
         for r in self.retos["lista"]:
             av = min(self._avance(r, capturas_semana), r["meta"])
-            lista.append({**r, "avance": av, "hecho": self.retos["hechos"].get(r["id"])})
+            lista.append({**r, **_textos_reto(r), "avance": av, "hecho": self.retos["hechos"].get(r["id"])})
         return {"lista": lista, "dias": quedan,
                 "hechos": sum(1 for r in lista if r["hecho"]), "total": len(lista)}
 
@@ -227,13 +233,13 @@ class Progreso:
             if r["id"] not in self.retos["hechos"] and self._avance(r, capturas_semana) >= r["meta"]:
                 self.retos["hechos"][r["id"]] = ahora
                 self.xp_retos += r["xp"]
-                nuevos.append({"id": "reto:" + r["id"], "titulo": r["titulo"], "desc": r["desc"],
+                nuevos.append({"id": "reto:" + r["id"], **_textos_reto(r),
                                "xp": r["xp"], "icono": "bandera", "juego": None, "reto": True})
 
         def dar(lid, titulo, desc, xp, icono, juego=None):
             if lid not in self.logros:
                 self.logros[lid] = ahora
-                nuevos.append({"id": lid, "titulo": titulo, "desc": desc, "xp": xp,
+                nuevos.append({"id": lid, "titulo": tr(titulo), "desc": tr(desc), "xp": xp,
                                "icono": icono, "juego": juego})
 
         for lid, (t, d, xp, ic, (clave, meta)) in LOGROS_GENERALES.items():
@@ -271,7 +277,7 @@ class Progreso:
         gen = []
         for lid, (t, d, xp, ic, (clave, meta)) in LOGROS_GENERALES.items():
             cur = m[clave]
-            gen.append({"id": lid, "titulo": t, "desc": d, "xp": xp, "icono": ic,
+            gen.append({"id": lid, "titulo": tr(t), "desc": tr(d), "xp": xp, "icono": ic,
                         "obtenido": self.logros.get(lid),
                         "progreso": [round(min(cur, meta), 1) if clave == "horas" else
                                      min(int(cur), meta), meta] if clave not in
@@ -279,7 +285,7 @@ class Progreso:
         juego = []
         if gid:
             for tipo, (t, d, xp, ic) in LOGROS_JUEGO.items():
-                juego.append({"id": tipo, "titulo": t, "desc": d, "xp": xp, "icono": ic,
+                juego.append({"id": tipo, "titulo": tr(t), "desc": tr(d), "xp": xp, "icono": ic,
                               "obtenido": self.logros.get(f"j:{gid}:{tipo}")})
         por_juego_total = sum(1 for k in self.logros if k.startswith("j:"))
         return {"nivel": nivel(self.xp()), "generales": gen, "juego": juego,

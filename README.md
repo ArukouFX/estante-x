@@ -2,7 +2,9 @@
 
 <h1 align="center">Estante X</h1>
 
-Launcher de juegos para Linux con tu biblioteca en una estantería 3D. Reúne juegos de Steam, Lutris, Heroic (Epic, GOG, Amazon), emuladores y ejecutables propios; sigue tus partidas, te premia con logros y retos semanales, guarda capturas y clips con el mando, se controla desde el móvil y te deja jugar desde otro equipo con Moonlight. Cada persona de la casa tiene su perfil, con su progreso y sus notas.
+<p align="center"><b>Español</b> · <a href="docs/README.en.md">English</a> · <a href="docs/README.zh.md">中文</a> · <a href="docs/README.hi.md">हिन्दी</a> · <a href="docs/README.ar.md">العربية</a> · <a href="docs/README.fr.md">Français</a> · <a href="docs/README.pt.md">Português (Brasil)</a> · <a href="docs/README.ja.md">日本語</a> · <a href="docs/README.ru.md">Русский</a></p>
+
+Launcher de juegos para Linux con tu biblioteca en una estantería 3D. Reúne juegos de Steam, Lutris, Heroic (Epic, GOG, Amazon), emuladores y ejecutables propios; sigue tus partidas, te premia con logros y retos semanales, guarda capturas y clips con el mando, se controla desde el móvil y te deja jugar desde otro equipo con Moonlight. Cada persona de la casa tiene su perfil, con su progreso, sus notas y su idioma: la interfaz está en español, inglés, chino mandarín, hindi, árabe, francés, portugués de Brasil, japonés y ruso.
 
 Está pensado para Arch Linux con KDE Plasma, pero funciona en cualquier distribución con Python 3.10 o superior y Qt 6.
 
@@ -26,6 +28,8 @@ Está pensado para Arch Linux con KDE Plasma, pero funciona en cualquier distrib
 
 | | |
 |---|---|
+| ![Interfaz en inglés](docs/capturas/idioma-en.jpg) Interfaz en inglés | ![Interfaz en árabe](docs/capturas/idioma-ar.jpg) Árabe, de derecha a izquierda |
+| ![Interfaz en japonés](docs/capturas/idioma-ja.jpg) Japonés | ![Teclado cirílico](docs/capturas/idioma-ru.jpg) Ruso, con el teclado en pantalla cirílico |
 | ![Tema neón](docs/capturas/tema-neon.jpg) Tema neón | ![Tema minimalista de día](docs/capturas/tema-minimalista.jpg) Tema minimalista, ambiente de día |
 | ![Madera al atardecer](docs/capturas/tema-madera-atardecer.jpg) Madera al atardecer | ![Menú del juego](docs/capturas/menu-juego.jpg) Menú del juego, manejable con el mando |
 | ![Logros](docs/capturas/logros.jpg) Logros y niveles | ![Estadísticas](docs/capturas/estadisticas.jpg) Estadísticas |
@@ -56,6 +60,7 @@ Está pensado para Arch Linux con KDE Plasma, pero funciona en cualquier distrib
 | spectacle | Tomar capturas en KDE Plasma (también sirven grim, gnome-screenshot o ImageMagick) |
 | gpu-screen-recorder y ffmpeg | Clips de los últimos segundos y sus miniaturas; ffmpeg también guarda los tráileres de Steam |
 | yt-dlp | Videos de fondo desde YouTube y otros sitios |
+| noto-fonts y noto-fonts-cjk | Ver la interfaz en chino, japonés, hindi y árabe |
 | Sunshine | Jugar desde otro equipo con Moonlight |
 | gamemode, mangohud, gamescope | Opciones de rendimiento por juego |
 | retroarch y sus núcleos | Juegos de emuladores |
@@ -133,7 +138,7 @@ Debajo aparece la ficha del juego: estado, origen, géneros, logros obtenidos, d
 
 ### Perfiles
 
-Cada perfil tiene sus favoritos, estados, tiempo jugado, logros, niveles, retos, notas y apariencia (tema, ambiente, sonido, escala). El catálogo de juegos y las capturas son compartidos.
+Cada perfil tiene sus favoritos, estados, tiempo jugado, logros, niveles, retos, notas, apariencia (tema, ambiente, sonido, escala) e idioma. El catálogo de juegos y las capturas son compartidos.
 
 - **La primera vez** que abres esta versión aparece **¿Quién juega?** con avatares grandes. Tus datos anteriores pasan al primer perfil, con tu nombre de usuario.
 - **Después** arranca directamente con el último perfil usado. Si ese perfil tiene PIN, lo pide al arrancar.
@@ -166,7 +171,7 @@ Flota sobre la estantería y se oculta sola tras unos segundos. Reaparece al ace
 - **+**: añadir juego, importar, copia de seguridad y buscar actualizaciones.
 - **Nivel**: tu nivel y la experiencia hacia el siguiente. Abre los logros.
 - **Estadísticas**, **teclado en pantalla**, estado del **mando**, **control remoto** (si está activo) y **red**.
-- **Reloj**, **Ajustes** y **Energía** (suspender, reiniciar, apagar, salir al escritorio). Reiniciar y apagar piden una segunda pulsación para confirmar.
+- **Reloj**, **perfil**, **Ajustes** y **Energía** (suspender, reiniciar, apagar, salir al escritorio). Reiniciar y apagar piden una segunda pulsación para confirmar.
 
 En modo navegador, la misma barra muestra atrás, adelante, recargar, la dirección y las pestañas.
 
@@ -316,6 +321,7 @@ Controles:
 - A escribe la tecla marcada, B borra, X pone un espacio e Y activa las mayúsculas.
 - La tecla ´ acentúa la vocal siguiente.
 - Menú acepta y Vista cierra.
+- En ruso y árabe, una tecla cambia entre ese alfabeto y el latino.
 
 También puedes escribir con el teclado físico.
 
@@ -334,6 +340,18 @@ Desde allí puedes:
 - Mostrar Estante X, y suspender o apagar la PC.
 
 Las acciones delicadas piden una segunda pulsación. Con «Añadir a pantalla de inicio» en el navegador del móvil queda como una aplicación. Tras 5 intentos fallidos, el PIN se bloquea un minuto. **Cambiar PIN** desconecta los dispositivos que ya habían entrado. Pensado solo para la red de casa: no lo expongas a internet.
+
+### Idiomas
+
+Estante X usa el idioma del sistema si está entre los disponibles: español, English, 中文（普通话）, हिन्दी, العربية, Français, Português (Brasil), 日本語 y Русский. Se cambia en **Ajustes > Apariencia > Idioma** y es de cada perfil, así que cada persona de la casa puede tener el suyo. Al cambiarlo, la interfaz se recarga al instante.
+
+- En árabe la interfaz se lee de derecha a izquierda.
+- El teclado en pantalla tiene alfabeto cirílico en ruso y árabe en árabe, además del latino. Para chino, japonés e hindi usa el teclado físico con tu método de entrada.
+- Las fechas, horas y números siguen las convenciones de cada idioma, y las descripciones de Steam se descargan en ese idioma cuando Steam lo ofrece.
+- El control remoto del móvil usa el mismo idioma que el perfil activo.
+- Para ver bien chino, japonés, hindi y árabe hacen falta sus fuentes; el instalador ofrece `noto-fonts` y `noto-fonts-cjk`.
+
+> Las traducciones son automáticas y pueden tener errores. Si hablas alguno de estos idiomas, tus correcciones son bienvenidas: [cómo traducir](#cómo-traducir).
 
 ### Apariencia y sonido
 
@@ -381,8 +399,9 @@ El primer arranque copia el catálogo, los ajustes, el arte descargado y la sesi
 | Catálogo compartido | `~/.config/estante-x/juegos.json` |
 | Ajustes generales | `~/.config/estante-x/config.json` |
 | Lista de perfiles | `~/.config/estante-x/perfiles.json` |
-| Datos de cada perfil (favoritos, tiempo, notas, sesiones, logros, apariencia) | `~/.config/estante-x/perfiles/<id>/` |
+| Datos de cada perfil (favoritos, tiempo, notas, sesiones, logros, apariencia, idioma) | `~/.config/estante-x/perfiles/<id>/` |
 | Videos de fondo | `~/.local/share/estante-x/videos/` |
+| Traducciones de la interfaz | `estante_x/idiomas/textos.tsv` (en el código) |
 | Respuestas guardadas de Steam, RetroAchievements e IGDB | `~/.local/share/estante-x/cache/` |
 | Capturas | `~/.local/share/estante-x/capturas/<id del juego>/` |
 | Arte descargado | `~/.local/share/estante-x/arte/` |
@@ -401,6 +420,11 @@ estante_x/
   app.py            punto de entrada (python -m estante_x)
   ventana.py        ventana principal; clase Puente con todo lo que la web puede pedir a Python
   rutas.py          rutas, versión, ajustes por defecto y migración desde mi-launcher
+  perfiles.py       perfiles, PIN y datos personales de cada uno
+  idiomas.py        idioma elegido, tr() y catálogo para la interfaz web
+  idiomas/textos.tsv  tabla de traducciones
+  externos.py       logros de Steam y RetroAchievements, IGDB y videos de fondo
+  nuevos.py         detección de juegos nuevos
   importadores.py   Steam, Lutris, Heroic y carpetas de ROMs (tabla SISTEMAS)
   arte.py           cola de descargas: datos de Steam, portadas de Heroic y libretro
   partidas.py       comando final con rendimiento, y clase Partida que sigue el proceso
@@ -417,9 +441,11 @@ estante_x/
     estanteria.css  estilos, temas y ambiente
     estanteria.js   escena 3D, ficha, sonido y música
     interfaz.js     barra, menús, vistas, teclado, avisos y entrada unificada
+    extras.js       perfiles, vitrina, videos de fondo, juegos nuevos, arranque y temporadas
+    idioma.js       T(), formatos de fecha y número, y traducción de los textos fijos
     iconos.js       iconos SVG
     remoto.html     página del móvil
-herramientas/       scripts de instalación del streaming (PC y laptop)
+herramientas/       instalación del streaming (PC y laptop) y textos.py para las traducciones
 tests/              pruebas automáticas
 .github/workflows/  pruebas en cada cambio y publicación de versiones
 ```
@@ -435,7 +461,7 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 - Para no tocar tu biblioteca real, usa una carpeta personal de prueba: `HOME=/tmp/prueba ./estante-x --ventana`.
 - Los cambios en `web/` se ven al reiniciar Estante X.
 - Pruebas: `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v`. GitHub las ejecuta en cada cambio.
-- Versiones: al subir una etiqueta (`git tag v0.5.0 && git push --tags`), GitHub construye el paquete de Arch y publica la versión con sus notas del CHANGELOG.
+- Versiones: al subir una etiqueta (`git tag v0.7.0 && git push --tags`), GitHub construye el paquete de Arch y publica la versión con sus notas del CHANGELOG.
 
 ### Comunicación entre Python y la interfaz
 
@@ -445,7 +471,7 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 
 ### Recetas
 
-**Agregar un logro.** En `progreso.py`, añade una entrada a `LOGROS_GENERALES` con `(titulo, descripcion, xp, icono, (metrica, meta))`. Si la métrica es nueva, calcúlala en `Progreso.metricas`. Para un logro por juego, añádelo a `LOGROS_JUEGO` y su condición en `Progreso.evaluar`. Los iconos disponibles están en `ICONOS_LOGRO` de `interfaz.js`.
+**Agregar un logro.** En `progreso.py`, añade una entrada a `LOGROS_GENERALES` con `(titulo, descripcion, xp, icono, (metrica, meta))`, con los textos marcados con `N_("...")`. Si la métrica es nueva, calcúlala en `Progreso.metricas`. Para un logro por juego, añádelo a `LOGROS_JUEGO` y su condición en `Progreso.evaluar`. Los iconos disponibles están en `ICONOS_LOGRO` de `interfaz.js`. Después ejecuta `python herramientas/textos.py` y traduce los textos nuevos.
 
 **Agregar un tema.**
 1. Copia en `estanteria.css` las reglas de `body[data-tema="minimal"]`, cambia el nombre y ajusta colores (`--acento`, `--acento2`, fondo, estantes, placas y marcos de la galería).
@@ -459,18 +485,27 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 2. Regístrala en `Ventana.do_import` (`ventana.py`) y en `menuImportar()` de `interfaz.js`.
 3. Si el juego se abre a través de otro launcher, añade su caso en `tipo_juego` y `Partida.vivo` (`partidas.py`) para que Estante X sepa cuándo termina.
 
-**Agregar una acción al menú del juego.** Añade un elemento `{ t, i, accion }` en `UI.menuJuego` (`interfaz.js`). Si necesita Python, crea un método con `@pyqtSlot` en `Puente`.
+**Agregar una acción al menú del juego.** Añade un elemento `{ t, i, accion }` en `UI.menuJuego` (`interfaz.js`), con su texto en `T("...")`. Si necesita Python, crea un método con `@pyqtSlot` en `Puente`.
+
+### Cómo traducir
+
+Todos los textos están en una sola tabla, `estante_x/idiomas/textos.tsv`: una fila por texto, la primera columna en español y una columna por idioma. Se puede editar con cualquier hoja de cálculo (separada por tabuladores) o un editor de texto.
+
+1. Corrige o completa la columna de tu idioma. Respeta las partes entre llaves, como `{nombre}` o `{n}`: se reemplazan por datos.
+2. Si cambias textos en el código, ejecuta `python herramientas/textos.py`: agrega a la tabla los textos nuevos y quita los que ya no se usan.
+3. Ejecuta las pruebas: comprueban que no falte ninguna traducción y que las llaves coincidan.
+
+En el código, los textos se marcan con `tr("...")` en Python y `T("...")` en la interfaz web; los fijos del HTML llevan el atributo `data-t`. Para agregar un idioma nuevo, súmalo a `CODIGOS`, `NOMBRES` y `LOCALES` en `estante_x/idiomas.py` y agrega su columna a la tabla.
 
 ### Estilo y contribuciones
 
-- Código, comentarios e interfaz en español neutro.
+- Código y comentarios en español neutro; los textos de la interfaz pasan por la tabla de traducciones.
 - Python con nombres descriptivos y sin dependencias nuevas obligatorias; si algo es opcional, que falle con un aviso claro (como `python-evdev`).
 - Antes de proponer cambios, ejecuta `python -m pyflakes estante_x tests`, las pruebas y prueba con `--ventana`.
 - Los cambios se proponen con un pull request que explique qué cambia y por qué, con una captura si toca la interfaz.
 
 ## Hoja de ruta
 
-- **0.7**: interfaz y documentación en inglés, chino mandarín, hindi, árabe, francés, portugués de Brasil, japonés y ruso.
 - **0.8**: Estante X en Windows y Debian, y aplicaciones instalables del control remoto.
 
 ## Solución de problemas
@@ -490,6 +525,7 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 | Olvidé el PIN de un perfil | Con Estante X cerrado, en `~/.config/estante-x/perfiles.json` deja vacíos `"pin"` y `"sal"` de ese perfil. |
 | No aparecen los logros de Steam | Revisa la clave y que tu perfil de Steam muestre los detalles de juego como públicos. |
 | El video de fondo no se ve | Usa archivos WebM (VP9 o AV1); algunas versiones de Qt WebEngine no incluyen H.264. El tráiler de Steam se guarda en AV1. |
+| Los textos en chino, japonés, hindi o árabe se ven como cuadros | Instala `noto-fonts` y `noto-fonts-cjk` (`fonts-noto-core` y `fonts-noto-cjk` en Debian). |
 | La interfaz se ve muy chica o muy grande | Cambia la escala en Ajustes > Apariencia. |
 
 ## Licencia

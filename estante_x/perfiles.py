@@ -9,6 +9,7 @@ import shutil
 import uuid
 
 from .rutas import CONF_DIR, GAMES_FILE, PROGRESO_FILE, load_json, save_json
+from .idiomas import tr
 
 PERFILES_FILE = CONF_DIR / "perfiles.json"
 PERFILES_DIR = CONF_DIR / "perfiles"
@@ -17,7 +18,7 @@ PERFILES_DIR = CONF_DIR / "perfiles"
 PERSONALES = ("favorito", "estado", "tiempo", "ultima", "notas")
 # ajustes que son de cada perfil (el resto es del equipo)
 CONFIG_PERSONAL = ("tema", "ambiente", "sonidos", "musica", "volumen", "carpeta_musica", "escala",
-                   "ayudas_mando", "temporadas", "animacion_inicio", "videos_fondo")
+                   "ayudas_mando", "temporadas", "animacion_inicio", "videos_fondo", "idioma")
 COLORES = ["#e8a24a", "#5ec8f2", "#c86bff", "#6fd3a0", "#ff6b81", "#f2d45e", "#8aa1ff", "#ff9f5e"]
 
 
@@ -31,7 +32,7 @@ def _nombre_usuario():
         nombre = (g.pw_gecos or "").split(",")[0].strip()
         return (nombre.split()[0] if nombre else g.pw_name).capitalize()
     except (KeyError, IndexError):
-        return "Jugador"
+        return tr("Jugador")
 
 
 def hash_pin(pin, sal):
@@ -72,7 +73,7 @@ def guardar(data):
 
 def crear(data, nombre, color, pin=""):
     pid = uuid.uuid4().hex[:8]
-    p = {"id": pid, "nombre": nombre.strip() or "Jugador", "color": color or COLORES[len(data["lista"]) % len(COLORES)],
+    p = {"id": pid, "nombre": nombre.strip() or tr("Jugador"), "color": color or COLORES[len(data["lista"]) % len(COLORES)],
          "pin": "", "sal": ""}
     poner_pin(p, pin)
     data["lista"].append(p)

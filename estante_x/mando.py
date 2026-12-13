@@ -14,6 +14,8 @@ from pathlib import Path
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from .idiomas import N_
+
 try:
     import evdev
     from evdev import ecodes as E
@@ -21,10 +23,10 @@ except ImportError:          # python-evdev es opcional
     evdev = None
 
 COMBOS = {
-    "compartir": "Botón Compartir (mandos Xbox Series)",
-    "vista_rb": "Vista + RB",
-    "vista_lb": "Vista + LB",
-    "guia_a": "Guía + A",
+    "compartir": N_("Botón Compartir (mandos Xbox Series)"),
+    "vista_rb": N_("Vista + RB"),
+    "vista_lb": N_("Vista + LB"),
+    "guia_a": N_("Guía + A"),
 }
 
 

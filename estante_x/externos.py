@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .importadores import steam_root
 from .rutas import DATA_DIR, load_json, save_json
+from .idiomas import STEAM, actual, tr
 
 CACHE = DATA_DIR / "cache"
 VIDEOS_DIR = DATA_DIR / "videos"
@@ -64,11 +65,11 @@ def steamid_local():
 def logros_steam(appid, clave, steamid, forzar=False):
     def pedir():
         base = "https://api.steampowered.com/ISteamUserStats"
-        esquema = _get(f"{base}/GetSchemaForGame/v2/?key={clave}&appid={appid}&l=spanish")
+        esquema = _get(f"{base}/GetSchemaForGame/v2/?key={clave}&appid={appid}&l={STEAM[actual()]}")
         defs = {a["name"]: a for a in esquema.get("game", {}).get("availableGameStats", {})
                 .get("achievements", [])}
         jugador = _get(f"{base}/GetPlayerAchievements/v1/?appid={appid}&key={clave}"
-                       f"&steamid={steamid}&l=spanish").get("playerstats", {})
+                       f"&steamid={steamid}&l={STEAM[actual()]}").get("playerstats", {})
         lista = []
         for a in jugador.get("achievements", []):
             d = defs.get(a["apiname"], {})
@@ -170,11 +171,11 @@ def video_steam(appid, gid, segundos=90):
     """Descarga el tráiler principal de Steam como archivo local (Steam ya solo lo ofrece por
     transmisión DASH/HLS, que el navegador interno no reproduce directamente)."""
     if not shutil.which("ffmpeg"):
-        raise OSError("Hace falta ffmpeg para guardar el tráiler de Steam")
+        raise OSError(tr("Hace falta ffmpeg para guardar el tráiler de Steam"))
     d = _get(f"https://store.steampowered.com/api/appdetails?appids={appid}")
     pelis = d.get(str(appid), {}).get("data", {}).get("movies", [])
     if not pelis:
-        raise OSError("Este juego no tiene tráiler en Steam")
+        raise OSError(tr("Este juego no tiene tráiler en Steam"))
     p = next((m for m in pelis if m.get("highlight")), pelis[0])
     VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
     intentos = []
@@ -193,7 +194,7 @@ def video_steam(appid, gid, segundos=90):
         if r.returncode == 0 and dest.exists() and dest.stat().st_size > 50_000:
             return str(dest)
         dest.unlink(missing_ok=True)
-    raise OSError("No se pudo descargar el tráiler")
+    raise OSError(tr("No se pudo descargar el tráiler"))
 
 
 def video_url(url, gid, segundos=120):
@@ -208,11 +209,11 @@ def video_url(url, gid, segundos=120):
             while chunk := r.read(1 << 16):
                 leido += len(chunk)
                 if leido > 300 * 1024 ** 2:
-                    raise OSError("El video pesa más de 300 MB")
+                    raise OSError(tr("El video pesa más de 300 MB"))
                 f.write(chunk)
         return str(dest)
     if not shutil.which("yt-dlp"):
-        raise OSError("Para enlaces de YouTube y otros sitios instala yt-dlp: sudo pacman -S yt-dlp")
+        raise OSError(tr("Para enlaces de YouTube y otros sitios instala yt-dlp: {comando}", comando="sudo pacman -S yt-dlp"))
     for viejo in VIDEOS_DIR.glob(f"{gid}.*"):
         viejo.unlink()
     r = subprocess.run(["yt-dlp", "-q", "--no-playlist", "-f", "bv*[height<=1080][vcodec^=av01]/bv*[height<=1080]",
@@ -220,5 +221,5 @@ def video_url(url, gid, segundos=120):
                        capture_output=True, text=True, timeout=600)
     hechos = list(VIDEOS_DIR.glob(f"{gid}.*"))
     if r.returncode != 0 or not hechos:
-        raise OSError((r.stderr or "yt-dlp no pudo descargar el video").strip()[-200:])
+        raise OSError((r.stderr or tr("yt-dlp no pudo descargar el video")).strip()[-200:])
     return str(hechos[0])

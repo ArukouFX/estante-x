@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialo
 from .importadores import SISTEMAS, plantilla_sistema
 from .mando import COMBOS, evdev
 from .partidas import herramientas, opciones_steam, tipo_juego
+from .idiomas import CODIGOS, NOMBRES, N_, tr
 from .rutas import ESTADOS, autostart_enabled
 
 STYLE = """
@@ -40,20 +41,20 @@ QMenu::item:selected { background: #3a2e22; }
 """
 
 
-def _botones(dlg, ok="Guardar"):
+def _botones(dlg, ok=None):
     btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
                             QDialogButtonBox.StandardButton.Cancel)
-    btns.button(QDialogButtonBox.StandardButton.Save).setText(ok)
-    btns.button(QDialogButtonBox.StandardButton.Cancel).setText("Cancelar")
+    btns.button(QDialogButtonBox.StandardButton.Save).setText(ok or tr("Guardar"))
+    btns.button(QDialogButtonBox.StandardButton.Cancel).setText(tr("Cancelar"))
     btns.rejected.connect(dlg.reject)
     return btns
 
 
-def _fila(edit, handler, texto="Buscar…"):
+def _fila(edit, handler, texto=None):
     w = QWidget()
     h = QHBoxLayout(w)
     h.setContentsMargins(0, 0, 0, 0)
-    b = QPushButton(texto)
+    b = QPushButton(texto or tr("Buscar…"))
     b.clicked.connect(handler)
     h.addWidget(edit)
     h.addWidget(b)
@@ -69,7 +70,7 @@ def _ayuda(texto):
 class GameDialog(QDialog):
     def __init__(self, parent, game=None, categorias=(), pestana=0):
         super().__init__(parent)
-        self.setWindowTitle("Editar juego" if game else "Añadir juego")
+        self.setWindowTitle(tr("Editar juego") if game else tr("Añadir juego"))
         self.setMinimumWidth(660)
         game = game or {}
         self.tipo = tipo_juego(game) if game.get("comando") else "propio"
@@ -77,80 +78,80 @@ class GameDialog(QDialog):
         # --- general
         self.nombre = QLineEdit(game.get("nombre", ""))
         self.comando = QLineEdit(game.get("comando", ""))
-        self.comando.setPlaceholderText("/ruta/al/juego.x86_64  o  wine ~/Juegos/juego.exe")
+        self.comando.setPlaceholderText(tr("/ruta/al/juego.x86_64  o  wine ~/Juegos/juego.exe"))
         self.carpeta = QLineEdit(game.get("carpeta", ""))
-        self.carpeta.setPlaceholderText("Opcional: carpeta desde la que se ejecuta")
+        self.carpeta.setPlaceholderText(tr("Opcional: carpeta desde la que se ejecuta"))
         self.portada = QLineEdit(game.get("portada", ""))
-        self.portada.setPlaceholderText("Opcional: imagen vertical (jpg o png)")
+        self.portada.setPlaceholderText(tr("Opcional: imagen vertical (jpg o png)"))
         self.fondo = QLineEdit(game.get("fondo", ""))
-        self.fondo.setPlaceholderText("Opcional: imagen horizontal para el fondo")
+        self.fondo.setPlaceholderText(tr("Opcional: imagen horizontal para el fondo"))
         self.genero = QLineEdit(game.get("genero", ""))
-        self.genero.setPlaceholderText("Acción, Plataformas")
+        self.genero.setPlaceholderText(tr("Acción, Plataformas"))
         self.categorias = QLineEdit(", ".join(game.get("categorias", [])))
         hint = ", ".join(categorias)
-        self.categorias.setPlaceholderText(f"Separadas por comas. Existentes: {hint}" if hint
-                                           else "Separadas por comas: Con amigos, Plataformas")
+        self.categorias.setPlaceholderText(tr("Separadas por comas. Existentes: {lista}", lista=hint) if hint
+                                           else tr("Separadas por comas: Con amigos, Plataformas"))
         self.estado = QComboBox()
         for k, v in ESTADOS.items():
-            self.estado.addItem(v, k)
+            self.estado.addItem(tr(v), k)
         self.estado.setCurrentIndex(max(0, list(ESTADOS).index(game.get("estado", ""))
                                         if game.get("estado", "") in ESTADOS else 0))
         self.video = QLineEdit(game.get("video", ""))
-        self.video.setPlaceholderText("Archivo de video o enlace (YouTube y otros se descargan con yt-dlp)")
+        self.video.setPlaceholderText(tr("Archivo de video o enlace (YouTube y otros se descargan con yt-dlp)"))
         self.horas = QLineEdit(game.get("horas_estimadas", ""))
-        self.horas.setPlaceholderText("Horas para completarlo, por ejemplo 25 o 25-60")
+        self.horas.setPlaceholderText(tr("Horas para completarlo, por ejemplo 25 o 25-60"))
         self.descripcion = QPlainTextEdit(game.get("descripcion", ""))
         self.descripcion.setFixedHeight(80)
-        self.favorito = QCheckBox("Favorito")
+        self.favorito = QCheckBox(tr("Favorito"))
         self.favorito.setChecked(bool(game.get("favorito")))
 
         general = QWidget()
         form = QFormLayout(general)
-        form.addRow("Nombre", self.nombre)
-        form.addRow("Comando", _fila(self.comando, self.pick_exec))
-        form.addRow("Carpeta", _fila(self.carpeta, self.pick_dir))
-        form.addRow("Portada", _fila(self.portada, lambda: self.pick_img(self.portada)))
-        form.addRow("Fondo", _fila(self.fondo, lambda: self.pick_img(self.fondo)))
-        form.addRow("Video de fondo", _fila(self.video, self.pick_video))
-        form.addRow("Duración", self.horas)
-        form.addRow("Género", self.genero)
-        form.addRow("Categorías", self.categorias)
-        form.addRow("Estado", self.estado)
-        form.addRow("Descripción", self.descripcion)
+        form.addRow(tr("Nombre"), self.nombre)
+        form.addRow(tr("Comando"), _fila(self.comando, self.pick_exec))
+        form.addRow(tr("Carpeta"), _fila(self.carpeta, self.pick_dir))
+        form.addRow(tr("Portada"), _fila(self.portada, lambda: self.pick_img(self.portada)))
+        form.addRow(tr("Fondo"), _fila(self.fondo, lambda: self.pick_img(self.fondo)))
+        form.addRow(tr("Video de fondo"), _fila(self.video, self.pick_video))
+        form.addRow(tr("Duración"), self.horas)
+        form.addRow(tr("Género"), self.genero)
+        form.addRow(tr("Categorías"), self.categorias)
+        form.addRow(tr("Estado"), self.estado)
+        form.addRow(tr("Descripción"), self.descripcion)
         form.addRow("", self.favorito)
 
         # --- rendimiento
         r = game.get("rendimiento") or {}
         tools = herramientas()
-        self.gamemode = QCheckBox("GameMode (prioridad de CPU y gobernador de rendimiento)")
-        self.mangohud = QCheckBox("MangoHud (FPS, temperaturas y uso de GPU en pantalla)")
-        self.gamescope = QCheckBox("Gamescope (compositor dedicado, pantalla completa)")
+        self.gamemode = QCheckBox(tr("GameMode (prioridad de CPU y gobernador de rendimiento)"))
+        self.mangohud = QCheckBox(tr("MangoHud (FPS, temperaturas y uso de GPU en pantalla)"))
+        self.gamescope = QCheckBox(tr("Gamescope (compositor dedicado, pantalla completa)"))
         for chk, key in ((self.gamemode, "gamemode"), (self.mangohud, "mangohud"),
                          (self.gamescope, "gamescope")):
             chk.setChecked(bool(r.get(key)))
             if not tools[key]:
-                chk.setText(chk.text() + "  · no instalado")
-                chk.setToolTip(f"Instálalo con: sudo pacman -S {key}")
+                chk.setText(chk.text() + "  · " + tr("no instalado"))
+                chk.setToolTip(tr("Instálalo con: {comando}", comando=f"sudo pacman -S {key}"))
         self.gs_args = QLineEdit(r.get("gamescope_args", ""))
-        self.gs_args.setPlaceholderText("Opcional: -W 2560 -H 1440 -r 144")
+        self.gs_args.setPlaceholderText(tr("Opcional: -W 2560 -H 1440 -r 144"))
         self.entorno = QPlainTextEdit(r.get("entorno", ""))
-        self.entorno.setPlaceholderText("Una por línea, por ejemplo:\nPROTON_ENABLE_WAYLAND=1\n"
-                                        "RADV_PERFTEST=gpl")
+        self.entorno.setPlaceholderText(tr("Una por línea, por ejemplo:\nPROTON_ENABLE_WAYLAND=1\n"
+                                        "RADV_PERFTEST=gpl"))
         self.entorno.setFixedHeight(90)
         self.argumentos = QLineEdit(r.get("argumentos", ""))
-        self.argumentos.setPlaceholderText("Argumentos extra para el juego: -novid -high")
+        self.argumentos.setPlaceholderText(tr("Argumentos extra para el juego: -novid -high"))
 
         rend = QWidget()
         rf = QFormLayout(rend)
         rf.addRow(self.gamemode)
         rf.addRow(self.mangohud)
         rf.addRow(self.gamescope)
-        rf.addRow("Opciones de Gamescope", self.gs_args)
-        rf.addRow("Variables de entorno", self.entorno)
-        rf.addRow("Argumentos", self.argumentos)
+        rf.addRow(tr("Opciones de Gamescope"), self.gs_args)
+        rf.addRow(tr("Variables de entorno"), self.entorno)
+        rf.addRow(tr("Argumentos"), self.argumentos)
         self.nota = _ayuda("")
         rf.addRow(self.nota)
-        self.copiar = QPushButton("Copiar línea para Steam")
+        self.copiar = QPushButton(tr("Copiar línea para Steam"))
         self.copiar.clicked.connect(self.copy_steam)
         rf.addRow(self.copiar)
         for w in (self.gamemode, self.mangohud, self.gamescope):
@@ -161,8 +162,8 @@ class GameDialog(QDialog):
         self.update_note()
 
         tabs = QTabWidget()
-        tabs.addTab(general, "General")
-        tabs.addTab(rend, "Rendimiento")
+        tabs.addTab(general, tr("General"))
+        tabs.addTab(rend, tr("Rendimiento"))
         tabs.setCurrentIndex(pestana)
         btns = _botones(self)
         btns.accepted.connect(self.check)
@@ -181,22 +182,23 @@ class GameDialog(QDialog):
         if self.tipo == "steam":
             linea = opciones_steam(self._rend())
             self.nota.setText(
-                "Steam aplica estas opciones desde el propio Steam. Copia la línea de abajo en "
-                "Propiedades del juego > Opciones de lanzamiento"
-                + (f":\n{linea}" if linea else ". Ahora mismo no hay nada que copiar.")
-                + "\nLos argumentos sí se envían desde Estante X.")
+                (tr("Steam aplica estas opciones desde el propio Steam. Copia esta línea en "
+                    "Propiedades del juego > Opciones de lanzamiento:") + "\n" + linea if linea else
+                 tr("Steam aplica estas opciones desde el propio Steam, en Propiedades del juego > "
+                    "Opciones de lanzamiento. Ahora mismo no hay nada que copiar."))
+                + "\n" + tr("Los argumentos sí se envían desde Estante X."))
         elif self.tipo in ("lutris", "heroic"):
             app = "Lutris" if self.tipo == "lutris" else "Heroic"
-            self.nota.setText(f"Este juego se abre con {app}, que tiene su propia configuración "
-                              f"de GameMode, MangoHud, Gamescope y variables. Actívalas allí.")
+            self.nota.setText(tr("Este juego se abre con {app}, que tiene su propia configuración "
+                                 "de GameMode, MangoHud, Gamescope y variables. Actívalas allí.", app=app))
         else:
-            self.nota.setText("Estas opciones se aplican al abrir el juego desde Estante X.")
+            self.nota.setText(tr("Estas opciones se aplican al abrir el juego desde Estante X."))
 
     def copy_steam(self):
         QApplication.clipboard().setText(opciones_steam(self._rend()))
 
     def pick_exec(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Elegir ejecutable", str(Path.home()))
+        path, _ = QFileDialog.getOpenFileName(self, tr("Elegir ejecutable"), str(Path.home()))
         if not path:
             return
         cmd = shlex.quote(path)
@@ -211,25 +213,25 @@ class GameDialog(QDialog):
             self.nombre.setText(Path(path).stem.replace("_", " ").replace("-", " "))
 
     def pick_dir(self):
-        d = QFileDialog.getExistingDirectory(self, "Elegir carpeta", str(Path.home()))
+        d = QFileDialog.getExistingDirectory(self, tr("Elegir carpeta"), str(Path.home()))
         if d:
             self.carpeta.setText(d)
 
     def pick_video(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Elegir video", str(Path.home()),
-                                              "Videos (*.mp4 *.webm *.mkv *.mov)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("Elegir video"), str(Path.home()),
+                                              tr("Videos (*.mp4 *.webm *.mkv *.mov)"))
         if path:
             self.video.setText(path)
 
     def pick_img(self, edit):
-        path, _ = QFileDialog.getOpenFileName(self, "Elegir imagen", str(Path.home()),
-                                              "Imágenes (*.png *.jpg *.jpeg *.webp)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("Elegir imagen"), str(Path.home()),
+                                              tr("Imágenes (*.png *.jpg *.jpeg *.webp)"))
         if path:
             edit.setText(path)
 
     def check(self):
         if not self.nombre.text().strip() or not self.comando.text().strip():
-            QMessageBox.warning(self, "Faltan datos", "El nombre y el comando son obligatorios.")
+            QMessageBox.warning(self, tr("Faltan datos"), tr("El nombre y el comando son obligatorios."))
             return
         self.accept()
 
@@ -252,10 +254,10 @@ class PerfilDialog(QDialog):
     def __init__(self, parent, perfil=None):
         super().__init__(parent)
         from .perfiles import COLORES
-        self.setWindowTitle("Editar perfil" if perfil else "Nuevo perfil")
+        self.setWindowTitle(tr("Editar perfil") if perfil else tr("Nuevo perfil"))
         self.setMinimumWidth(460)
         self.nombre = QLineEdit(perfil["nombre"] if perfil else "")
-        self.nombre.setPlaceholderText("Nombre del perfil")
+        self.nombre.setPlaceholderText(tr("Nombre del perfil"))
         self.color = QComboBox()
         colores = list(COLORES)
         if perfil and perfil["color"] not in colores:
@@ -268,16 +270,16 @@ class PerfilDialog(QDialog):
         self.pin = QLineEdit()
         self.pin.setEchoMode(QLineEdit.EchoMode.Password)
         self.pin.setMaxLength(6)
-        self.pin.setPlaceholderText("Opcional: de 4 a 6 números" if not (perfil and perfil.get("pin"))
-                                    else "Déjalo vacío para conservar el PIN actual")
-        self.quitar = QCheckBox("Quitar el PIN")
+        self.pin.setPlaceholderText(tr("Opcional: de 4 a 6 números") if not (perfil and perfil.get("pin"))
+                                    else tr("Déjalo vacío para conservar el PIN actual"))
+        self.quitar = QCheckBox(tr("Quitar el PIN"))
         self.quitar.setVisible(bool(perfil and perfil.get("pin")))
         form = QFormLayout()
-        form.addRow("Nombre", self.nombre)
-        form.addRow("Color", self.color)
+        form.addRow(tr("Nombre"), self.nombre)
+        form.addRow(tr("Color"), self.color)
         form.addRow("PIN", self.pin)
         form.addRow("", self.quitar)
-        form.addRow(_ayuda("El PIN se pide al elegir el perfil y al arrancar Estante X con ese perfil."))
+        form.addRow(_ayuda(tr("El PIN se pide al elegir el perfil y al arrancar Estante X con ese perfil.")))
         btns = _botones(self)
         btns.accepted.connect(self.check)
         lay = QVBoxLayout(self)
@@ -287,10 +289,10 @@ class PerfilDialog(QDialog):
     def check(self):
         pin = self.pin.text().strip()
         if not self.nombre.text().strip():
-            QMessageBox.warning(self, "Falta el nombre", "Escribe un nombre para el perfil.")
+            QMessageBox.warning(self, tr("Falta el nombre"), tr("Escribe un nombre para el perfil."))
             return
         if pin and (not pin.isdigit() or not 4 <= len(pin) <= 6):
-            QMessageBox.warning(self, "PIN no válido", "El PIN debe tener de 4 a 6 números.")
+            QMessageBox.warning(self, tr("PIN no válido"), tr("El PIN debe tener de 4 a 6 números."))
             return
         self.accept()
 
@@ -302,23 +304,23 @@ class PerfilDialog(QDialog):
 class RomsDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle("Agregar carpeta de ROMs")
+        self.setWindowTitle(tr("Agregar carpeta de ROMs"))
         self.setMinimumWidth(620)
         self.sistema = QComboBox()
         self.sistema.addItems(list(SISTEMAS))
         self.carpeta = QLineEdit()
-        self.carpeta.setPlaceholderText("Carpeta con los juegos de ese sistema")
+        self.carpeta.setPlaceholderText(tr("Carpeta con los juegos de ese sistema"))
         self.plantilla = QLineEdit()
         self.exts = _ayuda("")
         self.sistema.currentTextChanged.connect(self.update)
         form = QFormLayout()
-        form.addRow("Sistema", self.sistema)
-        form.addRow("Carpeta", _fila(self.carpeta, self.pick))
-        form.addRow("Comando", self.plantilla)
+        form.addRow(tr("Sistema"), self.sistema)
+        form.addRow(tr("Carpeta"), _fila(self.carpeta, self.pick))
+        form.addRow(tr("Comando"), self.plantilla)
         form.addRow(self.exts)
-        form.addRow(_ayuda("{rom} se reemplaza por cada archivo. Cada sistema tiene su propio "
-                           "estante y las carátulas se buscan en internet por el nombre del archivo."))
-        btns = _botones(self, "Importar")
+        form.addRow(_ayuda(tr("{rom} se reemplaza por cada archivo. Cada sistema tiene su propio "
+                           "estante y las carátulas se buscan en internet por el nombre del archivo.")))
+        btns = _botones(self, tr("Importar"))
         btns.accepted.connect(self.check)
         lay = QVBoxLayout(self)
         lay.addLayout(form)
@@ -327,36 +329,36 @@ class RomsDialog(QDialog):
 
     def update(self, s):
         self.plantilla.setText(plantilla_sistema(s))
-        self.exts.setText("Archivos que se buscan: " + ", ".join(SISTEMAS[s][0]))
+        self.exts.setText(tr("Archivos que se buscan: {lista}", lista=", ".join(SISTEMAS[s][0])))
 
     def pick(self):
-        d = QFileDialog.getExistingDirectory(self, "Carpeta de ROMs", str(Path.home()))
+        d = QFileDialog.getExistingDirectory(self, tr("Carpeta de ROMs"), str(Path.home()))
         if d:
             self.carpeta.setText(d)
 
     def check(self):
         if not Path(self.carpeta.text()).expanduser().is_dir() or "{rom}" not in self.plantilla.text():
-            QMessageBox.warning(self, "Revisa los datos",
-                                "Elige una carpeta existente y deja {rom} en el comando.")
+            QMessageBox.warning(self, tr("Revisa los datos"),
+                                tr("Elige una carpeta existente y deja {rom} en el comando."))
             return
         self.accept()
 
 
 class SettingsDialog(QDialog):
-    TEMAS = [("madera", "Biblioteca de madera"), ("neon", "Neón"), ("minimal", "Minimalista")]
-    AMBIENTES = [("auto", "Según la hora del día"), ("dia", "Día"),
-                 ("tarde", "Atardecer"), ("noche", "Noche")]
+    TEMAS = [("madera", N_("Biblioteca de madera")), ("neon", N_("Neón")), ("minimal", N_("Minimalista"))]
+    AMBIENTES = [("auto", N_("Según la hora del día")), ("dia", N_("Día")),
+                 ("tarde", N_("Atardecer")), ("noche", N_("Noche"))]
 
     def __init__(self, parent, config, remoto_url):
         super().__init__(parent)
-        self.setWindowTitle("Ajustes de Estante X")
+        self.setWindowTitle(tr("Ajustes de Estante X"))
         self.setMinimumWidth(640)
         self.config = config
 
         def combo(opts, value):
             c = QComboBox()
             for key, label in opts:
-                c.addItem(label, key)
+                c.addItem(tr(label), key)
             keys = [k for k, _ in opts]
             c.setCurrentIndex(keys.index(value) if value in keys else 0)
             return c
@@ -378,53 +380,61 @@ class SettingsDialog(QDialog):
         h.addWidget(self.escala_lbl)
         ap = QWidget()
         f = QFormLayout(ap)
-        f.addRow("Tema", self.tema)
-        f.addRow("Ambiente", self.ambiente)
-        f.addRow("Escala de la interfaz", escala_row)
-        f.addRow(_ayuda("Usa una escala mayor si conectas la PC a un televisor."))
-        self.temporadas = QCheckBox("Decoración de temporada (Navidad, Carnaval, Halloween, primavera)")
+        self.idioma = QComboBox()
+        self.idioma.addItem(tr("Automático (idioma del sistema)"), "")
+        for c in CODIGOS:
+            self.idioma.addItem(NOMBRES[c], c)
+        self.idioma.setCurrentIndex(max(0, self.idioma.findData(config.get("idioma", ""))))
+        f.addRow(tr("Idioma"), self.idioma)
+        f.addRow(_ayuda(tr("Las traducciones son automáticas y pueden tener errores. Si hablas "
+                           "alguno de estos idiomas, tus correcciones son bienvenidas en GitHub.")))
+        f.addRow(tr("Tema"), self.tema)
+        f.addRow(tr("Ambiente"), self.ambiente)
+        f.addRow(tr("Escala de la interfaz"), escala_row)
+        f.addRow(_ayuda(tr("Usa una escala mayor si conectas la PC a un televisor.")))
+        self.temporadas = QCheckBox(tr("Decoración de temporada (Navidad, Carnaval, Halloween, primavera)"))
         self.temporadas.setChecked(config["temporadas"])
-        self.animacion = QCheckBox("Animación de arranque con el logo")
+        self.animacion = QCheckBox(tr("Animación de arranque con el logo"))
         self.animacion.setChecked(config["animacion_inicio"])
-        self.videos = QCheckBox("Videos de fondo del juego elegido (sin sonido)")
+        self.videos = QCheckBox(tr("Videos de fondo del juego elegido (sin sonido)"))
         self.videos.setChecked(config["videos_fondo"])
         for w in (self.temporadas, self.animacion, self.videos):
             f.addRow(w)
 
         # sonido
-        self.sonidos = QCheckBox("Efectos de sonido al moverse y al jugar")
+        self.sonidos = QCheckBox(tr("Efectos de sonido al moverse y al jugar"))
         self.sonidos.setChecked(config["sonidos"])
-        self.musica = QCheckBox("Música ambiente (tecla M para silenciar)")
+        self.musica = QCheckBox(tr("Música ambiente (tecla M para silenciar)"))
         self.musica.setChecked(config["musica"])
         self.volumen = QSlider(Qt.Orientation.Horizontal)
         self.volumen.setRange(0, 100)
         self.volumen.setValue(int(config["volumen"]))
         self.carpeta = QLineEdit(config["carpeta_musica"])
-        self.carpeta.setPlaceholderText("Vacío: música generada por Estante X")
+        self.carpeta.setPlaceholderText(tr("Vacío: música generada por Estante X"))
         so = QWidget()
         f = QFormLayout(so)
         f.addRow(self.sonidos)
         f.addRow(self.musica)
-        f.addRow("Volumen de la música", self.volumen)
-        f.addRow("Carpeta de música", _fila(self.carpeta, self.pick_music))
+        f.addRow(tr("Volumen de la música"), self.volumen)
+        f.addRow(tr("Carpeta de música"), _fila(self.carpeta, self.pick_music))
 
         # mando
-        self.ayudas = QCheckBox("Mostrar las ayudas del mando")
+        self.ayudas = QCheckBox(tr("Mostrar las ayudas del mando"))
         self.ayudas.setChecked(config["ayudas_mando"])
         self.combo = combo(list(COMBOS.items()), config["combo_captura"])
         ma = QWidget()
         f = QFormLayout(ma)
         f.addRow(self.ayudas)
-        f.addRow("Captura de pantalla", self.combo)
+        f.addRow(tr("Captura de pantalla"), self.combo)
         self.combo_clip = combo(list(COMBOS.items()), config["combo_clip"])
-        f.addRow("Guardar clip", self.combo_clip)
-        f.addRow(_ayuda("La captura funciona también con el juego abierto y se guarda en la "
-                        "galería de ese juego." + ("" if evdev else
-                        "\nPara usarla instala python-evdev: sudo pacman -S python-evdev")))
+        f.addRow(tr("Guardar clip"), self.combo_clip)
+        f.addRow(_ayuda(tr("La captura funciona también con el juego abierto y se guarda en la "
+                        "galería de ese juego.") + ("" if evdev else
+                        tr("\nPara usarla instala python-evdev: sudo pacman -S python-evdev"))))
 
         # clips
         from . import clips as _clips
-        self.clips = QCheckBox("Grabar en segundo plano mientras juegas para guardar clips")
+        self.clips = QCheckBox(tr("Grabar en segundo plano mientras juegas para guardar clips"))
         self.clips.setChecked(config["clips"])
         self.clips_seg = QSpinBox()
         self.clips_seg.setRange(10, 300)
@@ -432,64 +442,67 @@ class SettingsDialog(QDialog):
         self.clips_seg.setValue(int(config["clips_segundos"]))
         self.clips_dias = QSpinBox()
         self.clips_dias.setRange(0, 365)
-        self.clips_dias.setSpecialValueText("nunca")
-        self.clips_dias.setSuffix(" días")
+        self.clips_dias.setSpecialValueText(tr("nunca"))
+        self.clips_dias.setSuffix(" " + tr("días"))
         self.clips_dias.setValue(int(config["clips_dias"]))
         self.clips_gb = QSpinBox()
         self.clips_gb.setRange(0, 500)
-        self.clips_gb.setSpecialValueText("sin límite")
+        self.clips_gb.setSpecialValueText(tr("sin límite"))
         self.clips_gb.setSuffix(" GB")
         self.clips_gb.setValue(int(config["clips_limite_gb"]))
         cl = QWidget()
         f = QFormLayout(cl)
         f.addRow(self.clips)
-        f.addRow("Duración del clip", self.clips_seg)
-        f.addRow("Borrar clips después de", self.clips_dias)
-        f.addRow("Espacio máximo para clips", self.clips_gb)
+        f.addRow(tr("Duración del clip"), self.clips_seg)
+        f.addRow(tr("Borrar clips después de"), self.clips_dias)
+        f.addRow(tr("Espacio máximo para clips"), self.clips_gb)
         uso = _clips.uso() / 1024 ** 3
         f.addRow(_ayuda(
-            f"Ahora ocupan {uso:.1f} GB. Los clips marcados como favoritos nunca se borran solos. "
-            "Desde la galería puedes subir un clip a YouTube con tu cuenta y borrar la copia local."
+            tr("Ahora ocupan {gb} GB. Los clips marcados como favoritos nunca se borran solos. "
+               "Desde la galería puedes subir un clip a YouTube con tu cuenta y borrar la copia local.",
+               gb=f"{uso:.1f}")
             + ("" if _clips.comando_gsr() else
-               "\nPara grabar clips instala gpu-screen-recorder: yay -S gpu-screen-recorder")))
+               "\n" + tr("Para grabar clips instala gpu-screen-recorder: {comando}",
+                          comando="yay -S gpu-screen-recorder"))))
 
         # streaming
         from . import streaming as _st
         est = _st.estado()
         wol = _st.datos_wol()
-        self.sunshine_auto = QCheckBox("Enviar la biblioteca a Sunshine cada vez que cambie")
+        self.sunshine_auto = QCheckBox(tr("Enviar la biblioteca a Sunshine cada vez que cambie"))
         self.sunshine_auto.setChecked(config["sunshine_auto"])
         self.pedir_sync = False
-        b_sync = QPushButton("Enviar biblioteca a Sunshine ahora")
+        b_sync = QPushButton(tr("Enviar biblioteca a Sunshine ahora"))
         b_sync.clicked.connect(lambda: (setattr(self, "pedir_sync", True), self.accept()))
-        b_web = QPushButton("Abrir el panel de Sunshine")
+        b_web = QPushButton(tr("Abrir el panel de Sunshine"))
         b_web.clicked.connect(lambda: subprocess.Popen(["xdg-open", est["web"]]))
         st = QWidget()
         f = QFormLayout(st)
-        f.addRow("Sunshine", QLabel("instalado y en marcha" if est["activo"] else
-                                    "instalado, detenido" if est["instalado"] else "no instalado"))
+        f.addRow("Sunshine", QLabel(tr("instalado y en marcha") if est["activo"] else
+                                    tr("instalado, detenido") if est["instalado"] else tr("no instalado")))
         f.addRow(self.sunshine_auto)
         f.addRow(b_sync)
         f.addRow(b_web)
         f.addRow(_ayuda(
-            "Sunshine transmite la PC y Moonlight la recibe en la laptop o el móvil. En Moonlight "
+            tr("Sunshine transmite la PC y Moonlight la recibe en la laptop o el móvil. En Moonlight "
             "verás Estante X y cada juego con su portada; al elegir uno se abre aquí y se transmite.\n"
             "Instalación guiada: herramientas/instalar-streaming.sh en esta PC y "
-            "herramientas/instalar-moonlight-debian.sh en la laptop."))
-        f.addRow("Encender a distancia", QLabel(
-            f"{wol['mac']} ({wol['interfaz']}{', cable' if wol['cableada'] else ', inalámbrica'})"
-            if wol["mac"] else "sin red detectada"))
+            "herramientas/instalar-moonlight-debian.sh en la laptop.")))
+        f.addRow(tr("Encender a distancia"), QLabel(
+            f"{wol['mac']} ({wol['interfaz']}, {tr('cable') if wol['cableada'] else tr('inalámbrica')})"
+            if wol["mac"] else tr("sin red detectada")))
         f.addRow(_ayuda(
-            f"Desde la laptop: {wol['comando']}  (paquete wakeonlan). La PC debe estar conectada "
-            "por cable y tener Wake-on-LAN activado; el script de instalación lo activa."
+            tr("Desde la laptop: {comando}  (paquete wakeonlan). La PC debe estar conectada "
+               "por cable y tener Wake-on-LAN activado; el script de instalación lo activa.",
+               comando=wol["comando"])
             if wol["mac"] else ""))
 
         # cuentas para logros y duración
         self.steam_key = QLineEdit(config["steam_api_key"])
         self.steam_key.setEchoMode(QLineEdit.EchoMode.Password)
-        self.steam_key.setPlaceholderText("Clave de la API web de Steam")
+        self.steam_key.setPlaceholderText(tr("Clave de la API web de Steam"))
         self.steam_id = QLineEdit(config["steam_id"])
-        self.steam_id.setPlaceholderText("Se detecta solo desde Steam si lo dejas vacío")
+        self.steam_id.setPlaceholderText(tr("Se detecta solo desde Steam si lo dejas vacío"))
         self.ra_user = QLineEdit(config["ra_usuario"])
         self.ra_key = QLineEdit(config["ra_clave"])
         self.ra_key.setEchoMode(QLineEdit.EchoMode.Password)
@@ -498,29 +511,29 @@ class SettingsDialog(QDialog):
         self.igdb_sec.setEchoMode(QLineEdit.EchoMode.Password)
         cu = QWidget()
         f = QFormLayout(cu)
-        f.addRow(_ayuda("Steam: crea tu clave en steamcommunity.com/dev/apikey. Tu perfil de Steam "
-                        "debe mostrar los detalles de juego como públicos."))
-        f.addRow("Clave de Steam", self.steam_key)
+        f.addRow(_ayuda(tr("Steam: crea tu clave en steamcommunity.com/dev/apikey. Tu perfil de Steam "
+                        "debe mostrar los detalles de juego como públicos.")))
+        f.addRow(tr("Clave de Steam"), self.steam_key)
         f.addRow("SteamID", self.steam_id)
-        f.addRow(_ayuda("RetroAchievements: tu clave está en retroachievements.org > Configuración > "
-                        "Clave de la API web."))
-        f.addRow("Usuario RA", self.ra_user)
-        f.addRow("Clave RA", self.ra_key)
-        f.addRow(_ayuda("Tiempo para completar (opcional): IGDB usa credenciales gratuitas de "
+        f.addRow(_ayuda(tr("RetroAchievements: tu clave está en retroachievements.org > Configuración > "
+                        "Clave de la API web.")))
+        f.addRow(tr("Usuario RA"), self.ra_user)
+        f.addRow(tr("Clave RA"), self.ra_key)
+        f.addRow(_ayuda(tr("Tiempo para completar (opcional): IGDB usa credenciales gratuitas de "
                         "dev.twitch.tv (Client ID y Client Secret). Sin ellas puedes anotar las horas "
-                        "a mano o consultarlas en HowLongToBeat desde el menú del juego."))
+                        "a mano o consultarlas en HowLongToBeat desde el menú del juego.")))
         f.addRow("IGDB Client ID", self.igdb_id)
         f.addRow("IGDB Client Secret", self.igdb_sec)
 
         # control remoto
-        self.remoto = QCheckBox("Permitir abrir juegos desde el móvil o la laptop (red de casa)")
+        self.remoto = QCheckBox(tr("Permitir abrir juegos desde el móvil o la laptop (red de casa)"))
         self.remoto.setChecked(config["remoto"])
         self.puerto = QSpinBox()
         self.puerto.setRange(1024, 65535)
         self.puerto.setValue(int(config["remoto_puerto"]))
-        self.pin_lbl = QLabel(config["remoto_pin"] or "se genera al activar")
+        self.pin_lbl = QLabel(config["remoto_pin"] or tr("se genera al activar"))
         self.nuevo_pin = False
-        b_pin = QPushButton("Cambiar PIN")
+        b_pin = QPushButton(tr("Cambiar PIN"))
         b_pin.clicked.connect(self.cambiar_pin)
         pin_row = QWidget()
         h = QHBoxLayout(pin_row)
@@ -531,32 +544,32 @@ class SettingsDialog(QDialog):
         re_ = QWidget()
         f = QFormLayout(re_)
         f.addRow(self.remoto)
-        f.addRow("Puerto", self.puerto)
-        f.addRow("PIN", pin_row)
-        f.addRow(_ayuda(f"Dirección: {remoto_url}" if remoto_url else
-                        "La dirección aparece aquí y en la barra cuando está activo."))
+        f.addRow(tr("Puerto"), self.puerto)
+        f.addRow(tr("PIN"), pin_row)
+        f.addRow(_ayuda(tr("Dirección: {url}", url=remoto_url) if remoto_url else
+                        tr("La dirección aparece aquí y en la barra cuando está activo.")))
 
         # sistema
         self.inicio = QLineEdit(config["pagina_inicio"])
-        self.ocultar = QCheckBox("Ocultar Estante X mientras juegas y volver al cerrar el juego")
+        self.ocultar = QCheckBox(tr("Ocultar Estante X mientras juegas y volver al cerrar el juego"))
         self.ocultar.setChecked(config["minimizar_al_jugar"])
-        self.completa = QCheckBox("Abrir en pantalla completa")
+        self.completa = QCheckBox(tr("Abrir en pantalla completa"))
         self.completa.setChecked(config["pantalla_completa"])
-        self.autoinicio = QCheckBox("Iniciar al encender la PC (al entrar a la sesión)")
+        self.autoinicio = QCheckBox(tr("Iniciar al encender la PC (al entrar a la sesión)"))
         self.autoinicio.setChecked(autostart_enabled())
         si = QWidget()
         f = QFormLayout(si)
-        f.addRow("Página de inicio del navegador", self.inicio)
+        f.addRow(tr("Página de inicio del navegador"), self.inicio)
         f.addRow(self.ocultar)
         f.addRow(self.completa)
         f.addRow(self.autoinicio)
-        self.detectar = QCheckBox("Buscar juegos nuevos al iniciar y cada media hora (tú decides si se agregan)")
+        self.detectar = QCheckBox(tr("Buscar juegos nuevos al iniciar y cada media hora (tú decides si se agregan)"))
         self.detectar.setChecked(config["detectar_nuevos"])
         f.addRow(self.detectar)
 
         tabs = QTabWidget()
-        for w, t in ((ap, "Apariencia"), (so, "Sonido"), (ma, "Mando"), (cl, "Clips"), (cu, "Cuentas"),
-                     (st, "Streaming"), (re_, "Control remoto"), (si, "Sistema")):
+        for w, t in ((ap, tr("Apariencia")), (so, tr("Sonido")), (ma, tr("Mando")), (cl, tr("Clips")), (cu, tr("Cuentas")),
+                     (st, tr("Streaming")), (re_, tr("Control remoto")), (si, tr("Sistema"))):
             tabs.addTab(w, t)
         btns = _botones(self)
         btns.accepted.connect(self.accept)
@@ -570,7 +583,7 @@ class SettingsDialog(QDialog):
         self.nuevo_pin = True
 
     def pick_music(self):
-        d = QFileDialog.getExistingDirectory(self, "Carpeta de música", str(Path.home()))
+        d = QFileDialog.getExistingDirectory(self, tr("Carpeta de música"), str(Path.home()))
         if d:
             self.carpeta.setText(d)
 
@@ -594,11 +607,12 @@ class SettingsDialog(QDialog):
             videos_fondo=self.videos.isChecked(), detectar_nuevos=self.detectar.isChecked(),
             steam_api_key=self.steam_key.text().strip(), steam_id=self.steam_id.text().strip(),
             ra_usuario=self.ra_user.text().strip(), ra_clave=self.ra_key.text().strip(),
-            igdb_id=self.igdb_id.text().strip(), igdb_secreto=self.igdb_sec.text().strip())
+            igdb_id=self.igdb_id.text().strip(), igdb_secreto=self.igdb_sec.text().strip(),
+            idioma=self.idioma.currentData())
 
     def accept(self):
         if self.combo.currentData() == self.combo_clip.currentData():
-            QMessageBox.warning(self, "Combinaciones repetidas",
-                                "La captura y el clip necesitan combinaciones distintas (pestaña Mando).")
+            QMessageBox.warning(self, tr("Combinaciones repetidas"),
+                                tr("La captura y el clip necesitan combinaciones distintas (pestaña Mando)."))
             return
         super().accept()

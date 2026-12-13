@@ -13,23 +13,24 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
-from PyQt6.QtCore import (QBuffer, QByteArray, QEvent, QIODevice, QObject, Qt, QTimer, QUrl,
-                          pyqtSignal, pyqtSlot)
+from PyQt6.QtCore import (QBuffer, QByteArray, QEvent, QIODevice, QLibraryInfo, QObject, Qt, QTimer,
+                          QTranslator, QUrl, pyqtSignal, pyqtSlot)
 from PyQt6.QtGui import QColor, QKeyEvent, QKeySequence, QShortcut
 from PyQt6.QtWebChannel import QWebChannel
-from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
+from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineScript, QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtNetwork import QLocalServer
 from PyQt6.QtWidgets import (QApplication, QFileDialog, QInputDialog, QMainWindow, QMenu,
                              QMessageBox, QSystemTrayIcon, QWidget)
 
-from . import clips, externos, nuevos, perfiles, rutas, streaming
+from . import clips, externos, idiomas, nuevos, perfiles, rutas, streaming
 from .arte import Descargas
 from .dialogos import STYLE as DIALOG_STYLE
 from .dialogos import GameDialog, PerfilDialog, RomsDialog, SettingsDialog
 from .importadores import (import_heroic, import_lutris, import_roms, import_steam,
                            steam_screenshots)
 from .mando import COMBOS, Mando, aviso_captura, nombre_captura, tomar_captura
+from .idiomas import tr
 from .navegador import Browser
 from .partidas import Partida, construir, scan_processes, steam_appid
 from .progreso import LOGROS_JUEGO, Progreso, nivel, semana_actual
@@ -61,8 +62,9 @@ class Puente(QObject):
         self.w.push_progreso()
         self.w.push_retos()
         self.w.push_perfil()
-        if self.w.pin_al_iniciar():
+        if not self.w.ya_listo and self.w.pin_al_iniciar():
             self.w.elegir_perfil = True
+        self.w.ya_listo = True
         if self.w.elegir_perfil:
             self.w.mostrar_perfiles(primera=True)
         self.w.shelf.js(f"EX.mandoConectado({json.dumps(self.w.mando_nombre)})")
@@ -268,6 +270,9 @@ class Ventana(QMainWindow):
         self.setCentralWidget(root)
         self.shelf = Shelf(self)
         self.shelf.setParent(root)
+        self.traductor = None
+        self.ya_listo = False
+        self.aplicar_idioma(recargar=False)
         self.browser = Browser(lambda: self.config["pagina_inicio"])
         self.browser.setParent(root)
         self.browser.hide()
@@ -291,13 +296,7 @@ class Ventana(QMainWindow):
         self.tray = None
         if QSystemTrayIcon.isSystemTrayAvailable():
             self.tray = QSystemTrayIcon(self.windowIcon(), self)
-            m = QMenu()
-            m.addAction("Mostrar Estante X", self.restore)
-            m.addAction("Tomar captura", self.captura)
-            m.addAction("Guardar clip", self.clip)
-            m.addAction("Cerrar el juego", self.cerrar_juego)
-            m.addAction("Cerrar Estante X", self.close)
-            self.tray.setContextMenu(m)
+            self.menu_bandeja()
             self.tray.activated.connect(lambda r: r == QSystemTrayIcon.ActivationReason.Trigger
                                         and self.restore())
             self.tray.setToolTip(rutas.NOMBRE)
@@ -359,6 +358,48 @@ class Ventana(QMainWindow):
     # ================================================================ datos
     def dir_perfil(self):
         return perfiles.carpeta(self.pid)
+
+    # ================================================================ idioma
+    def aplicar_idioma(self, recargar=True):
+        """Pone el idioma del perfil en Qt, la interfaz web y el control remoto."""
+        codigo = idiomas.elegido(self.config.get("idioma", ""))
+        if recargar and codigo == idiomas.actual():
+            return
+        idiomas.poner(codigo)
+        app = QApplication.instance()
+        if self.traductor:
+            app.removeTranslator(self.traductor)
+        self.traductor = QTranslator(self)
+        carpeta = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
+        loc = idiomas.LOCALES[codigo].replace("-", "_")
+        if self.traductor.load(f"qtbase_{loc}", carpeta) or self.traductor.load(f"qtbase_{codigo}", carpeta):
+            app.installTranslator(self.traductor)
+        app.setLayoutDirection(Qt.LayoutDirection.RightToLeft if idiomas.es_rtl()
+                               else Qt.LayoutDirection.LeftToRight)
+        scripts = self.shelf.page().scripts()
+        for viejo in scripts.find("idioma"):
+            scripts.remove(viejo)
+        sc = QWebEngineScript()
+        sc.setName("idioma")
+        sc.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+        sc.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
+        datos = {**idiomas.catalogo(), "recarga": recargar}
+        sc.setSourceCode(f"window.IDIOMA = {json.dumps(datos, ensure_ascii=False)};")
+        scripts.insert(sc)
+        if getattr(self, "tray", None):
+            self.menu_bandeja()
+        if recargar:
+            self.shelf.reload()
+
+    def menu_bandeja(self):
+        m = QMenu()
+        m.addAction(tr("Mostrar Estante X"), self.restore)
+        m.addAction(tr("Tomar captura"), self.captura)
+        m.addAction(tr("Guardar clip"), self.clip)
+        m.addAction(tr("Cerrar el juego"), self.cerrar_juego)
+        m.addAction(tr("Cerrar Estante X"), self.close)
+        self.tray.setContextMenu(m)
+        self._menu_bandeja = m
 
     def load_config(self):
         self.config = {**DEFAULT_CONFIG, **load_json(CONFIG_FILE, {}),
@@ -427,6 +468,8 @@ class Ventana(QMainWindow):
         self.elegir_perfil = False
         self.push_perfil()
         self.shelf.js("EX.perfilListo()")
+        if idiomas.elegido(self.config.get("idioma", "")) != idiomas.actual():
+            QTimer.singleShot(1500, self.aplicar_idioma)
         QTimer.singleShot(1200, self.evaluate)
 
     def nuevo_perfil(self, editar=None):
@@ -447,13 +490,13 @@ class Ventana(QMainWindow):
 
     def borrar_perfil(self, pid):
         if pid == self.pid or len(self.perfiles["lista"]) < 2:
-            self.shelf.js("EX.aviso('Perfiles', 'No puedes borrar el perfil en uso ni el único perfil', 'x')")
+            self.aviso(tr("Perfiles"), tr("No puedes borrar el perfil en uso ni el único perfil"), "x")
             return
         p = perfiles.buscar(self.perfiles, pid)
         if p and QMessageBox.question(
-                self, "Borrar perfil",
-                f"¿Borrar el perfil «{p['nombre']}»? Se pierden su progreso, logros y notas. "
-                "Los juegos y las capturas no se borran.") == QMessageBox.StandardButton.Yes:
+                self, tr("Borrar perfil"),
+                tr("¿Borrar el perfil «{nombre}»? Se pierden su progreso, logros y notas. "
+                   "Los juegos y las capturas no se borran.", nombre=p["nombre"])) == QMessageBox.StandardButton.Yes:
             perfiles.borrar(self.perfiles, pid)
             self.mostrar_perfiles()
 
@@ -665,25 +708,26 @@ class Ventana(QMainWindow):
 
     def on_captura(self, gid, ruta):
         if not ruta:
-            msg = "No se pudo tomar la captura. Instala spectacle: sudo pacman -S spectacle"
+            msg = tr("No se pudo tomar la captura. Instala spectacle: {comando}", comando="sudo pacman -S spectacle")
             if self.isVisible():
-                self.shelf.js(f"EX.aviso('Captura', {json.dumps(msg)}, 'camara')")
+                self.aviso(tr("Captura"), msg, "camara")
             elif self.tray:
                 self.tray.showMessage(rutas.NOMBRE, msg)
             return
         aviso_captura()
         g = self.find(gid)
         if self.isVisible():
-            self.shelf.js(f"EX.aviso('Captura guardada', {json.dumps(g['nombre'] if g else 'General')}, 'camara')")
+            self.aviso(tr("Captura guardada"), g["nombre"] if g else tr("General"), "camara")
         self.evaluate()
         self.push_games()
 
     def clip(self):
         if not self.grabador.activo():
-            msg = ("Los clips se graban solo mientras juegas." if clips.comando_gsr() else
-                   "Instala gpu-screen-recorder para grabar clips (yay -S gpu-screen-recorder).")
+            msg = (tr("Los clips se graban solo mientras juegas.") if clips.comando_gsr() else
+                   tr("Instala gpu-screen-recorder para grabar clips ({comando}).",
+                      comando="yay -S gpu-screen-recorder"))
             if self.isVisible():
-                self.shelf.js(f"EX.aviso('Clip', {json.dumps(msg)}, 'video')")
+                self.aviso(tr("Clip"), msg, "video")
             return
         gid = self.grabador.gid
 
@@ -698,15 +742,15 @@ class Ventana(QMainWindow):
         aviso_captura()
         self.limpiar_clips()
         if self.isVisible():
-            self.shelf.js("EX.aviso('Clip guardado', 'Los últimos segundos están en la galería', 'video')")
+            self.aviso(tr("Clip guardado"), tr("Los últimos segundos están en la galería"), "video")
         self.evaluate()
         self.push_games()
 
     def limpiar_clips(self):
         n, liberado = clips.limpiar(self.config["clips_dias"], self.config["clips_limite_gb"])
         if n and self.isVisible():
-            self.shelf.js(f"EX.aviso('Clips antiguos borrados', "
-                          f"{json.dumps(f'{n} clips, {liberado / 1024 ** 2:.0f} MB liberados')}, 'basura')")
+            self.aviso(tr("Clips antiguos borrados"),
+                       tr("Clips: {n} · {mb} MB liberados", n=n, mb=f"{liberado / 1024 ** 2:.0f}"), "basura")
 
     def subir_youtube(self, ruta):
         """Abre la página de subida de YouTube en el navegador integrado; al pulsar
@@ -715,7 +759,7 @@ class Ventana(QMainWindow):
         self.shelf.js("EX.cerrarVistas()")
         self.set_modo("navegador")
         self.browser.new_tab("https://www.youtube.com/upload")
-        self.shelf.js("EX.aviso('Subir a YouTube', 'Pulsa «Seleccionar archivos»: el clip se adjunta solo', 'subir')")
+        self.aviso(tr("Subir a YouTube"), tr("Pulsa «Seleccionar archivos»: el clip se adjunta solo"), "subir")
 
     def captura_accion(self, accion, ruta, gid):
         g = self.find(gid)
@@ -732,7 +776,7 @@ class Ventana(QMainWindow):
             clips.borrar(p)
             self.push_games(gid)
             self.pedir("galeria", gid)
-            self.shelf.js("EX.aviso('Clip subido', 'Se borró la copia local', 'check')")
+            self.aviso(tr("Clip subido"), tr("Se borró la copia local"), "check")
             return
         if accion == "borrar" and CLIPS_DIR in p.parents:
             clips.borrar(p)
@@ -743,7 +787,7 @@ class Ventana(QMainWindow):
             g["fondo"] = ruta
             self.save()
             self.push_games(gid)
-            self.shelf.js("EX.aviso('Fondo cambiado', 'La captura es el nuevo fondo del juego', 'imagen')")
+            self.aviso(tr("Fondo cambiado"), tr("La captura es el nuevo fondo del juego"), "imagen")
         elif accion == "reproductor":
             subprocess.Popen(["xdg-open", str(p)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         elif accion == "carpeta":
@@ -763,7 +807,7 @@ class Ventana(QMainWindow):
             return
         if tipo == "remoto":
             if not self.remoto.activo():
-                self.shelf.js("EX.aviso('Control remoto', 'Actívalo en Ajustes > Control remoto', 'movil')")
+                self.aviso(tr("Control remoto"), tr("Actívalo en Ajustes > Control remoto"), "movil")
                 return
             url = self.remote_url()
             d = {"url": url, "pin": self.config["remoto_pin"],
@@ -810,8 +854,8 @@ class Ventana(QMainWindow):
                              "fecha": f"{f.day} {meses[f.month - 1]} {f.year} · {f:%H:%M}"})
             caps = vids + caps
             d = {"gid": gid, "nombre": g["nombre"], "capturas": caps, "clips_dias": self.config["clips_dias"],
-                 "combo": COMBOS.get(self.config["combo_captura"], ""),
-                 "combo_clip": COMBOS.get(self.config["combo_clip"], "")}
+                 "combo": tr(COMBOS.get(self.config["combo_captura"], "")),
+                 "combo_clip": tr(COMBOS.get(self.config["combo_clip"], ""))}
             self.shelf.js("EX.cerrarVistas()")
             self.shelf.js(f"EX.vista('galeria', {json.dumps(d)})")
 
@@ -829,7 +873,7 @@ class Ventana(QMainWindow):
         if not g:
             return
         if self.partida:
-            self.shelf.js("carga.fallo('Ya hay un juego en curso.')")
+            self.carga("fallo", tr("Ya hay un juego en curso."))
             return
         before = {p[0] for p in scan_processes()}
         try:
@@ -840,12 +884,11 @@ class Ventana(QMainWindow):
             proc = subprocess.Popen(args, cwd=cwd, env=env, start_new_session=True,
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except (OSError, ValueError) as e:
-            self.shelf.js(f"carga.fallo({json.dumps('No se pudo abrir: ' + str(e))})")
+            self.carga("fallo", tr("No se pudo abrir: {error}", error=e))
             return
         self.partida = Partida(g, proc, before)
-        msg = {"steam": "Esperando a Steam…", "lutris": "Esperando a Lutris…",
-               "heroic": "Esperando a Heroic…"}.get(self.partida.tipo, "Iniciando…")
-        self.shelf.js(f"carga.estado({json.dumps(msg)})")
+        app = {"steam": "Steam", "lutris": "Lutris", "heroic": "Heroic"}.get(self.partida.tipo)
+        self.carga("estado", tr("Esperando a {app}…", app=app) if app else tr("Iniciando…"))
         self.watch_timer.start(1000)
 
     def on_app_state(self, state):
@@ -867,16 +910,16 @@ class Ventana(QMainWindow):
                 p.inicio = datetime.now()
                 p.activo_al_detectar = QApplication.applicationState() == \
                     Qt.ApplicationState.ApplicationActive
-                self.shelf.js("carga.estado('Esperando a que se abra la ventana del juego…')")
+                self.carga("estado", tr("Esperando a que se abra la ventana del juego…"))
             elif now - p.t0 > 180:
-                self.end_game(fallo="No se detectó el juego. Si termina de abrirse, "
-                                    "Estante X no volverá solo al cerrarlo.")
+                self.end_game(fallo=tr("No se detectó el juego. Si termina de abrirse, "
+                                       "Estante X no volverá solo al cerrarlo."))
             return
         if not alive:
             p.perdidas += 1
             if p.perdidas >= 3:
                 if p.estado == "abriendo" and now - p.t_det < 10:
-                    self.end_game(fallo="El juego se cerró al iniciar.")
+                    self.end_game(fallo=tr("El juego se cerró al iniciar."))
                 else:
                     self.end_game()
             return
@@ -894,7 +937,7 @@ class Ventana(QMainWindow):
                     self.oculto_por_juego = True
                     self.hide()
                 else:
-                    self.shelf.js("carga.estado('Jugando. Estante X vuelve al cerrar el juego.')")
+                    self.carga("estado", tr("Jugando. Estante X vuelve al cerrar el juego."))
 
     def end_game(self, fallo=None):
         p = self.partida
@@ -919,7 +962,7 @@ class Ventana(QMainWindow):
             self.oculto_por_juego = False
             self.restore()
         if fallo:
-            self.shelf.js(f"carga.fallo({json.dumps(fallo)})")
+            self.carga("fallo", fallo)
         else:
             self.shelf.js("EX.modoJuego(false)")
         if p:
@@ -973,6 +1016,13 @@ class Ventana(QMainWindow):
         elif msg == "mostrar":
             self.restore()
 
+    # ================================================================ avisos
+    def aviso(self, titulo, texto, icono="check"):
+        self.shelf.js(f"EX.aviso({json.dumps(titulo)}, {json.dumps(str(texto))}, {json.dumps(icono)})")
+
+    def carga(self, que, texto):
+        self.shelf.js(f"carga.{que}({json.dumps(texto)})")
+
     # ================================================================ en segundo plano
     def en_fondo(self, fn, al_listo, titulo="Estante X"):
         def correr():
@@ -981,8 +1031,7 @@ class Ventana(QMainWindow):
                 self.en_principal.emit(lambda: al_listo(r))
             except Exception as e:      # noqa: BLE001  (errores de red o de herramientas externas)
                 msg = str(e) or e.__class__.__name__
-                self.en_principal.emit(lambda: self.shelf.js(
-                    f"EX.aviso({json.dumps(titulo)}, {json.dumps(msg[:180])}, 'x')"))
+                self.en_principal.emit(lambda: self.aviso(titulo, msg[:180], "x"))
         threading.Thread(target=correr, daemon=True).start()
 
     # ================================================================ notas, duración y videos
@@ -1004,14 +1053,14 @@ class Ventana(QMainWindow):
 
     def bajar_video(self, g, url=None):
         gid = g["id"]
-        titulo = "Video de fondo"
-        self.shelf.js(f"EX.aviso({json.dumps(titulo)}, 'Descargando en segundo plano…', 'video')")
+        titulo = tr("Video de fondo")
+        self.aviso(titulo, tr("Descargando en segundo plano…"), "video")
 
         def listo(ruta):
             g["video"] = ruta
             self.save()
             self.push_games(gid)
-            self.shelf.js(f"EX.aviso({json.dumps(titulo)}, {json.dumps(g['nombre'] + ': listo')}, 'video')")
+            self.aviso(titulo, tr("{nombre}: listo", nombre=g["nombre"]), "video")
         if url:
             self.en_fondo(lambda: externos.video_url(url, gid), listo, titulo)
         else:
@@ -1026,24 +1075,24 @@ class Ventana(QMainWindow):
             self.browser.new_tab("https://howlongtobeat.com/?q=" + QUrl.toPercentEncoding(g["nombre"]).data().decode())
         elif accion == "igdb":
             if not (self.config["igdb_id"] and self.config["igdb_secreto"]):
-                self.shelf.js("EX.aviso('Duración', 'Carga tus credenciales de IGDB en Ajustes > Cuentas', 'reloj')")
+                self.aviso(tr("Duración"), tr("Carga tus credenciales de IGDB en Ajustes > Cuentas"), "reloj")
                 return
 
             def listo(h):
                 if not h:
-                    self.shelf.js("EX.aviso('Duración', 'IGDB no tiene datos de este juego', 'reloj')")
+                    self.aviso(tr("Duración"), tr("IGDB no tiene datos de este juego"), "reloj")
                     return
                 g["horas_estimadas"] = h
                 self.save()
                 self.push_games(gid)
-                self.shelf.js(f"EX.aviso('Duración', {json.dumps(g['nombre'] + ': ' + h + ' h')}, 'reloj')")
+                self.aviso(tr("Duración"), tr("{nombre}: {horas} h", nombre=g["nombre"], horas=h), "reloj")
             self.en_fondo(lambda: externos.duracion_igdb(g["nombre"], self.config["igdb_id"],
-                                                         self.config["igdb_secreto"]), listo, "Duración")
+                                                         self.config["igdb_secreto"]), listo, tr("Duración"))
         elif accion == "trailer":
             self.bajar_video(g)
         elif accion == "video_archivo":
-            ruta, _ = QFileDialog.getOpenFileName(self, "Elegir video", str(Path.home()),
-                                                  "Videos (*.mp4 *.webm *.mkv *.mov)")
+            ruta, _ = QFileDialog.getOpenFileName(self, tr("Elegir video"), str(Path.home()),
+                                                  tr("Videos") + " (*.mp4 *.webm *.mkv *.mov)")
             if ruta:
                 g["video"] = ruta
                 self.save()
@@ -1064,7 +1113,7 @@ class Ventana(QMainWindow):
             if not sid:
                 return
             self.en_fondo(lambda: externos.logros_steam(appid, c["steam_api_key"], sid),
-                          lambda l: self.shelf.js(f"EX.logrosExternos('Steam', {json.dumps(l)})"), "Logros de Steam")
+                          lambda l: self.shelf.js(f"EX.logrosExternos('Steam', {json.dumps(l)})"), tr("Logros de Steam"))
         elif g.get("libretro") and c["ra_usuario"] and c["ra_clave"]:
             def pedir():
                 r = externos.ra_buscar(g["nombre"], c["ra_usuario"], c["ra_clave"])
@@ -1084,9 +1133,9 @@ class Ventana(QMainWindow):
             self.shelf.js(f"window.EX && EX.hayNuevos({len(lista)})")
             if nuevos_de_verdad and self.isVisible():
                 n = len(lista)
-                self.shelf.js(f"EX.aviso('Juegos nuevos', {json.dumps(f'{n} sin agregar · míralos en el menú +')}, 'caja')")
+                self.aviso(tr("Juegos nuevos"), tr("Sin agregar: {n} · míralos en el menú +", n=n), "caja")
             self.nuevos_avisados |= comandos
-        self.en_fondo(lambda: nuevos.detectar(self.games, self.config), listo, "Juegos nuevos")
+        self.en_fondo(lambda: nuevos.detectar(self.games, self.config), listo, tr("Juegos nuevos"))
 
     def ver_nuevos(self):
         lista = [{"comando": g["comando"], "nombre": g["nombre"], "origen": g.get("origen", ""),
@@ -1117,17 +1166,17 @@ class Ventana(QMainWindow):
     def sync_sunshine(self, avisar=False):
         if not streaming.instalado():
             if avisar:
-                self.shelf.js("EX.aviso('Sunshine', 'Sunshine no está instalado. Mira Ajustes > Streaming', 'movil')")
+                self.aviso(tr("Sunshine"), tr("Sunshine no está instalado. Mira Ajustes > Streaming"), "movil")
             return
         try:
             n, reinicio = streaming.sincronizar(self.games, rutas.ICONO)
         except OSError as e:
             if avisar:
-                self.shelf.js(f"EX.aviso('Sunshine', {json.dumps(str(e))}, 'x')")
+                self.aviso(tr("Sunshine"), str(e), "x")
             return
         if avisar:
-            extra = " Sunshine se reinició para cargarlos." if reinicio else " Inicia Sunshine para verlos en Moonlight."
-            self.shelf.js(f"EX.aviso('Biblioteca enviada a Sunshine', {json.dumps(f'{n} juegos.' + extra)}, 'movil')")
+            extra = tr("Sunshine se reinició para cargarlos.") if reinicio else tr("Inicia Sunshine para verlos en Moonlight.")
+            self.aviso(tr("Biblioteca enviada a Sunshine"), tr("Juegos: {n}.", n=n) + " " + extra, "movil")
 
     # ================================================================ catalogo
     def add_game(self):
@@ -1205,7 +1254,7 @@ class Ventana(QMainWindow):
         self.push_games(gid)
 
     def new_cat(self, gid):
-        name, ok = QInputDialog.getText(self, "Nueva categoría", "Nombre de la categoría:")
+        name, ok = QInputDialog.getText(self, tr("Nueva categoría"), tr("Nombre de la categoría:"))
         name = name.strip()
         g = self.find(gid)
         if ok and name and g:
@@ -1243,11 +1292,11 @@ class Ventana(QMainWindow):
         self.save()
         self.push_games()
         if found:
-            extra = " Las portadas y descripciones se descargan en segundo plano." if new else ""
-            self.shelf.js(f"EX.aviso('Importar desde {nombre}', "
-                          f"{json.dumps(f'{len(new)} nuevos de {len(found)} encontrados.' + extra)}, 'caja')")
+            extra = " " + tr("Las portadas y descripciones se descargan en segundo plano.") if new else ""
+            self.aviso(tr("Importar desde {origen}", origen=nombre),
+                       tr("Encontrados: {total} · nuevos: {nuevos}.", total=len(found), nuevos=len(new)) + extra, "caja")
         else:
-            self.shelf.js(f"EX.aviso('Importar desde {nombre}', 'No se encontraron juegos.', 'caja')")
+            self.aviso(tr("Importar desde {origen}", origen=nombre), tr("No se encontraron juegos."), "caja")
         self.evaluate()
 
     # ================================================================ arte
@@ -1289,8 +1338,8 @@ class Ventana(QMainWindow):
             try:
                 self.remoto.iniciar(self.config["remoto_puerto"], self.config["remoto_pin"])
             except OSError as e:
-                msg = json.dumps(f"No se pudo abrir el puerto: {e}")
-                QTimer.singleShot(2500, lambda: self.shelf.js(f"EX.aviso('Control remoto', {msg}, 'movil')"))
+                msg = tr("No se pudo abrir el puerto: {error}", error=e)
+                QTimer.singleShot(2500, lambda: self.aviso(tr("Control remoto"), msg, "movil"))
         else:
             self.remoto.detener()
 
@@ -1300,6 +1349,9 @@ class Ventana(QMainWindow):
             return
         prev = dict(self.config)
         self.config.update(d.valores())
+        if prev.get("idioma") != self.config["idioma"]:
+            self.save_config()
+            self.aplicar_idioma()
         if d.nuevo_pin:
             self.remoto.olvidar_dispositivos()
         self.save_config()
@@ -1337,14 +1389,14 @@ class Ventana(QMainWindow):
                     for p in CAPTURAS_DIR.rglob("*"):
                         if p.is_file():
                             z.write(p, f"capturas/{p.relative_to(CAPTURAS_DIR)}")
-            self.shelf.js(f"EX.aviso('Copia de seguridad creada', {json.dumps(str(dest))}, 'respaldo')")
+            self.aviso(tr("Copia de seguridad creada"), str(dest), "respaldo")
             return
-        path, _ = QFileDialog.getOpenFileName(self, "Restaurar copia de seguridad", str(Path.home()),
-                                              "Copias de Estante X (*.zip)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("Restaurar copia de seguridad"), str(Path.home()),
+                                              tr("Copias de Estante X") + " (*.zip)")
         if not path or QMessageBox.question(
-                self, "Restaurar copia",
-                "Se reemplazarán el catálogo, los ajustes y el progreso actuales "
-                "(se guarda una copia de lo actual en ~/.config/estante-x/antes-de-restaurar).\n\n¿Continuar?"
+                self, tr("Restaurar copia"),
+                tr("Se reemplazarán el catálogo, los ajustes y el progreso actuales "
+                   "(se guarda una copia de lo actual en ~/.config/estante-x/antes-de-restaurar).\n\n¿Continuar?")
         ) != QMessageBox.StandardButton.Yes:
             return
         previo = CONF_DIR / "antes-de-restaurar"
@@ -1384,16 +1436,16 @@ class Ventana(QMainWindow):
         self.push_config()
         self.push_games()
         self.push_progreso()
-        self.shelf.js("EX.aviso('Copia restaurada', 'Catálogo, ajustes y progreso recuperados', 'respaldo')")
+        self.aviso(tr("Copia restaurada"), tr("Catálogo, ajustes y progreso recuperados"), "respaldo")
 
     def actualizar(self):
         if not (PROYECTO_DIR / ".git").exists():
-            msg = ("Estante X se instaló como paquete. Actualiza con makepkg o con tu ayudante de AUR "
-                   "(por ejemplo: yay -Syu estante-x-git).") if str(PROYECTO_DIR).startswith("/usr") \
-                else "Esta copia no viene de git. Descarga la última versión del repositorio."
-            self.shelf.js(f"EX.aviso('Actualizar', {json.dumps(msg)}, 'actualizar')")
+            msg = tr("Estante X se instaló como paquete. Actualiza con makepkg o con tu ayudante de AUR "
+                     "(por ejemplo: yay -Syu estante-x-git).") if str(PROYECTO_DIR).startswith("/usr") \
+                else tr("Esta copia no viene de git. Descarga la última versión del repositorio.")
+            self.aviso(tr("Actualizar"), msg, "actualizar")
             return
-        self.shelf.js("EX.aviso('Actualizar', 'Buscando la última versión…', 'actualizar')")
+        self.aviso(tr("Actualizar"), tr("Buscando la última versión…"), "actualizar")
 
         def trabajo():
             try:
@@ -1406,11 +1458,11 @@ class Ventana(QMainWindow):
 
     def on_actualizado(self, code, salida):
         if code != 0:
-            self.shelf.js(f"EX.aviso('No se pudo actualizar', {json.dumps(salida[-160:])}, 'x')")
+            self.aviso(tr("No se pudo actualizar"), salida[-160:], "x")
         elif "Already up to date" in salida or "Ya está actualizado" in salida:
-            self.shelf.js("EX.aviso('Actualizar', 'Ya tienes la última versión.', 'check')")
-        elif QMessageBox.question(self, "Estante X actualizado",
-                                  "Hay una versión nueva instalada. ¿Reiniciar Estante X ahora?") \
+            self.aviso(tr("Actualizar"), tr("Ya tienes la última versión."), "check")
+        elif QMessageBox.question(self, tr("Estante X actualizado"),
+                                  tr("Hay una versión nueva instalada. ¿Reiniciar Estante X ahora?")) \
                 == QMessageBox.StandardButton.Yes:
             env = dict(os.environ, PYTHONPATH=str(PROYECTO_DIR))
             subprocess.Popen([sys.executable, "-m", "estante_x"], env=env, start_new_session=True)
