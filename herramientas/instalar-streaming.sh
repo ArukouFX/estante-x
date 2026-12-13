@@ -10,6 +10,7 @@ echo "==> Sunshine (servidor de streaming)"
 if command -v sunshine >/dev/null; then
     echo "Sunshine ya está instalado."
 elif [[ -n "$AUR" ]]; then
+    echo "yay o paru te mostrarán los archivos del paquete: pulsa q para cerrar el visor y continuar."
     "$AUR" -S --needed sunshine-bin
 else
     echo "No encontré yay ni paru. Instala Sunshine desde el AUR (paquete sunshine-bin) y vuelve a ejecutar este script."
@@ -17,7 +18,12 @@ else
 fi
 
 echo "==> Permiso de captura de pantalla (KMS) para Sunshine"
-sudo setcap cap_sys_admin+p "$(readlink -f "$(command -v sunshine)")"
+BIN_SUNSHINE="$(readlink -f "$(command -v sunshine)")"
+if getcap "$BIN_SUNSHINE" 2>/dev/null | grep -q cap_sys_admin; then
+    echo "El paquete ya le dio el permiso: $(getcap "$BIN_SUNSHINE")"
+else
+    sudo setcap cap_sys_admin,cap_sys_nice+p "$BIN_SUNSHINE"
+fi
 
 echo "==> Descubrimiento automático en la red (Avahi)"
 sudo pacman -S --needed avahi nss-mdns
@@ -25,6 +31,7 @@ sudo systemctl enable --now avahi-daemon
 
 echo "==> Sunshine como servicio de tu sesión"
 systemctl --user enable --now sunshine
+systemctl --user restart sunshine
 
 echo "==> Encendido a distancia (Wake-on-LAN)"
 CON="$(nmcli -t -f NAME,TYPE connection show --active 2>/dev/null | awk -F: '$2 ~ /ethernet/ {print $1; exit}')"
@@ -49,7 +56,8 @@ fi
 cat <<'FIN'
 
 Listo. Pasos finales:
- 1. Abre https://localhost:47990 y crea el usuario y la contraseña de Sunshine.
+ 1. Abre https://localhost:47990 (el navegador avisará del certificado propio de Sunshine:
+    acepta continuar) y crea el usuario y la contraseña.
  2. En Estante X: Ajustes > Streaming > «Enviar biblioteca a Sunshine ahora».
  3. En la laptop, abre Moonlight, elige esta PC y escribe en Sunshine (pestaña PIN) el código que muestra Moonlight.
 
