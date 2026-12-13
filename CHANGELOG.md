@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.4.1
+- Licencia MIT.
+- Manual completo en el README: instalación, uso, guía para modificar el código y solución de problemas.
+- Capturas de la interfaz en docs/capturas.
+- El instalador también funciona con apt (Debian, Ubuntu) y, en otras distribuciones, con un entorno virtual.
+- Casillas visibles en los diálogos y reflejo más sutil de la caja elegida.
+
 ## 0.4.0 · Estante X
 - Nuevo nombre: Estante X. Migración automática de los datos de mi-launcher.
 - Barra superior integrada en la interfaz, que se oculta sola y se transforma en modo navegador.

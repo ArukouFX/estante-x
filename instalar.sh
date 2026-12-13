@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Instala Estante X para el usuario actual, ejecutándolo desde esta copia del repositorio.
-# Uso: ./instalar.sh                 instala y activa el inicio automático
+# Uso: ./instalar.sh                  instala y activa el inicio automático
 #      ./instalar.sh --sin-autoinicio
+# Arch usa pacman, Debian y Ubuntu usan apt; en otras distribuciones se crea un entorno
+# virtual .venv con pip.
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -9,19 +11,32 @@ BIN="$HOME/.local/bin"
 APPS="$HOME/.local/share/applications"
 AUTO="$HOME/.config/autostart"
 
-echo "==> Dependencias necesarias"
-sudo pacman -S --needed python-pyqt6 python-pyqt6-webengine
+preguntar() { read -r -p "$1 [S/n] " r; [[ ! "$r" =~ ^[nN]$ ]]; }
 
-echo
-echo "Opcionales: python-evdev (captura y navegador con el mando), spectacle (capturas),"
-echo "gamemode, mangohud y gamescope (opciones de rendimiento por juego)."
-read -r -p "¿Instalar los opcionales? [S/n] " r
-if [[ ! "$r" =~ ^[nN]$ ]]; then
-    sudo pacman -S --needed python-evdev spectacle gamemode mangohud gamescope
+if command -v pacman >/dev/null; then
+    echo "==> Dependencias (pacman)"
+    sudo pacman -S --needed python-pyqt6 python-pyqt6-webengine
+    echo "Opcionales: python-evdev (mando), spectacle (capturas), gamemode, mangohud, gamescope."
+    if preguntar "¿Instalar los opcionales?"; then
+        sudo pacman -S --needed python-evdev spectacle gamemode mangohud gamescope
+    fi
+elif command -v apt >/dev/null; then
+    echo "==> Dependencias (apt)"
+    sudo apt install -y python3-pyqt6 python3-pyqt6.qtwebengine
+    echo "Opcionales: python3-evdev (mando), gamemode, mangohud."
+    if preguntar "¿Instalar los opcionales?"; then
+        sudo apt install -y python3-evdev gamemode mangohud || true
+    fi
+else
+    echo "==> Entorno virtual en $DIR/.venv (pip)"
+    python3 -m venv "$DIR/.venv"
+    "$DIR/.venv/bin/pip" install --upgrade pip
+    "$DIR/.venv/bin/pip" install PyQt6 PyQt6-WebEngine evdev
 fi
 
 echo "==> Lanzador en $BIN/estante-x"
 mkdir -p "$BIN" "$APPS"
+chmod +x "$DIR/estante-x"
 ln -sf "$DIR/estante-x" "$BIN/estante-x"
 
 ENTRADA="$(sed "s|^Exec=.*|Exec=$DIR/estante-x|" "$DIR/estante-x.desktop")"
@@ -39,4 +54,4 @@ fi
 echo
 echo "Listo. Abre Estante X desde el menú de aplicaciones o con: estante-x"
 echo "Para probarlo en una ventana: estante-x --ventana"
-echo "Para actualizar más adelante: botón + > Buscar actualizaciones (usa git pull en $DIR)."
+echo "Para actualizar: botón + > Buscar actualizaciones (hace git pull en $DIR)."

@@ -8,7 +8,7 @@ from pathlib import Path
 
 APP = "estante-x"
 NOMBRE = "Estante X"
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 
 HOME = Path.home()
 CONF_DIR = HOME / ".config" / APP

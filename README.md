@@ -2,64 +2,265 @@
 
 Launcher de juegos para Linux con tu biblioteca en una estantería 3D. Reúne juegos de Steam, Lutris, Heroic (Epic, GOG, Amazon), emuladores y ejecutables propios; sigue tus partidas, te premia con logros, guarda capturas con el mando y se controla desde el móvil.
 
-Hecho para Arch Linux con KDE Plasma, aunque funciona en cualquier escritorio con Python y Qt 6.
+Está pensado para Arch Linux con KDE Plasma, pero funciona en cualquier distribución con Python 3.10 o superior y Qt 6.
+
+![Estantería](docs/capturas/estanteria.png)
+
+> Las capturas usan juegos ficticios con portadas generadas para la demostración.
+
+## Índice
+
+1. [Capturas](#capturas)
+2. [Instalación](#instalación)
+3. [Primeros pasos](#primeros-pasos)
+4. [Manual de uso](#manual-de-uso)
+5. [Controles](#controles)
+6. [Dónde se guardan tus datos](#dónde-se-guardan-tus-datos)
+7. [Cómo modificar Estante X](#cómo-modificar-estante-x)
+8. [Solución de problemas](#solución-de-problemas)
+9. [Licencia](#licencia)
+
+## Capturas
+
+| | |
+|---|---|
+| ![Tema neón](docs/capturas/tema-neon.png) Tema neón | ![Tema minimalista de día](docs/capturas/tema-minimalista.png) Tema minimalista, ambiente de día |
+| ![Madera al atardecer](docs/capturas/tema-madera-atardecer.png) Madera al atardecer | ![Menú del juego](docs/capturas/menu-juego.png) Menú del juego, manejable con el mando |
+| ![Logros](docs/capturas/logros.png) Logros y niveles | ![Estadísticas](docs/capturas/estadisticas.png) Estadísticas |
+| ![Galería](docs/capturas/galeria.png) Galería de capturas enmarcadas | ![Captura enmarcada](docs/capturas/captura-enmarcada.png) Visor de una captura |
+| ![Pantalla de carga](docs/capturas/pantalla-de-carga.png) Pantalla de carga | ![Aviso de logro](docs/capturas/aviso-logro.png) Aviso de logro desbloqueado |
+| ![Teclado en pantalla](docs/capturas/teclado.png) Teclado en pantalla | ![Menú rápido](docs/capturas/menu-rapido.png) Menú rápido del mando |
+| ![Navegador integrado](docs/capturas/navegador.png) Navegador integrado con pestañas | ![Ajustes](docs/capturas/ajustes.png) Ajustes |
+| ![Rendimiento por juego](docs/capturas/rendimiento.png) Rendimiento por juego | <img src="docs/capturas/control-remoto.png" width="260" alt="Control remoto desde el móvil"> Control remoto desde el móvil |
 
 ## Instalación
+
+### Requisitos
+
+| Necesario | Para qué |
+|---|---|
+| Python 3.10 o superior | Ejecutar Estante X |
+| PyQt6 y PyQt6-WebEngine | Ventana, estantería y navegador |
+
+| Opcional | Para qué |
+|---|---|
+| python-evdev | Usar el mando con el juego abierto (capturas) y en el navegador |
+| spectacle | Tomar capturas en KDE Plasma (también sirven grim, gnome-screenshot o ImageMagick) |
+| gamemode, mangohud, gamescope | Opciones de rendimiento por juego |
+| retroarch y sus núcleos | Juegos de emuladores |
+| Steam, Lutris, Heroic | Importar sus bibliotecas |
+
+### Con el instalador (recomendado)
 
 ```bash
 git clone https://github.com/ArukouFX/estante-x.git
 cd estante-x
 ./instalar.sh                  # con inicio automático al entrar a la sesión
-./instalar.sh --sin-autoinicio
+./instalar.sh --sin-autoinicio # sin inicio automático
 ```
 
-El instalador pide `python-pyqt6` y `python-pyqt6-webengine`, y ofrece los opcionales: `python-evdev`, `spectacle`, `gamemode`, `mangohud` y `gamescope`. Estante X se ejecuta desde la carpeta del repositorio, así que el botón **Buscar actualizaciones** solo hace `git pull`.
+El instalador detecta tu sistema:
 
-También hay un `PKGBUILD` (`estante-x-git`) para instalarlo como paquete con `makepkg -si`.
+- **Arch y derivadas** (pacman): instala `python-pyqt6` y `python-pyqt6-webengine`, y ofrece los opcionales.
+- **Debian, Ubuntu y derivadas** (apt): instala `python3-pyqt6` y `python3-pyqt6.qtwebengine`, y ofrece `python3-evdev`, `gamemode` y `mangohud`.
+- **Otras distribuciones**: crea un entorno virtual `.venv` dentro del repositorio e instala las dependencias con pip.
 
-Si venías de **mi-launcher**, el primer arranque copia tu catálogo, ajustes, arte descargado y sesión del navegador a las carpetas nuevas. La carpeta vieja queda intacta; puedes borrarla cuando compruebes que todo está bien.
+Luego crea el comando `estante-x` en `~/.local/bin`, la entrada en el menú de aplicaciones y, si no usas `--sin-autoinicio`, el inicio automático.
 
-## Qué hace
+Estante X se ejecuta desde la carpeta del repositorio: no muevas ni borres esa carpeta después de instalar. Para actualizar basta con `git pull`, o el botón **+ > Buscar actualizaciones**.
 
-### Estantería
-- Estantes: Favoritos, Jugados recientemente, En curso, Pendientes, tus categorías, un estante por sistema de emulador y Todos.
-- El juego elegido sale del estante y gira para mostrar su portada; el fondo toma su arte.
-- Temas madera, neón y minimalista, con ambiente según la hora del día.
-- Música ambiente generada o desde tu carpeta, y efectos de sonido.
+### Como paquete de Arch
 
-### Barra superior
-Barra flotante que se oculta sola en la estantería y reaparece al acercar el ratón o usar el mando. Cambia entre **Biblioteca** y **Navegador**; en modo navegador se transforma en barra de direcciones con pestañas. Incluye buscador, nivel y experiencia, estadísticas, teclado en pantalla, estado del mando, red, reloj, ajustes y menú de energía.
+El repositorio incluye un `PKGBUILD` (`estante-x-git`) que instala Estante X en `/usr/share/estante-x`:
+
+```bash
+git clone https://github.com/ArukouFX/estante-x.git
+cd estante-x
+makepkg -si
+```
+
+En este caso se actualiza volviendo a ejecutar `makepkg -si` o con tu ayudante de AUR.
+
+### Sin instalar
+
+```bash
+git clone https://github.com/ArukouFX/estante-x.git
+cd estante-x
+./estante-x --ventana
+```
+
+### Desinstalar
+
+```bash
+rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.config/autostart/estante-x.desktop
+rm -rf ~/.config/estante-x ~/.local/share/estante-x   # esto borra también tu catálogo, progreso y capturas
+```
+
+## Primeros pasos
+
+1. Abre Estante X. Si la estantería está vacía, pulsa **+** en la barra superior.
+2. Elige **Importar > Desde Steam**, **Desde Lutris** o **Desde Heroic**. Las portadas, descripciones y géneros se descargan en segundo plano.
+3. Para un juego que no está en ninguna tienda, usa **Añadir juego…**: elige el ejecutable (si es un `.exe`, el comando se completa con `wine`), una portada vertical y, si quieres, un fondo horizontal.
+4. Para emuladores, usa **Importar > Carpeta de ROMs…**, elige el sistema y la carpeta. Cada sistema tiene su propio estante.
+5. Elige un juego con las flechas o el mando y pulsa **Enter** o **A** para jugar.
+
+## Manual de uso
+
+### La estantería
+
+Los juegos están de canto, como libros. El elegido sale del estante, gira para mostrar su portada y el fondo de la pantalla toma su arte. Los estantes aparecen en este orden, y un juego puede estar en varios:
+
+1. **Favoritos**
+2. **Jugados recientemente**
+3. **En curso**
+4. **Pendientes**
+5. Tus **categorías** (incluye un estante por sistema de emulador)
+6. **Todos**
+
+Debajo aparece la ficha del juego: estado, origen, géneros, logros obtenidos, descripción, tiempo jugado y última vez que lo abriste.
+
+### La barra superior
+
+Flota sobre la estantería y se oculta sola tras unos segundos. Reaparece al acercar el ratón al borde superior o al usar el mando. De izquierda a derecha:
+
+- **Biblioteca / Navegador**: cambia entre la estantería y el navegador integrado.
+- **Buscar juego**: filtra la estantería mientras escribes.
+- **+**: añadir juego, importar, copia de seguridad y buscar actualizaciones.
+- **Nivel**: tu nivel y la experiencia hacia el siguiente. Abre los logros.
+- **Estadísticas**, **teclado en pantalla**, estado del **mando**, **control remoto** (si está activo) y **red**.
+- **Reloj**, **Ajustes** y **Energía** (suspender, reiniciar, apagar, salir al escritorio). Reiniciar y apagar piden una segunda pulsación para confirmar.
+
+En modo navegador, la misma barra muestra atrás, adelante, recargar, la dirección y las pestañas.
 
 ### Al jugar
-1. Pantalla de carga con el arte del juego.
-2. Estante X sigue el proceso: Steam por su número de juego, Lutris por `lutris-wrapper`, Heroic por la carpeta de instalación y los demás por su grupo de procesos (Wine incluido).
-3. Se oculta cuando la ventana del juego toma el foco y vuelve sola al cerrarlo.
-4. Registra la sesión, suma el tiempo y revisa los logros.
 
-### Rendimiento por juego
-GameMode, MangoHud, Gamescope (con sus opciones), variables de entorno y argumentos. En los juegos propios y de emuladores se aplican directamente. Steam aplica sus propias opciones de lanzamiento: el diálogo genera la línea para copiarla en Steam. Lutris y Heroic tienen su propia configuración.
+1. La caja sale volando hacia la pantalla y aparece una pantalla de carga con el arte del juego.
+2. Estante X sigue el proceso del juego:
+   - Steam: por su número de juego.
+   - Lutris: por `lutris-wrapper`.
+   - Heroic: por la carpeta de instalación.
+   - Los demás: por el grupo de procesos que crean, Wine incluido.
+3. Cuando la ventana del juego toma el foco, Estante X se oculta. Si nada toma el foco, se oculta igual a los 45 segundos.
+4. Al cerrar el juego, Estante X vuelve solo, registra la sesión, suma el tiempo y revisa los logros.
+
+Si el juego no aparece en 3 minutos, la carga se cancela y Estante X queda visible. Puedes cancelar la espera con **Esc** o **B**. Mientras está oculto, el icono de la bandeja del sistema permite volver a mostrarlo.
 
 ### Estados, logros y niveles
-Cada juego puede estar pendiente, en curso, completado o abandonado. Al jugar uno pendiente pasa solo a «en curso».
 
-- **9 logros por juego**: primer paso, 1, 10 y 50 horas, el regreso (volver tras 14 días), constancia (3 días seguidos), misión cumplida (completarlo), rescate del olvido (completar uno que estaba pendiente o abandonado) y fotógrafo (5 capturas).
-- **14 logros generales**: colección, juegos distintos, rachas de 7 y 30 días, completados, maratón, noctámbulo, madrugador, capturas y 100 horas.
-- Cada logro da experiencia; la experiencia sube el nivel que ves en la barra.
+Cada juego puede estar **pendiente**, **en curso**, **completado** o **abandonado** (menú del juego > Estado). Un juego sin estado o pendiente pasa solo a «en curso» la primera vez que lo juegas.
+
+**Logros por juego (9 en cada uno)**
+
+| Logro | Cómo se consigue | XP |
+|---|---|---|
+| Primer paso | Jugarlo por primera vez desde Estante X | 10 |
+| Calentando motores | 1 hora de juego | 15 |
+| Dedicación | 10 horas | 40 |
+| Veterano | 50 horas | 100 |
+| El regreso | Volver tras 14 días o más sin jugarlo | 25 |
+| Constancia | Jugarlo 3 días seguidos | 30 |
+| Misión cumplida | Marcarlo como completado | 100 |
+| Rescate del olvido | Completar un juego que estaba pendiente o abandonado | 50 |
+| Fotógrafo | 5 capturas del juego | 15 |
+
+**Logros generales (14)**
+
+| Logro | Cómo se consigue | XP |
+|---|---|---|
+| Coleccionista, Gran colección, Biblioteca viviente | 10, 25 y 50 juegos en la estantería | 20, 40, 80 |
+| Explorador, Trotamundos | Jugar 5 y 15 juegos distintos | 30, 80 |
+| Semana perfecta, Imparable | Jugar 7 y 30 días seguidos | 70, 250 |
+| Cazador de finales, Completista | Completar 3 y 10 juegos | 80, 200 |
+| Maratón | Una sesión de 3 horas seguidas | 40 |
+| Noctámbulo | Terminar una sesión entre las 2 y las 5 | 15 |
+| Madrugador | Empezar a jugar entre las 6 y las 8 | 15 |
+| Museo personal | 25 capturas en total | 40 |
+| Cien horas | 100 horas entre todos los juegos | 120 |
+
+La experiencia sube tu nivel: el nivel 2 pide 100 XP, el 3 pide 250 y cada nivel siguiente pide un poco más.
 
 ### Estadísticas
-Tiempo total, últimos 7 días, rachas, completados, gráfico de los últimos 14 días, juegos más jugados y reparto por estado.
+
+Tiempo total, últimos 7 días, racha actual y mejor racha, juegos completados, gráfico de los últimos 14 días, los cinco juegos más jugados y el reparto por estado. Solo cuentan las sesiones jugadas desde Estante X.
 
 ### Capturas
-Con `python-evdev`, Estante X lee el mando aunque el juego esté abierto. La combinación (botón Compartir, Vista + RB, Vista + LB o Guía + A) toma una captura con Spectacle y la guarda en la galería de ese juego. La galería las muestra enmarcadas según el tema, junto con las capturas de Steam, y cualquiera puede usarse como fondo del juego.
+
+Con `python-evdev` instalado, Estante X lee el mando aunque el juego esté abierto. Elige la combinación en **Ajustes > Mando**:
+
+- Botón Compartir (mandos Xbox Series)
+- Vista + RB
+- Vista + LB
+- Guía + A
+
+La captura se toma con Spectacle (o la herramienta que haya), suena un obturador y se guarda en la galería del juego que está abierto. La galería (botón **Capturas** de la ficha o tecla **C**) muestra tus capturas y las de Steam enmarcadas según el tema. Desde el visor puedes:
+
+- **Usar como fondo** (X): pone esa captura como fondo del juego.
+- **Abrir carpeta**: abre la carpeta de las capturas.
+- **Eliminar** (Y): pide una segunda pulsación para confirmar.
+
+### Rendimiento por juego
+
+Menú del juego > **Rendimiento…**:
+
+- GameMode
+- MangoHud
+- Gamescope, con sus opciones (por ejemplo `-W 2560 -H 1440 -r 144`)
+- Variables de entorno, una por línea
+- Argumentos extra
+
+Dónde se aplican depende del origen del juego:
+
+- **Juegos propios y emuladores**: se aplican al lanzarlos.
+- **Steam**: los argumentos se envían desde Estante X, pero el resto lo aplica Steam. El diálogo genera la línea para pegar en Propiedades > Opciones de lanzamiento.
+- **Lutris y Heroic**: tienen su propia configuración; actívalas allí.
+
+### Navegador integrado
+
+Pestañas, historial y sesiones guardadas (seguirás conectado a tus sitios). Las descargas van a `~/Descargas`. Con el mando:
+
+- Arriba y abajo desplazan la página.
+- Izquierda y derecha recorren los enlaces.
+- A abre el enlace elegido y B vuelve atrás.
+- LB y RB cambian de pestaña.
+- Y abre el teclado en pantalla.
 
 ### Teclado en pantalla
-Para buscar, escribir direcciones y rellenar campos de páginas web con el mando. Se abre solo cuando entras con el mando en un campo de texto del navegador.
+
+Sirve para buscar juegos, escribir direcciones y rellenar campos de páginas web. Se abre:
+
+- Con el botón de teclado de la barra o con **L3**.
+- Solo, cuando entras con el mando en un campo de texto de una página.
+
+Controles:
+
+- A escribe la tecla marcada, B borra, X pone un espacio e Y activa las mayúsculas.
+- La tecla ´ acentúa la vocal siguiente.
+- Menú acepta y Vista cierra.
+
+También puedes escribir con el teclado físico.
 
 ### Control remoto
-Actívalo en Ajustes > Control remoto. Desde el navegador del móvil o la laptop (misma red de casa) puedes ver tu biblioteca, abrir juegos y tomar capturas. Lo protege un PIN de 6 dígitos que se bloquea un minuto tras 5 intentos fallidos. Es un servidor HTTP mínimo de la biblioteca estándar: solo envía la lista de juegos cuando cambia y miniaturas de las portadas en caché.
+
+1. Actívalo en **Ajustes > Control remoto**. Se genera un PIN de 6 dígitos.
+2. En el móvil o la laptop, conectados a la misma red, abre la dirección que aparece allí (por ejemplo `http://192.168.1.20:8765`).
+3. Escribe el PIN.
+
+Desde allí puedes buscar y filtrar tu biblioteca, abrir juegos y tomar capturas del juego en curso. Tras 5 intentos fallidos, el PIN se bloquea un minuto. **Cambiar PIN** desconecta los dispositivos que ya habían entrado. Pensado solo para la red de casa: no lo expongas a internet.
+
+### Apariencia y sonido
+
+- **Temas**: biblioteca de madera, neón y minimalista.
+- **Ambiente**: según la hora (día de 7 a 17, atardecer de 17 a 20 y noche el resto) o fijo.
+- **Escala de la interfaz**: de 70 % a 160 %, útil en un televisor.
+- **Sonido**: efectos al moverse y al jugar. La música ambiente se genera sola o reproduce una carpeta tuya (mp3, ogg, opus, flac, wav, m4a); la tecla **M** la activa o la silencia.
 
 ### Copias de seguridad
-Botón + > Copia de seguridad: crea un `.zip` en tu carpeta personal con catálogo, ajustes, progreso y capturas, y permite restaurarlo.
+
+**+ > Copia de seguridad > Crear copia** guarda un `.zip` en tu carpeta personal con catálogo, ajustes, progreso y capturas. **Restaurar copia…** lo recupera; antes guarda lo actual en `~/.config/estante-x/antes-de-restaurar`.
+
+### Si venías de mi-launcher
+
+El primer arranque copia el catálogo, los ajustes, el arte descargado y la sesión del navegador desde `~/.config/mi-launcher` y `~/.local/share/mi-launcher`. Las carpetas viejas quedan intactas; bórralas cuando compruebes que todo está bien.
 
 ## Controles
 
@@ -78,45 +279,104 @@ Botón + > Copia de seguridad: crea un `.zip` en tu carpeta personal con catálo
 | M | | Música sí/no |
 | F1 / F2 | | Biblioteca / navegador |
 | Ctrl F / Ctrl L | | Buscar juego / barra de direcciones |
-| Ctrl T / Ctrl W / F5 | | Pestañas y recargar |
+| Ctrl T / Ctrl W / F5 | | Pestaña nueva / cerrar pestaña / recargar |
 | F11 / Ctrl Q | | Pantalla completa / cerrar |
 
-En el navegador, el mando desplaza la página (arriba y abajo), recorre los enlaces (izquierda y derecha), abre con A, vuelve con B y cambia de pestaña con LB y RB.
-
-## Archivos
+## Dónde se guardan tus datos
 
 | Qué | Dónde |
 |---|---|
 | Catálogo | `~/.config/estante-x/juegos.json` |
 | Ajustes | `~/.config/estante-x/config.json` |
 | Sesiones y logros | `~/.config/estante-x/progreso.json` |
-| Capturas | `~/.local/share/estante-x/capturas/<juego>/` |
+| Capturas | `~/.local/share/estante-x/capturas/<id del juego>/` |
 | Arte descargado | `~/.local/share/estante-x/arte/` |
 | Sesión del navegador | `~/.local/share/estante-x/web/` |
 
-## Estructura del código
+Todos son archivos JSON legibles; puedes editarlos con Estante X cerrado.
+
+## Cómo modificar Estante X
+
+### Cómo está hecho
+
+Estante X es una aplicación de **Python con PyQt6**. La interfaz (estantería, barra, menús, vistas y teclado) es una página web local que se dibuja con Qt WebEngine. Python se encarga del sistema: lanzar juegos, seguir procesos, leer el mando, tomar capturas, descargar arte y guardar datos. Ambas partes se comunican con **QWebChannel**.
 
 ```
 estante_x/
-  app.py            punto de entrada
-  ventana.py        ventana principal: une todo
-  rutas.py          rutas, ajustes por defecto y migración
-  importadores.py   Steam, Lutris, Heroic y ROMs
-  arte.py           descargas en segundo plano
-  partidas.py       lanzar juegos y seguir sus procesos
-  progreso.py       sesiones, logros, niveles y estadísticas
-  mando.py          mando por evdev y capturas
-  remoto.py         servidor del control remoto
-  navegador.py      navegador integrado
-  dialogos.py       diálogos de Qt
-  web/              interfaz (estantería, barra, vistas, teclado y página del móvil)
+  app.py            punto de entrada (python -m estante_x)
+  ventana.py        ventana principal; clase Puente con todo lo que la web puede pedir a Python
+  rutas.py          rutas, versión, ajustes por defecto y migración desde mi-launcher
+  importadores.py   Steam, Lutris, Heroic y carpetas de ROMs (tabla SISTEMAS)
+  arte.py           cola de descargas: datos de Steam, portadas de Heroic y libretro
+  partidas.py       comando final con rendimiento, y clase Partida que sigue el proceso
+  progreso.py       sesiones, logros (LOGROS_JUEGO y LOGROS_GENERALES), niveles y estadísticas
+  mando.py          lectura del mando por evdev y capturas de pantalla
+  remoto.py         servidor HTTP del control remoto
+  navegador.py      navegador integrado sin barra propia
+  dialogos.py       diálogos de Qt: juego, ajustes y ROMs
+  web/
+    estanteria.html estructura de la página
+    estanteria.css  estilos, temas y ambiente
+    estanteria.js   escena 3D, ficha, sonido y música
+    interfaz.js     barra, menús, vistas, teclado, avisos y entrada unificada
+    iconos.js       iconos SVG
+    remoto.html     página del móvil
 ```
 
-Para ver los mensajes de la interfaz: `ESTANTEX_DEBUG=1 estante-x --ventana`.
-
-## Desinstalar
+### Ejecutar en modo desarrollo
 
 ```bash
-rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.config/autostart/estante-x.desktop
-rm -rf ~/.config/estante-x ~/.local/share/estante-x      # borra también tu catálogo y capturas
+ESTANTEX_DEBUG=1 ./estante-x --ventana
 ```
+
+- `--ventana` abre en una ventana en lugar de pantalla completa.
+- `ESTANTEX_DEBUG=1` muestra en la terminal todos los mensajes de la consola de la interfaz (los errores se muestran siempre).
+- Para no tocar tu biblioteca real, usa una carpeta personal de prueba: `HOME=/tmp/prueba ./estante-x --ventana`.
+- Los cambios en `web/` se ven al reiniciar Estante X.
+
+### Comunicación entre Python y la interfaz
+
+- **De la web a Python**: `py("nombre", args...)` llama al método del mismo nombre de la clase `Puente` en `ventana.py`. Por ejemplo, `py("jugar", id)` llama a `Puente.jugar`.
+- **De Python a la web**: `self.shelf.js("EX.funcion(...)")` llama a funciones del objeto `EX` definido al final de `interfaz.js` (`EX.juegos`, `EX.ajustes`, `EX.vista`, `EX.aviso`, `EX.logros`, etc.).
+- **Entrada**: teclado, ratón y mando terminan en `entrada(boton)` de `interfaz.js`. Los menús y vistas abiertos son «capas» y reciben los botones antes que la estantería.
+
+### Recetas
+
+**Agregar un logro.** En `progreso.py`, añade una entrada a `LOGROS_GENERALES` con `(titulo, descripcion, xp, icono, (metrica, meta))`. Si la métrica es nueva, calcúlala en `Progreso.metricas`. Para un logro por juego, añádelo a `LOGROS_JUEGO` y su condición en `Progreso.evaluar`. Los iconos disponibles están en `ICONOS_LOGRO` de `interfaz.js`.
+
+**Agregar un tema.**
+1. Copia en `estanteria.css` las reglas de `body[data-tema="minimal"]`, cambia el nombre y ajusta colores (`--acento`, `--acento2`, fondo, estantes, placas y marcos de la galería).
+2. Añádelo a `SettingsDialog.TEMAS` en `dialogos.py`.
+3. Si quieres música propia del tema, ajusta `musica.generar()` en `estanteria.js`.
+
+**Agregar un sistema de emulador.** Añade una entrada a `SISTEMAS` en `importadores.py`: extensiones, núcleos de RetroArch en orden de preferencia, comando de un emulador propio (con `{rom}`) y el nombre del sistema en el repositorio de miniaturas de libretro.
+
+**Agregar un importador.**
+1. Escribe en `importadores.py` una función que devuelva una lista de diccionarios con al menos `nombre`, `comando` y `origen`. Opcionalmente añade `portada`, `fondo`, `portada_url`, `fondo_url` y `seguir` (carpeta que identifica el proceso del juego).
+2. Regístrala en `Ventana.do_import` (`ventana.py`) y en `menuImportar()` de `interfaz.js`.
+3. Si el juego se abre a través de otro launcher, añade su caso en `tipo_juego` y `Partida.vivo` (`partidas.py`) para que Estante X sepa cuándo termina.
+
+**Agregar una acción al menú del juego.** Añade un elemento `{ t, i, accion }` en `UI.menuJuego` (`interfaz.js`). Si necesita Python, crea un método con `@pyqtSlot` en `Puente`.
+
+### Estilo y contribuciones
+
+- Código, comentarios e interfaz en español neutro.
+- Python con nombres descriptivos y sin dependencias nuevas obligatorias; si algo es opcional, que falle con un aviso claro (como `python-evdev`).
+- Antes de proponer cambios, ejecuta `python -m pyflakes estante_x` y prueba con `--ventana`.
+- Los cambios se proponen con un pull request que explique qué cambia y por qué, con una captura si toca la interfaz.
+
+## Solución de problemas
+
+| Problema | Qué hacer |
+|---|---|
+| No arranca y menciona `QtWebEngineWidgets` | Instala PyQt6-WebEngine (`python-pyqt6-webengine` en Arch). |
+| La combinación de captura no hace nada | Instala `python-evdev`. Comprueba que tu usuario puede leer `/dev/input/event*`: los mandos suelen estar permitidos para la sesión activa. |
+| «No se pudo tomar la captura» | Instala `spectacle` (KDE) o `grim` (wlroots). |
+| Estante X no vuelve solo al cerrar un juego | Ocurre cuando no reconoce el proceso del juego. Ábrelo desde la bandeja del sistema y abre un issue indicando el origen del juego. |
+| Un juego de Steam no aplica GameMode o MangoHud | Copia la línea que genera el diálogo de Rendimiento en las opciones de lanzamiento de Steam. |
+| El control remoto no abre desde el móvil | Revisa que ambos estén en la misma red y que el cortafuegos permita el puerto elegido. |
+| La interfaz se ve muy chica o muy grande | Cambia la escala en Ajustes > Apariencia. |
+
+## Licencia
+
+Estante X se distribuye bajo la [licencia MIT](LICENSE). Puedes usarlo, modificarlo y redistribuirlo libremente, manteniendo el aviso de copyright.

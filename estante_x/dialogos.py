@@ -27,7 +27,10 @@ QPushButton:hover { background: #352d25; }
 QTabWidget::pane { border: 1px solid #2f2822; border-radius: 10px; top: -1px; }
 QTabBar::tab { background: transparent; color: #a99d90; padding: 8px 16px; }
 QTabBar::tab:selected { color: #ffffff; border-bottom: 2px solid #e7a64f; }
-QCheckBox::indicator { width: 18px; height: 18px; }
+QCheckBox { spacing: 10px; }
+QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #7a6a5a; border-radius: 4px; background: #1e1a16; }
+QCheckBox::indicator:hover { border-color: #e7a64f; }
+QCheckBox::indicator:checked { background: #e7a64f; border-color: #e7a64f; }
 QSlider::groove:horizontal { height: 4px; background: #3a322a; border-radius: 2px; }
 QSlider::handle:horizontal { background: #e7a64f; width: 16px; margin: -6px 0; border-radius: 8px; }
 QMenu { background: #1e1a16; border: 1px solid #3a322a; }

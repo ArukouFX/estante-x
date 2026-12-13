@@ -1,12 +1,12 @@
 # Maintainer: Luis Felipe Carballo Lovato
 pkgname=estante-x-git
 _pkgname=estante-x
-pkgver=0.4.0
+pkgver=0.4.1
 pkgrel=1
 pkgdesc="Launcher de juegos con estantería 3D, logros, capturas, navegador y control remoto"
 arch=('any')
 url="https://github.com/ArukouFX/estante-x"
-license=('custom')
+license=('MIT')
 depends=('python' 'python-pyqt6' 'python-pyqt6-webengine')
 optdepends=('python-evdev: captura y navegador con el mando'
             'spectacle: capturas de pantalla en KDE Plasma'
@@ -34,5 +34,6 @@ package() {
     cp -r estante_x "$pkgdir/usr/share/$_pkgname/"
     install -Dm755 estante-x "$pkgdir/usr/bin/estante-x"
     install -Dm644 estante-x.desktop "$pkgdir/usr/share/applications/estante-x.desktop"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$_pkgname/LICENSE"
     install -Dm644 README.md "$pkgdir/usr/share/doc/$_pkgname/README.md"
 }
