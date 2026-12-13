@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Estante X リモコン</string>
+    <string name="elige">Estante X が動いている PC を選んでください。設定でリモコンを有効にする必要があります。</string>
+    <string name="direccion">またはアドレスを入力：192.168.1.20:8765</string>
+    <string name="conectar">接続</string>
+    <string name="buscar">もう一度探す</string>
+    <string name="buscando">ネットワークを検索中…</string>
+    <string name="nada">PC が見つかりません。リモコンが有効で、両方が同じネットワークにあるか確認するか、アドレスを入力してください。</string>
+    <string name="encontrados">見つかった PC：%1$d。タップして接続します。</string>
+    <string name="sin_conexion">%1$s に接続できませんでした</string>
+</resources>

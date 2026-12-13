@@ -17,6 +17,9 @@ def main():
     if "--version" in sys.argv:
         print(f"{rutas.NOMBRE} {rutas.VERSION}")
         return
+    if "--remoto" in sys.argv:            # aplicación del control remoto para otro equipo
+        from .cliente import main as cliente
+        sys.exit(cliente())
     # si ya hay una ventana abierta, se le pasa la orden y se termina
     orden = "mostrar"
     if "--jugar" in sys.argv:

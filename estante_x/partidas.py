@@ -7,6 +7,8 @@ import shutil
 import time
 from pathlib import Path
 
+from . import plataforma
+
 WINE_HELPERS = {"wineserver", "services.exe", "winedevice.exe", "plugplay.exe",
                 "explorer.exe", "svchost.exe", "rpcss.exe", "conhost.exe", "start.exe",
                 "tabtip.exe", "steam.exe"}
@@ -14,22 +16,8 @@ LAUNCHERS = ("heroic", "legendary", "gogdl", "nile", "xdg-open", "electron")
 
 
 def scan_processes():
-    """(pid, argumentos, sesion, nombre) de cada proceso del sistema."""
-    out = []
-    for d in os.scandir("/proc"):
-        if not d.name.isdigit():
-            continue
-        try:
-            with open(f"/proc/{d.name}/cmdline", "rb") as f:
-                args = [a.decode(errors="ignore") for a in f.read().split(b"\0") if a]
-            with open(f"/proc/{d.name}/stat", encoding="utf-8", errors="ignore") as f:
-                stat = f.read()
-            comm = stat[stat.index("(") + 1:stat.rindex(")")]
-            sid = int(stat[stat.rindex(")") + 2:].split()[3])
-        except (OSError, ValueError, IndexError):
-            continue
-        out.append((int(d.name), args, sid, comm))
-    return out
+    """(pid, argumentos, grupo, nombre) de cada proceso del sistema."""
+    return plataforma.procesos()
 
 
 def steam_appid(g):
@@ -49,6 +37,8 @@ def tipo_juego(g):
 
 
 def herramientas():
+    if plataforma.WINDOWS:
+        return {"gamemode": False, "mangohud": False, "gamescope": False}
     return {t: bool(shutil.which(b)) for t, b in
             (("gamemode", "gamemoderun"), ("mangohud", "mangohud"), ("gamescope", "gamescope"))}
 
@@ -82,9 +72,12 @@ def construir(g):
     tipo = tipo_juego(g)
     if tipo == "steam":
         appid = steam_appid(g)
-        args = ["steam", "-applaunch", appid, *extra] if extra else ["steam", f"steam://rungameid/{appid}"]
+        steam = str(plataforma.steam_ruta_windows() / "steam.exe") if plataforma.WINDOWS else "steam"
+        args = [steam, "-applaunch", appid, *extra] if extra else [steam, f"steam://rungameid/{appid}"]
         return args, env
-    args = shlex.split(os.path.expanduser(g["comando"]))
+    if plataforma.WINDOWS:
+        extra = plataforma.dividir(r.get("argumentos") or "")
+    args = plataforma.dividir(g["comando"])
     if tipo in ("lutris", "heroic"):
         return args, env      # esos launchers tienen su propia configuracion
     tools = herramientas()
@@ -119,6 +112,8 @@ class Partida:
         self.activo_al_detectar = True
 
     def vivo(self, procs):
+        if plataforma.WINDOWS:
+            return self._vivo_windows(procs)
         if self.appid:
             tag = f"AppId={self.appid}"
             return any(tag in a for _, args, _, _ in procs for a in args)
@@ -139,3 +134,12 @@ class Partida:
             return True
         sid = self.proc.pid
         return any(s == sid and comm.lower() not in WINE_HELPERS for _, _, s, comm in procs)
+
+    def _vivo_windows(self, procs):                # pragma: no cover - solo en Windows
+        if self.appid:
+            return str(plataforma.steam_juego_activo()) == str(self.appid)
+        if self.tipo == "heroic" and self.seguir:
+            return any(f"\\{self.seguir}\\" in " ".join(args).lower() for _, args, _, _ in procs)
+        if self.proc.poll() is None:
+            return True
+        return plataforma.desciende_de(procs, self.proc.pid)

@@ -25,3 +25,21 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Sintaxis de los scripts
         run: for f in instalar.sh estante-x herramientas/*.sh; do bash -n "$f"; done
+
+  # Windows no se ha probado en un equipo real: aquí al menos se comprueba que todo
+  # se importa y que la capa de sistema funciona.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: python -m pip install PyQt6 PyQt6-WebEngine psutil Pillow
+      - name: Importar todos los módulos
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -c "import pkgutil, importlib, estante_x; [importlib.import_module('estante_x.' + m.name) for m in pkgutil.iter_modules(estante_x.__path__) if m.name != '__main__']"
+      - name: Capa de sistema
+        run: python -m unittest tests.test_plataforma -v

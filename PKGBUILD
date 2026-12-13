@@ -1,7 +1,7 @@
 # Maintainer: Luis Felipe Carballo Lovato
 pkgname=estante-x-git
 _pkgname=estante-x
-pkgver=0.7.0
+pkgver=0.8.0
 pkgrel=1
 pkgdesc="Launcher de juegos con estantería 3D, logros, capturas, navegador y control remoto"
 arch=('any')
@@ -40,6 +40,7 @@ package() {
     install -Dm755 estante-x "$pkgdir/usr/bin/estante-x"
     install -Dm644 estante_x/web/icono.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/estante-x.svg"
     install -Dm644 estante-x.desktop "$pkgdir/usr/share/applications/estante-x.desktop"
+    install -Dm644 estante-x-remoto.desktop "$pkgdir/usr/share/applications/estante-x-remoto.desktop"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$_pkgname/LICENSE"
     install -Dm644 README.md "$pkgdir/usr/share/doc/$_pkgname/README.md"
 }

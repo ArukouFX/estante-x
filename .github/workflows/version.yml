@@ -1,7 +1,8 @@
 name: Publicar versión
 
-# Al subir una etiqueta como v0.5.0 se crea la versión en GitHub con el código
-# y el paquete de Arch Linux ya construido.
+# Al subir una etiqueta como v0.8.0 se crea la versión en GitHub con el código
+# y los paquetes ya construidos: Arch Linux, Debian/Ubuntu, Windows (instalador)
+# y la aplicación de control remoto para Android.
 on:
   push:
     tags: ["v*"]
@@ -31,15 +32,69 @@ jobs:
           name: arch
           path: salida/*.pkg.tar.zst
 
+  debian:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir el paquete
+        run: ./herramientas/construir-deb.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debian
+          path: dist/*.deb
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: python -m pip install PyQt6 PyQt6-WebEngine psutil Pillow pyinstaller
+      - name: Ejecutable
+        run: pyinstaller --noconfirm herramientas/windows/estante-x.spec
+      - name: Instalador
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVERSION=$v" herramientas\windows\estante-x.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/EstanteX-*-Windows.exe
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Construir la aplicación
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Copiar
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/EstanteX-Remoto.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/EstanteX-Remoto.apk
+
   publicar:
-    needs: arch
+    needs: [arch, debian, windows, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: arch
           path: salida
+          merge-multiple: true
       - name: Código fuente
         run: git archive --format=tar.gz --prefix="estante-x-${GITHUB_REF_NAME#v}/" -o "salida/estante-x-${GITHUB_REF_NAME#v}.tar.gz" HEAD
       - name: Notas de la versión

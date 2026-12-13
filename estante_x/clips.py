@@ -12,6 +12,7 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from . import plataforma
 from .rutas import CLIPS_DIR, load_json, save_json
 
 META_FILE = CLIPS_DIR / "meta.json"
@@ -20,6 +21,8 @@ EXTS = (".mp4", ".mkv", ".webm")
 
 
 def comando_gsr():
+    if plataforma.WINDOWS:
+        return ["ffmpeg"] if shutil.which("ffmpeg") else None
     if shutil.which("gpu-screen-recorder"):
         return ["gpu-screen-recorder"]
     if shutil.which("flatpak"):
@@ -29,7 +32,7 @@ def comando_gsr():
     return None
 
 
-class Grabador:
+class GrabadorGSR:
     """Mantiene gpu-screen-recorder en modo repetición mientras dura una partida."""
 
     def __init__(self):
@@ -95,6 +98,99 @@ class Grabador:
                     pass
         self.proc = None
         self.gid = None
+
+
+class GrabadorSegmentos:
+    """Repetición con ffmpeg, para Windows: graba la pantalla en tramos cortos que se van
+    reemplazando y, al pedir un clip, une los últimos tramos. Sin sonido."""
+
+    TRAMO = 5
+
+    def __init__(self, entrada=None):
+        self.proc = None
+        self.gid = None
+        self.segundos = 30
+        # pantalla de Windows; las pruebas usan una fuente sintética
+        self.entrada = entrada or ["-f", "gdigrab", "-framerate", "30", "-i", "desktop"]
+
+    def disponible(self):
+        return bool(shutil.which("ffmpeg"))
+
+    @staticmethod
+    def _codificador():
+        try:
+            enc = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True,
+                                 text=True, timeout=10).stdout
+        except (OSError, subprocess.SubprocessError):
+            enc = ""
+        for c in ("h264_nvenc", "h264_amf", "h264_qsv", "h264_mf"):
+            # que esté en la lista no basta: tiene que haber una tarjeta que lo soporte
+            if f" {c} " in enc and subprocess.run(
+                    ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+                     "nullsrc=s=256x256", "-frames:v", "1", "-c:v", c, "-f", "null", "-"],
+                    capture_output=True, timeout=20).returncode == 0:
+                return ["-c:v", c]
+        return ["-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-crf", "26"]
+
+    def iniciar(self, gid, segundos=30):
+        self.detener()
+        if not self.disponible():
+            return False
+        shutil.rmtree(TMP_DIR, ignore_errors=True)
+        TMP_DIR.mkdir(parents=True, exist_ok=True)
+        self.gid, self.segundos = gid, int(segundos)
+        tramos = self.segundos // self.TRAMO + 2
+        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", *self.entrada, *self._codificador(),
+               "-pix_fmt", "yuv420p", "-force_key_frames", f"expr:gte(t,n_forced*{self.TRAMO})",
+               "-f", "segment",
+               "-segment_time", str(self.TRAMO), "-segment_wrap", str(tramos),
+               "-reset_timestamps", "1", str(TMP_DIR / "tramo%03d.ts")]
+        try:
+            self.proc = plataforma.lanzar(cmd)
+        except OSError:
+            self.proc = None
+            return False
+        return True
+
+    def activo(self):
+        return self.proc is not None and self.proc.poll() is None
+
+    def guardar(self, timeout=12):
+        if not self.activo():
+            return None
+        # el tramo que se está escribiendo se deja fuera: los demás están completos
+        tramos = sorted(TMP_DIR.glob("tramo*.ts"), key=lambda p: p.stat().st_mtime)[:-1]
+        tramos = tramos[-(self.segundos // self.TRAMO + 1):]
+        if not tramos:
+            return None
+        destino = CLIPS_DIR / (self.gid or "general") / (datetime.now().strftime("%Y%m%d-%H%M%S") + ".mp4")
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        lista = TMP_DIR / "lista.txt"
+        lista.write_text("".join(f"file '{p.as_posix()}'\n" for p in tramos), encoding="utf-8")
+        try:
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
+                            "-i", str(lista), "-c", "copy", "-movflags", "+faststart", str(destino)],
+                           capture_output=True, timeout=timeout + 30)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if not destino.exists():
+            return None
+        miniatura(destino)
+        return destino
+
+    def detener(self):
+        if self.activo():
+            try:
+                self.proc.terminate()
+                self.proc.wait(timeout=5)
+            except (OSError, subprocess.SubprocessError):
+                self.proc.kill()
+        self.proc = None
+        self.gid = None
+
+
+# en Windows no hay gpu-screen-recorder: se graba con ffmpeg
+Grabador = GrabadorSegmentos if plataforma.WINDOWS else GrabadorGSR
 
 
 def miniatura(video):

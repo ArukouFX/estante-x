@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Estante X Télécommande</string>
+    <string name="elige">Choisissez le PC qui exécute Estante X. La télécommande doit être activée dans les Paramètres.</string>
+    <string name="direccion">Ou saisissez l\'adresse : 192.168.1.20:8765</string>
+    <string name="conectar">Se connecter</string>
+    <string name="buscar">Rechercher à nouveau</string>
+    <string name="buscando">Recherche sur le réseau…</string>
+    <string name="nada">Aucun PC trouvé. Vérifiez que la télécommande est activée et que les deux appareils sont sur le même réseau, ou saisissez l\'adresse.</string>
+    <string name="encontrados">Ordinateurs trouvés : %1$d. Touchez-en un pour vous connecter.</string>
+    <string name="sin_conexion">Impossible de se connecter à %1$s</string>
+</resources>

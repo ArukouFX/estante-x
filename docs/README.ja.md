@@ -6,9 +6,9 @@
 
 > この翻訳はスペイン語のマニュアルから自動で作成したもので、誤りがあるかもしれません。日本語が母語の方の修正を歓迎します。GitHub で issue か pull request を送ってください。ソースコード、ファイル名、フォルダー名はスペイン語です。
 
-ゲームライブラリを 3D の本棚に並べる Linux 用ゲームランチャーです。Steam、Lutris、Heroic（Epic、GOG、Amazon）、エミュレーター、自分の実行ファイルのゲームをまとめ、プレイを記録し、実績と週替わりのチャレンジで報酬を与え、コントローラーでスクリーンショットやクリップを保存し、スマホから操作でき、Moonlight を使えば別のコンピューターからもプレイできます。家族一人ひとりが自分のプロフィールを持ち、進行状況・メモ・言語を個別に設定できます。インターフェースはスペイン語、英語、中国語（普通話）、ヒンディー語、アラビア語、フランス語、ブラジルポルトガル語、日本語、ロシア語に対応しています。
+ゲームライブラリを 3D の本棚に並べる Linux と Windows 用のゲームランチャーです。Steam、Lutris、Heroic（Epic、GOG、Amazon）、エミュレーター、自分の実行ファイルのゲームをまとめ、プレイを記録し、実績と週替わりのチャレンジで報酬を与え、コントローラーでスクリーンショットやクリップを保存し、スマホから操作でき、Moonlight を使えば別のコンピューターからもプレイできます。家族一人ひとりが自分のプロフィールを持ち、進行状況・メモ・言語を個別に設定できます。インターフェースはスペイン語、英語、中国語（普通話）、ヒンディー語、アラビア語、フランス語、ブラジルポルトガル語、日本語、ロシア語に対応しています。
 
-KDE Plasma の Arch Linux 向けに作られていますが、Python 3.10 以降と Qt 6 があればどのディストリビューションでも動きます。
+KDE Plasma の Arch Linux 向けに作られていますが、Python 3.10 以降と Qt 6 があればどのディストリビューションでも動作します。Debian と Ubuntu 向けには `.deb` パッケージがあります。Windows 版は準備済みですが、まだ実機でテストしていません。リモコンには Android、Linux、Windows 用のアプリがあります。
 
 ![本棚](capturas/estanteria.jpg)
 
@@ -44,7 +44,7 @@ KDE Plasma の Arch Linux 向けに作られていますが、Python 3.10 以降
 | ![プロフィールを選ぶ](capturas/perfiles.jpg) 起動時のプロフィール選択 | ![プロフィールの PIN](capturas/pin.jpg) プロフィールごとの任意の PIN |
 | ![ショーケース](capturas/vitrina.jpg) ショーケース表示：開いたケースとディスク | ![メモとプレイ時間](capturas/nota-y-duracion.jpg) ゲームのメモとクリアまでの時間 |
 | ![新しいゲーム](capturas/nuevos.jpg) 見つかった新しいゲーム（追加はあなた次第） | ![季節の飾り](capturas/temporada.jpg) 季節の飾り（ハロウィン） |
-| ![起動アニメーション](capturas/arranque.jpg) 起動アニメーション | |
+| ![起動アニメーション](capturas/arranque.jpg) 起動アニメーション | <img src="capturas/remoto-escritorio.png" width="260" alt="Estante X リモコン"> Estante X リモコン: 別のパソコンから PC を選ぶ |
 | ![ゲームごとのパフォーマンス](capturas/rendimiento.png) ゲームごとのパフォーマンス | <img src="capturas/control-remoto.png" width="260" alt="スマホからのリモコン"> スマホからのリモコン |
 
 ## インストール
@@ -55,6 +55,7 @@ KDE Plasma の Arch Linux 向けに作られていますが、Python 3.10 以降
 |---|---|
 | Python 3.10 以降 | Estante X の実行 |
 | PyQt6 と PyQt6-WebEngine | ウィンドウ、本棚、ブラウザー |
+| psutil と Pillow（Windows のみ、インストーラーに同梱） | 起動中のゲームの追跡とスクリーンショット |
 
 | 任意 | 用途 |
 |---|---|
@@ -99,6 +100,29 @@ makepkg -si
 
 この場合は `makepkg -si` を再実行するか、AUR ヘルパーで更新します。
 
+### .deb パッケージ（Debian、Ubuntu、KDE neon）
+
+[リリースページ](https://github.com/ArukouFX/estante-x/releases)から `estante-x_<バージョン>_all.deb` をダウンロードしてインストールします。
+
+```bash
+sudo apt install ./estante-x_0.8.0_all.deb
+```
+
+システムの Qt 依存関係をインストールし、メニューに **Estante X** と **Estante X リモコン** を追加します。更新するには新しいバージョンの `.deb` をインストールします。自分でビルドする場合: `./herramientas/construir-deb.sh`（結果は `dist/` に出力）。
+
+### Windows（未テスト）
+
+> Windows 版は準備済みですが、まだ実機でテストしていません。試した方は、動いたことと動かなかったことを issue で教えてください。
+
+[リリースページ](https://github.com/ArukouFX/estante-x/releases)から `EstanteX-<バージョン>-Windows.exe` をダウンロードして実行します。インストーラーはスタートメニューに **Estante X** と **Estante X リモコン** を追加し、オプションを選ぶとサインイン時に Estante X を開きます。
+
+Linux との違い:
+
+- コントローラーは XInput で読み取ります（Xbox および互換コントローラー）。中央ボタンとの組み合わせは同じように使えます。
+- スクリーンショットは Estante X 自身が撮影します。クリップには ffmpeg（`winget install ffmpeg`）が必要で、画面を 5 秒ごとの区間で録画します。
+- Steam、Heroic、RetroArch は Windows のフォルダーから探します。Lutris、GameMode、MangoHud、gamescope は Windows にはありません。
+- ソースから実行する場合: Python 3.12 をインストールし、`pip install PyQt6 PyQt6-WebEngine psutil Pillow` を実行してから `python -m estante_x --ventana` を実行します。インストーラーは `pyinstaller herramientas/windows/estante-x.spec` でビルドし、その後 Inno Setup で `herramientas/windows/estante-x.iss` をコンパイルします。
+
 ### インストールせずに使う
 
 ```bash
@@ -110,9 +134,11 @@ cd estante-x
 ### アンインストール
 
 ```bash
-rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.config/autostart/estante-x.desktop
+rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.local/share/applications/estante-x-remoto.desktop ~/.config/autostart/estante-x.desktop
 rm -rf ~/.config/estante-x ~/.local/share/estante-x   # カタログ、進行状況、スクリーンショットも削除されます
 ```
+
+`.deb` パッケージの場合: `sudo apt remove estante-x`。Windows の場合: **設定 > アプリ > Estante X > アンインストール**。
 
 ## はじめに
 
@@ -343,6 +369,15 @@ Moonlight には **Estante X** とカバー付きの各ゲームが表示され�
 
 重要な操作はもう一度タップして確認します。スマホのブラウザーで「ホーム画面に追加」すると、アプリのように使えます。5 回間違えると PIN が 1 分間ロックされます。**PIN を変更** すると、ログイン済みの端末は切断されます。家庭内ネットワーク専用なので、インターネットには公開しないでください。
 
+#### リモコンアプリ
+
+ブラウザーのほかに、リモコンが有効になっている家の PC を自動で見つけるアプリがあります。
+
+- **Android**: [リリースページ](https://github.com/ArukouFX/estante-x/releases)から `EstanteX-Remoto.apk` をインストールします（Android 7 以降。提供元不明のアプリのインストールを許可する必要があります）。
+- **Linux と Windows**: **Estante X リモコン** は Estante X に含まれています。アプリケーションメニューから、または `estante-x --remoto` で開けます。たとえばノートパソコンからリビングの PC を操作できます。
+
+PC が 1 台だけ見つかればすぐに接続し、複数あればリストから選ぶかアドレスを入力します。次回は最後に使った PC に戻ります。PIN は機器ごとに 1 回だけ入力します。**Esc**（Android では戻る）でリストに戻ります。検索にはポート **8764/UDP** を使います。PC が表示されない場合は、PC のファイアウォールでこのポートを許可してください。
+
 ### 言語
 
 システムの言語が対応言語に含まれていれば、Estante X はそれを使います：Español、English、中文（普通话）、हिन्दी、العربية、Français、Português (Brasil)、日本語、Русский。**設定 > 外観 > 言語** で変更でき、プロフィールごとに保存されるので、家族それぞれが自分の言語を使えます。変更すると、インターフェースがすぐに再読み込みされます。
@@ -411,6 +446,8 @@ Moonlight には **Estante X** とカバー付きの各ゲームが表示され�
 
 すべて読める JSON ファイルです。Estante X を閉じた状態なら編集できます。
 
+Windows では `~/.config/estante-x` は `%APPDATA%\estante-x`、`~/.local/share/estante-x` は `%LOCALAPPDATA%\estante-x` です。
+
 ## Estante X を改造する
 
 ### 構成
@@ -431,11 +468,13 @@ estante_x/
   arte.py           ダウンロードキュー：Steam のデータ、Heroic のカバー、libretro
   partidas.py       パフォーマンス設定込みの最終コマンドと、プロセスを追跡する Partida クラス
   progreso.py       セッション、実績（LOGROS_JUEGO と LOGROS_GENERALES）、レベル、統計
-  mando.py          evdev によるコントローラーの読み取りとスクリーンショット
-  clips.py          gpu-screen-recorder によるクリップ、整理、容量制限
+  mando.py          evdev（Linux）または XInput（Windows）によるコントローラーの読み取りとスクリーンショット
+  clips.py          gpu-screen-recorder（Linux）または区間録画の ffmpeg（Windows）によるクリップ、整理と容量制限
   streaming.py      Sunshine との連携と Wake-on-LAN のデータ
   qr.py             自前の QR コード生成器
   remoto.py         リモコンの HTTP サーバー
+  cliente.py        Estante X リモコンアプリ（estante-x --remoto）
+  plataforma.py     システム間の違い: フォルダー、プロセス、ファイルを開く方法、インストールコマンド
   navegador.py      独自のバーを持たない内蔵ブラウザー
   dialogos.py       Qt のダイアログ：ゲーム、設定、ROM
   web/
@@ -447,7 +486,8 @@ estante_x/
     idioma.js       T()、日付と数字の書式、固定テキストの翻訳
     iconos.js       SVG アイコン
     remoto.html     スマホ用ページ
-herramientas/       ストリーミングのセットアップ（PC とノート PC）と翻訳用の textos.py
+herramientas/       ストリーミング、.deb パッケージ、APK、Windows インストーラー（windows/）、翻訳用の textos.py
+android/            Android 用リモコンアプリ（Java、依存関係なし）
 tests/              自動テスト
 .github/workflows/  変更ごとのテストとリリースの公開
 ```
@@ -463,7 +503,8 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 - 実際のライブラリに触れないように、テスト用のホームフォルダーを使います：`HOME=/tmp/prueba ./estante-x --ventana`。
 - `web/` の変更は Estante X を再起動すると反映されます。
 - テスト：`QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v`。GitHub が変更のたびに実行します。
-- リリース：タグをプッシュすると（`git tag v0.7.0 && git push --tags`）、GitHub が Arch パッケージをビルドし、CHANGELOG の内容とともにリリースを公開します。
+- リリース: タグをプッシュすると（`git tag v0.8.0 && git push --tags`）、GitHub が Arch と Debian のパッケージ、Windows インストーラー、Android の APK をビルドし、CHANGELOG のメモ付きでリリースを公開します。
+- GitHub を使わない Android APK のビルド: `./herramientas/construir-apk.sh`（Java 17 と `ANDROID_HOME` の Android SDK が必要です。スクリプトが SDK のライセンスへの同意を求めます）。
 
 ### Python とインターフェースの通信
 
@@ -508,13 +549,14 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 
 ## ロードマップ
 
-- **0.8**：Windows と Debian 版の Estante X、インストールできるリモコンアプリ。
+- Sunshine と Moonlight でのストリーミング時に画面が黒くなる問題を解決する。
+- 実機で Windows 版をテストし、仕上げる。
 
 ## トラブルシューティング
 
 | 問題 | 対処 |
 |---|---|
-| 起動せず `QtWebEngineWidgets` と表示される | PyQt6-WebEngine をインストールします（Arch では `python-pyqt6-webengine`）。 |
+| 起動せず `QtWebEngineWidgets` と表示される | PyQt6-WebEngine をインストールしてください（Arch では `python-pyqt6-webengine`、Debian では `python3-pyqt6.qtwebengine`）。 |
 | スクリーンショットの組み合わせが反応しない | `python-evdev` をインストールします。ユーザーが `/dev/input/event*` を読めるか確認してください。通常、アクティブなセッションにはコントローラーの権限があります。 |
 | 「スクリーンショットを撮れませんでした」 | `spectacle`（KDE）か `grim`（wlroots）をインストールします。 |
 | ゲームを閉じても Estante X が戻らない | ゲームのプロセスを認識できなかった場合に起こります。システムトレイから開き、ゲームの入手元を書いて issue を作成してください。 |
@@ -528,6 +570,9 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 | Steam の実績が表示されない | キーと、Steam プロフィールのゲーム詳細が公開になっているかを確認します。 |
 | 背景動画が表示されない | WebM（VP9 か AV1）を使ってください。Qt WebEngine の一部のビルドには H.264 がありません。Steam のトレーラーは AV1 で保存されます。 |
 | 中国語・日本語・ヒンディー語・アラビア語が四角で表示される | `noto-fonts` と `noto-fonts-cjk` をインストールします（Debian では `fonts-noto-core` と `fonts-noto-cjk`）。 |
+| リモコンアプリが PC を見つけられない | リモコンが有効か確認し、PC のファイアウォールでポート 8764/UDP とリモコンのポート（既定は 8765/TCP）を許可してください。アドレスを直接入力することもできます。 |
+| Windows でインストーラーが信頼されていないと表示される | インストーラーは署名されていません。**詳細情報 > 実行** をクリックしてください。 |
+| Windows でクリップが録画されない | ffmpeg（`winget install ffmpeg`）をインストールして Estante X を再起動してください。 |
 | 画面が小さすぎる・大きすぎる | 設定 > 外観 で拡大率を変えます。 |
 
 ## ライセンス

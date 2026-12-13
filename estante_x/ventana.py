@@ -23,7 +23,7 @@ from PyQt6.QtNetwork import QLocalServer
 from PyQt6.QtWidgets import (QApplication, QFileDialog, QInputDialog, QMainWindow, QMenu,
                              QMessageBox, QSystemTrayIcon, QWidget)
 
-from . import clips, externos, idiomas, nuevos, perfiles, rutas, streaming
+from . import clips, externos, idiomas, nuevos, perfiles, plataforma, rutas, streaming
 from .arte import Descargas
 from .dialogos import STYLE as DIALOG_STYLE
 from .dialogos import GameDialog, PerfilDialog, RomsDialog, SettingsDialog
@@ -708,7 +708,7 @@ class Ventana(QMainWindow):
 
     def on_captura(self, gid, ruta):
         if not ruta:
-            msg = tr("No se pudo tomar la captura. Instala spectacle: {comando}", comando="sudo pacman -S spectacle")
+            msg = tr("No se pudo tomar la captura. Instala spectacle: {comando}", comando=plataforma.comando_instalar("spectacle"))
             if self.isVisible():
                 self.aviso(tr("Captura"), msg, "camara")
             elif self.tray:
@@ -725,7 +725,7 @@ class Ventana(QMainWindow):
         if not self.grabador.activo():
             msg = (tr("Los clips se graban solo mientras juegas.") if clips.comando_gsr() else
                    tr("Instala gpu-screen-recorder para grabar clips ({comando}).",
-                      comando="yay -S gpu-screen-recorder"))
+                      comando=plataforma.comando_instalar("gpu-screen-recorder")))
             if self.isVisible():
                 self.aviso(tr("Clip"), msg, "video")
             return
@@ -789,9 +789,9 @@ class Ventana(QMainWindow):
             self.push_games(gid)
             self.aviso(tr("Fondo cambiado"), tr("La captura es el nuevo fondo del juego"), "imagen")
         elif accion == "reproductor":
-            subprocess.Popen(["xdg-open", str(p)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            plataforma.abrir(p)
         elif accion == "carpeta":
-            subprocess.Popen(["xdg-open", str(p.parent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            plataforma.abrir(p.parent)
         elif accion == "borrar" and CAPTURAS_DIR in p.parents and p.exists():
             p.unlink()
             self.push_games(gid)
@@ -881,8 +881,7 @@ class Ventana(QMainWindow):
             cwd = os.path.expanduser(g.get("carpeta") or "") or None
             if cwd and not os.path.isdir(cwd):
                 cwd = None
-            proc = subprocess.Popen(args, cwd=cwd, env=env, start_new_session=True,
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            proc = plataforma.lanzar(args, cwd=cwd, env=env)
         except (OSError, ValueError) as e:
             self.carga("fallo", tr("No se pudo abrir: {error}", error=e))
             return
@@ -1368,12 +1367,10 @@ class Ventana(QMainWindow):
             self.sync_sunshine(avisar=True)
 
     def energia(self, a):
-        cmds = {"suspender": ["systemctl", "suspend"], "reiniciar": ["systemctl", "reboot"],
-                "apagar": ["systemctl", "poweroff"]}
         if a == "salir":
             self.close()
-        elif a in cmds:
-            subprocess.Popen(cmds[a])
+        else:
+            plataforma.energia(a)
 
     def respaldo(self, a):
         if a == "crear":
@@ -1440,8 +1437,9 @@ class Ventana(QMainWindow):
 
     def actualizar(self):
         if not (PROYECTO_DIR / ".git").exists():
-            msg = tr("Estante X se instaló como paquete. Actualiza con makepkg o con tu ayudante de AUR "
-                     "(por ejemplo: yay -Syu estante-x-git).") if str(PROYECTO_DIR).startswith("/usr") \
+            msg = tr("Estante X se instaló como paquete. Actualízalo con el gestor de paquetes de tu "
+                     "sistema o con el instalador nuevo de la página de versiones de GitHub.") \
+                if str(PROYECTO_DIR).startswith("/usr") or plataforma.EMPAQUETADO \
                 else tr("Esta copia no viene de git. Descarga la última versión del repositorio.")
             self.aviso(tr("Actualizar"), msg, "actualizar")
             return
@@ -1465,7 +1463,7 @@ class Ventana(QMainWindow):
                                   tr("Hay una versión nueva instalada. ¿Reiniciar Estante X ahora?")) \
                 == QMessageBox.StandardButton.Yes:
             env = dict(os.environ, PYTHONPATH=str(PROYECTO_DIR))
-            subprocess.Popen([sys.executable, "-m", "estante_x"], env=env, start_new_session=True)
+            plataforma.lanzar([sys.executable, "-m", "estante_x"], env=env)
             self.close()
 
     def closeEvent(self, event):

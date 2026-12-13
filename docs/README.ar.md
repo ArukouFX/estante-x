@@ -8,9 +8,9 @@
 
 > تُرجم هذا الدليل آليًا من النسخة الإسبانية وقد يحتوي على أخطاء. إن كانت العربية لغتك الأم فتصحيحاتك مرحّب بها كثيرًا: افتح issue أو pull request على GitHub. الشيفرة المصدرية وأسماء الملفات والمجلدات بالإسبانية.
 
-مشغّل ألعاب لنظام Linux يعرض مكتبتك على رفّ ثلاثي الأبعاد. يجمع ألعاب Steam و Lutris و Heroic ‏(Epic و GOG و Amazon) والمحاكيات والملفات التنفيذية الخاصة بك؛ ويتتبّع جلسات لعبك، ويكافئك بالإنجازات والتحديات الأسبوعية، ويحفظ اللقطات والمقاطع بوحدة التحكم، ويمكن التحكم به من الهاتف، ويتيح لك اللعب من جهاز آخر عبر Moonlight. لكل فرد في المنزل ملفه الشخصي بتقدّمه وملاحظاته ولغته: الواجهة متاحة بالإسبانية والإنجليزية والصينية الماندرينية والهندية والعربية والفرنسية والبرتغالية البرازيلية واليابانية والروسية.
+مشغّل ألعاب لنظامَي Linux و Windows يعرض مكتبتك على رفّ ثلاثي الأبعاد. يجمع ألعاب Steam و Lutris و Heroic ‏(Epic و GOG و Amazon) والمحاكيات والملفات التنفيذية الخاصة بك؛ ويتتبّع جلسات لعبك، ويكافئك بالإنجازات والتحديات الأسبوعية، ويحفظ اللقطات والمقاطع بوحدة التحكم، ويمكن التحكم به من الهاتف، ويتيح لك اللعب من جهاز آخر عبر Moonlight. لكل فرد في المنزل ملفه الشخصي بتقدّمه وملاحظاته ولغته: الواجهة متاحة بالإسبانية والإنجليزية والصينية الماندرينية والهندية والعربية والفرنسية والبرتغالية البرازيلية واليابانية والروسية.
 
-صُمّم لنظام Arch Linux مع KDE Plasma، لكنه يعمل على أي توزيعة فيها Python 3.10 أو أحدث و Qt 6.
+صُمّم لنظام Arch Linux مع KDE Plasma ويعمل على أي توزيعة فيها Python 3.10 أو أحدث و Qt 6؛ وتتوفر حزمة `.deb` لنظامَي Debian و Ubuntu. نسخة Windows جاهزة، لكنها لم تُختبر بعد على حاسوب حقيقي. وللتحكم عن بُعد تطبيق لأنظمة Android و Linux و Windows.
 
 ![الرف](capturas/estanteria.jpg)
 
@@ -46,7 +46,7 @@
 | ![اختيار الملف الشخصي](capturas/perfiles.jpg) اختيار الملف الشخصي عند البدء | ![رمز PIN للملف](capturas/pin.jpg) رمز PIN اختياري لكل ملف |
 | ![الواجهة الزجاجية](capturas/vitrina.jpg) عرض الواجهة: العلبة المفتوحة والقرص | ![الملاحظة والمدة](capturas/nota-y-duracion.jpg) ملاحظة اللعبة ومدة إنهائها |
 | ![ألعاب جديدة](capturas/nuevos.jpg) ألعاب جديدة عُثر عليها، تُضاف بقرارك | ![زينة المواسم](capturas/temporada.jpg) زينة المواسم (الهالوين) |
-| ![حركة البدء](capturas/arranque.jpg) حركة بدء التشغيل | |
+| ![حركة البدء](capturas/arranque.jpg) حركة بدء التشغيل | <img src="capturas/remoto-escritorio.png" width="260" alt="Estante X عن بُعد"> ‏Estante X عن بُعد: اختيار الحاسوب من جهاز آخر |
 | ![الأداء لكل لعبة](capturas/rendimiento.png) الأداء لكل لعبة | <img src="capturas/control-remoto.png" width="260" alt="التحكم عن بُعد من الهاتف"> التحكم عن بُعد من الهاتف |
 
 ## التثبيت
@@ -57,6 +57,7 @@
 |---|---|
 | Python 3.10 أو أحدث | تشغيل Estante X |
 | PyQt6 و PyQt6-WebEngine | النافذة والرف والمتصفح |
+| psutil و Pillow (على Windows فقط، ومضمّنتان في المثبّت) | تتبّع الألعاب المفتوحة والتقاط الشاشة |
 
 | اختياري | الغرض |
 |---|---|
@@ -109,6 +110,29 @@ makepkg -si
 
 في هذه الحالة يُحدَّث بإعادة تشغيل `makepkg -si` أو بمساعد AUR.
 
+### حزمة ‎.deb‏ ‏(Debian و Ubuntu و KDE neon)
+
+نزّل `estante-x_<version>_all.deb` من [صفحة الإصدارات](https://github.com/ArukouFX/estante-x/releases) وثبّتها:
+
+```bash
+sudo apt install ./estante-x_0.8.0_all.deb
+```
+
+تثبّت الحزمة اعتماديات Qt من النظام وتضيف إلى القائمة **Estante X** و **Estante X عن بُعد**. للتحديث ثبّت حزمة `.deb` الخاصة بالإصدار الجديد. ولبنائها بنفسك: `./herramientas/construir-deb.sh` (تظهر النتيجة في `dist/`).
+
+### ‏Windows (لم تُختبر)
+
+> نسخة Windows جاهزة، لكنها لم تُختبر بعد على حاسوب حقيقي. إن جرّبتها فاذكر في issue ما يعمل وما لا يعمل.
+
+نزّل `EstanteX-<version>-Windows.exe` من [صفحة الإصدارات](https://github.com/ArukouFX/estante-x/releases) وشغّله. يضيف المثبّت **Estante X** و **Estante X عن بُعد** إلى قائمة «ابدأ»، وإن فعّلت الخيار يفتح Estante X عند تسجيل الدخول.
+
+الاختلافات عن Linux:
+
+- تُقرأ وحدة التحكم عبر XInput (وحدات Xbox والمتوافقة معها)؛ وتعمل التركيبات مع الزر الأوسط بالطريقة نفسها.
+- يلتقط Estante X الشاشة بنفسه. تحتاج المقاطع إلى ffmpeg ‏(`winget install ffmpeg`)، الذي يسجّل الشاشة في أجزاء مدة كل منها 5 ثوانٍ.
+- يُبحث عن Steam و Heroic و RetroArch في مجلداتها على Windows. لا تتوفر Lutris و GameMode و MangoHud و gamescope على Windows.
+- من الشيفرة المصدرية: ثبّت Python 3.12، ثم نفّذ `pip install PyQt6 PyQt6-WebEngine psutil Pillow`، ثم `python -m estante_x --ventana`. يُبنى المثبّت بالأمر `pyinstaller herramientas/windows/estante-x.spec` ثم ببرنامج Inno Setup مع الملف `herramientas/windows/estante-x.iss`.
+
 ### دون تثبيت
 
 <div dir="ltr">
@@ -126,9 +150,11 @@ cd estante-x
 <div dir="ltr">
 
 ```bash
-rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.config/autostart/estante-x.desktop
+rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.local/share/applications/estante-x-remoto.desktop ~/.config/autostart/estante-x.desktop
 rm -rf ~/.config/estante-x ~/.local/share/estante-x   # يحذف هذا أيضًا فهرسك وتقدّمك ولقطاتك
 ```
+
+مع حزمة `.deb`: ‏`sudo apt remove estante-x`. وعلى Windows: **الإعدادات > التطبيقات > Estante X > إلغاء التثبيت**.
 
 </div>
 
@@ -361,6 +387,15 @@ rm -rf ~/.config/estante-x ~/.local/share/estante-x   # يحذف هذا أيضً
 
 تطلب الإجراءات الحساسة نقرة ثانية. ومع «إضافة إلى الشاشة الرئيسية» في متصفح الهاتف يبقى كتطبيق. بعد 5 محاولات خاطئة يُقفل رمز PIN لمدة دقيقة. **تغيير رمز PIN** يفصل الأجهزة التي سجّلت الدخول. مخصّص لشبكة المنزل فقط: لا تعرضه على الإنترنت.
 
+#### تطبيقات التحكم عن بُعد
+
+إلى جانب المتصفح، توجد تطبيقات تعثر وحدها على حواسيب المنزل التي فُعّل فيها التحكم عن بُعد:
+
+- **Android**: ثبّت `EstanteX-Remoto.apk` من [صفحة الإصدارات](https://github.com/ArukouFX/estante-x/releases) (Android 7 أو أحدث؛ يجب السماح بتثبيت التطبيقات من مصادر غير معروفة).
+- **Linux و Windows**: يأتي **Estante X عن بُعد** مع Estante X، في قائمة التطبيقات أو بالأمر `estante-x --remoto`. ويفيد مثلًا في التحكم بحاسوب غرفة المعيشة من الحاسوب المحمول.
+
+إن عثر على حاسوب واحد يتصل به مباشرة؛ وإن وجد عدة حواسيب فاختر من القائمة أو اكتب العنوان. وفي المرة التالية يعود إلى آخر حاسوب استُخدم. يُطلب PIN مرة واحدة لكل جهاز. يعيدك **Esc** (أو زر الرجوع في Android) إلى القائمة. يستخدم البحث المنفذ **8764/UDP**: إن لم يظهر الحاسوب فاسمح به في جدار الحماية على الحاسوب.
+
 ### اللغات
 
 يستخدم Estante X لغة النظام إن كانت من اللغات المتاحة: Español و English و 中文（普通话） و हिन्दी و العربية و Français و Português (Brasil) و 日本語 و Русский. تُغيَّر من **الإعدادات > المظهر > اللغة**، وهي خاصة بكل ملف شخصي، فيمكن لكل فرد في المنزل أن يختار لغته. عند تغييرها تُعاد الواجهة فورًا.
@@ -429,6 +464,8 @@ rm -rf ~/.config/estante-x ~/.local/share/estante-x   # يحذف هذا أيضً
 
 كلها ملفات JSON مقروءة؛ يمكنك تعديلها و Estante X مغلق.
 
+على Windows يقابل `~/.config/estante-x` المسار `%APPDATA%\estante-x`، ويقابل `~/.local/share/estante-x` المسار `%LOCALAPPDATA%\estante-x`.
+
 ## كيف تعدّل Estante X
 
 ### كيف صُنع
@@ -451,11 +488,13 @@ estante_x/
   arte.py           طابور التنزيل: بيانات Steam وأغلفة Heroic و libretro
   partidas.py       الأمر النهائي مع خيارات الأداء، والصنف Partida الذي يتتبّع العملية
   progreso.py       الجلسات والإنجازات (LOGROS_JUEGO و LOGROS_GENERALES) والمستويات والإحصاءات
-  mando.py          قراءة وحدة التحكم عبر evdev والتقاط الشاشة
-  clips.py          المقاطع مع gpu-screen-recorder والتنظيف وحد المساحة
+  mando.py          قراءة وحدة التحكم عبر evdev ‏(Linux) أو XInput ‏(Windows) والتقاط الشاشة
+  clips.py          المقاطع مع gpu-screen-recorder ‏(Linux) أو ffmpeg بالأجزاء (Windows) والتنظيف وحد المساحة
   streaming.py      التكامل مع Sunshine وبيانات Wake-on-LAN
   qr.py             مولّد رموز QR مدمج
   remoto.py         خادم HTTP للتحكم عن بُعد
+  cliente.py        تطبيق Estante X عن بُعد (estante-x --remoto)
+  plataforma.py     الفروق بين الأنظمة: المجلدات والعمليات وفتح الملفات وأوامر التثبيت
   navegador.py      متصفح مدمج بلا شريط خاص
   dialogos.py       مربعات حوار Qt: اللعبة والإعدادات و ROM
   web/
@@ -467,7 +506,8 @@ estante_x/
     idioma.js       T() وتنسيقات التاريخ والأرقام وترجمة النصوص الثابتة
     iconos.js       أيقونات SVG
     remoto.html     صفحة الهاتف
-herramientas/       تثبيت البث (الحاسوب والمحمول) و textos.py للترجمات
+herramientas/       البث وحزمة .deb و APK ومثبّت Windows ‏(windows/) و textos.py للترجمات
+android/            تطبيق التحكم عن بُعد لنظام Android ‏(Java، بلا اعتماديات)
 tests/              الاختبارات الآلية
 .github/workflows/  اختبارات عند كل تغيير ونشر الإصدارات
 ```
@@ -489,7 +529,8 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 - كي لا تمسّ مكتبتك الحقيقية، استخدم مجلدًا شخصيًا للاختبار: `HOME=/tmp/prueba ./estante-x --ventana`.
 - تظهر التغييرات في `web/` بعد إعادة تشغيل Estante X.
 - الاختبارات: `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v`. يشغّلها GitHub عند كل تغيير.
-- الإصدارات: عند رفع وسم (`git tag v0.7.0 && git push --tags`) يبني GitHub حزمة Arch وينشر الإصدار مع ملاحظات CHANGELOG.
+- الإصدارات: عند رفع وسم (`git tag v0.8.0 && git push --tags`) يبني GitHub حزمتَي Arch و Debian ومثبّت Windows وملف APK لنظام Android، وينشر الإصدار مع ملاحظاته من CHANGELOG.
+- بناء APK لنظام Android دون GitHub: ‏`./herramientas/construir-apk.sh` (يحتاج إلى Java 17 وإلى Android SDK في `ANDROID_HOME`؛ ويطلب منك السكربت قبول تراخيص SDK).
 
 ### التواصل بين Python والواجهة
 
@@ -534,13 +575,14 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 
 ## خارطة الطريق
 
-- **0.8**: ‏Estante X على Windows و Debian، وتطبيقات قابلة للتثبيت للتحكم عن بُعد.
+- حل مشكلة الشاشة السوداء عند البث باستخدام Sunshine و Moonlight.
+- اختبار نسخة Windows وتحسينها على حواسيب حقيقية.
 
 ## حل المشكلات
 
 | المشكلة | ماذا تفعل |
 |---|---|
-| لا يبدأ ويذكر `QtWebEngineWidgets` | ثبّت PyQt6-WebEngine ‏(`python-pyqt6-webengine` على Arch). |
+| لا يبدأ ويذكر `QtWebEngineWidgets` | ثبّت PyQt6-WebEngine ‏(`python-pyqt6-webengine` على Arch و `python3-pyqt6.qtwebengine` على Debian). |
 | تركيبة اللقطة لا تفعل شيئًا | ثبّت `python-evdev`. تحقّق أن مستخدمك يستطيع قراءة `/dev/input/event*`: عادةً ما يُسمح بوحدات التحكم للجلسة النشطة. |
 | «تعذّر التقاط اللقطة» | ثبّت `spectacle` ‏(KDE) أو `grim` ‏(wlroots). |
 | لا يعود Estante X وحده عند إغلاق لعبة | يحدث ذلك حين لا يتعرّف على عملية اللعبة. افتحه من علبة النظام وافتح issue تذكر فيه مصدر اللعبة. |
@@ -554,6 +596,9 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 | لا تظهر إنجازات Steam | تحقّق من المفتاح ومن أن ملفك في Steam يعرض تفاصيل الألعاب بشكل عام. |
 | لا يظهر فيديو الخلفية | استخدم ملفات WebM ‏(VP9 أو AV1)؛ بعض إصدارات Qt WebEngine لا تتضمن H.264. يُحفظ المقطع الدعائي من Steam بترميز AV1. |
 | تظهر النصوص الصينية أو اليابانية أو الهندية أو العربية كمربعات | ثبّت `noto-fonts` و `noto-fonts-cjk` ‏(`fonts-noto-core` و `fonts-noto-cjk` على Debian). |
+| تطبيق التحكم عن بُعد لا يجد الحاسوب | تأكد من تفعيل التحكم عن بُعد، واسمح في جدار الحماية على الحاسوب بالمنفذ 8764/UDP وبمنفذ التحكم عن بُعد (8765/TCP افتراضيًا). ويمكنك أيضًا كتابة العنوان. |
+| يحذّر Windows من أن المثبّت غير موثوق | المثبّت غير موقَّع. اضغط **مزيد من المعلومات > التشغيل على أي حال**. |
+| لا تُسجَّل المقاطع على Windows | ثبّت ffmpeg ‏(`winget install ffmpeg`) وأعد تشغيل Estante X. |
 | تبدو الواجهة صغيرة جدًا أو كبيرة جدًا | غيّر الحجم من الإعدادات > المظهر. |
 
 ## الترخيص

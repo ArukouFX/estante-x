@@ -6,9 +6,9 @@
 
 > This translation was made automatically from the Spanish manual and may contain mistakes. If you are a native speaker, corrections are very welcome: open an issue or a pull request on GitHub. The source code, file names and folder names are in Spanish.
 
-A game launcher for Linux that shows your library on a 3D shelf. It brings together games from Steam, Lutris, Heroic (Epic, GOG, Amazon), emulators and your own executables; it tracks your sessions, rewards you with achievements and weekly challenges, saves screenshots and clips with the controller, can be controlled from your phone and lets you play from another computer with Moonlight. Everyone at home gets their own profile, with their own progress, notes and language: the interface is available in Spanish, English, Mandarin Chinese, Hindi, Arabic, French, Brazilian Portuguese, Japanese and Russian.
+A game launcher for Linux and Windows that shows your library on a 3D shelf. It brings together games from Steam, Lutris, Heroic (Epic, GOG, Amazon), emulators and your own executables; it tracks your sessions, rewards you with achievements and weekly challenges, saves screenshots and clips with the controller, can be controlled from your phone and lets you play from another computer with Moonlight. Everyone at home gets their own profile, with their own progress, notes and language: the interface is available in Spanish, English, Mandarin Chinese, Hindi, Arabic, French, Brazilian Portuguese, Japanese and Russian.
 
-It is designed for Arch Linux with KDE Plasma, but it works on any distribution with Python 3.10 or later and Qt 6.
+It is designed for Arch Linux with KDE Plasma and works on any distribution with Python 3.10 or later and Qt 6; there is a `.deb` package for Debian and Ubuntu. The Windows version is ready but has not been tested on a real computer yet. The remote control has an app for Android, Linux and Windows.
 
 ![Shelf](capturas/estanteria.jpg)
 
@@ -44,7 +44,7 @@ It is designed for Arch Linux with KDE Plasma, but it works on any distribution 
 | ![Choose a profile](capturas/perfiles.jpg) Choosing a profile at startup | ![Profile PIN](capturas/pin.jpg) Optional PIN per profile |
 | ![Display case](capturas/vitrina.jpg) Display case view: the open case with the disc | ![Note and length](capturas/nota-y-duracion.jpg) Game note and time to complete |
 | ![New games](capturas/nuevos.jpg) New games found, added only if you want | ![Seasonal decorations](capturas/temporada.jpg) Seasonal decorations (Halloween) |
-| ![Startup animation](capturas/arranque.jpg) Startup animation | |
+| ![Startup animation](capturas/arranque.jpg) Startup animation | <img src="capturas/remoto-escritorio.png" width="260" alt="Estante X Remote"> Estante X Remote: choosing the PC from another computer |
 | ![Per-game performance](capturas/rendimiento.png) Per-game performance | <img src="capturas/control-remoto.png" width="260" alt="Remote control from the phone"> Remote control from the phone |
 
 ## Installation
@@ -55,6 +55,7 @@ It is designed for Arch Linux with KDE Plasma, but it works on any distribution 
 |---|---|
 | Python 3.10 or later | Running Estante X |
 | PyQt6 and PyQt6-WebEngine | Window, shelf and browser |
+| psutil and Pillow (Windows only, included in the installer) | Tracking running games and taking screenshots |
 
 | Optional | What for |
 |---|---|
@@ -99,6 +100,29 @@ makepkg -si
 
 In this case, update by running `makepkg -si` again or with your AUR helper.
 
+### .deb package (Debian, Ubuntu, KDE neon)
+
+Download `estante-x_<version>_all.deb` from the [releases page](https://github.com/ArukouFX/estante-x/releases) and install it:
+
+```bash
+sudo apt install ./estante-x_0.8.0_all.deb
+```
+
+It installs the system Qt dependencies and adds **Estante X** and **Estante X Remote** to the menu. To update, install the `.deb` of the new version. To build it yourself: `./herramientas/construir-deb.sh` (the result goes to `dist/`).
+
+### Windows (untested)
+
+> The Windows version is ready but has not been tested on a real computer yet. If you try it, please open an issue describing what works and what does not.
+
+Download `EstanteX-<version>-Windows.exe` from the [releases page](https://github.com/ArukouFX/estante-x/releases) and run it. The installer adds **Estante X** and **Estante X Remote** to the Start menu and, if you tick the option, opens Estante X when you sign in.
+
+Differences from Linux:
+
+- The controller is read through XInput (Xbox and compatible controllers); the combinations with the center button work the same way.
+- Estante X takes the screenshots itself. Clips need ffmpeg (`winget install ffmpeg`), which records the screen in 5-second segments.
+- Steam, Heroic and RetroArch are looked up in their Windows folders. Lutris, GameMode, MangoHud and gamescope do not exist on Windows.
+- From source: install Python 3.12, run `pip install PyQt6 PyQt6-WebEngine psutil Pillow`, then `python -m estante_x --ventana`. The installer is built with `pyinstaller herramientas/windows/estante-x.spec` and then Inno Setup with `herramientas/windows/estante-x.iss`.
+
 ### Without installing
 
 ```bash
@@ -110,9 +134,11 @@ cd estante-x
 ### Uninstall
 
 ```bash
-rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.config/autostart/estante-x.desktop
+rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.local/share/applications/estante-x-remoto.desktop ~/.config/autostart/estante-x.desktop
 rm -rf ~/.config/estante-x ~/.local/share/estante-x   # this also deletes your catalog, progress and screenshots
 ```
+
+With the `.deb` package: `sudo apt remove estante-x`. On Windows: **Settings > Apps > Estante X > Uninstall**.
 
 ## Getting started
 
@@ -343,6 +369,15 @@ From there you can:
 
 Sensitive actions ask for a second tap. With “Add to Home screen” in the phone's browser it stays as an app. After 5 failed attempts, the PIN is locked for a minute. **Change PIN** disconnects the devices that had already signed in. It is meant for the home network only: do not expose it to the internet.
 
+#### Remote control apps
+
+Besides the browser, there are apps that find the PCs in your home with the remote control enabled on their own:
+
+- **Android**: install `EstanteX-Remoto.apk` from the [releases page](https://github.com/ArukouFX/estante-x/releases) (Android 7 or later; you need to allow installing apps from unknown sources).
+- **Linux and Windows**: **Estante X Remote** comes with Estante X, in the application menu or with `estante-x --remoto`. It is useful, for example, to control the living-room PC from the laptop.
+
+If it finds a single PC, it connects right away; if there are several, pick one from the list or type the address. Next time it goes back to the last one used. The PIN is asked only once per device. **Esc** (or Back on Android) returns to the list. Discovery uses port **8764/UDP**: if the PC does not show up, allow it in the PC's firewall.
+
 ### Languages
 
 Estante X uses the system language if it is available: Español, English, 中文（普通话）, हिन्दी, العربية, Français, Português (Brasil), 日本語 and Русский. It is changed in **Settings > Appearance > Language** and belongs to each profile, so everyone at home can have their own. When you change it, the interface reloads instantly.
@@ -411,6 +446,8 @@ The first start copies the catalog, settings, downloaded artwork and browser ses
 
 They are all readable JSON files; you can edit them while Estante X is closed.
 
+On Windows, `~/.config/estante-x` is `%APPDATA%\estante-x` and `~/.local/share/estante-x` is `%LOCALAPPDATA%\estante-x`.
+
 ## How to modify Estante X
 
 ### How it is built
@@ -431,11 +468,13 @@ estante_x/
   arte.py           download queue: Steam data, Heroic covers and libretro
   partidas.py       final command with performance options, and the Partida class that follows the process
   progreso.py       sessions, achievements (LOGROS_JUEGO and LOGROS_GENERALES), levels and statistics
-  mando.py          reading the controller through evdev and taking screenshots
-  clips.py          clips with gpu-screen-recorder, cleanup and space limit
+  mando.py          reading the controller through evdev (Linux) or XInput (Windows) and taking screenshots
+  clips.py          clips with gpu-screen-recorder (Linux) or segmented ffmpeg (Windows), cleanup and space limit
   streaming.py      Sunshine integration and Wake-on-LAN data
   qr.py             built-in QR code generator
   remoto.py         remote control HTTP server
+  cliente.py        Estante X Remote app (estante-x --remoto)
+  plataforma.py     differences between systems: folders, processes, opening files and install commands
   navegador.py      built-in browser without its own bar
   dialogos.py       Qt dialogs: game, settings and ROMs
   web/
@@ -447,7 +486,8 @@ estante_x/
     idioma.js       T(), date and number formats, and translation of the fixed texts
     iconos.js       SVG icons
     remoto.html     phone page
-herramientas/       streaming setup (PC and laptop) and textos.py for translations
+herramientas/       streaming, .deb package, APK, Windows installer (windows/) and textos.py for translations
+android/            remote control app for Android (Java, no dependencies)
 tests/              automated tests
 .github/workflows/  tests on every change and release publishing
 ```
@@ -463,7 +503,8 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 - To keep your real library untouched, use a test home folder: `HOME=/tmp/prueba ./estante-x --ventana`.
 - Changes in `web/` show up after restarting Estante X.
 - Tests: `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v`. GitHub runs them on every change.
-- Releases: when you push a tag (`git tag v0.7.0 && git push --tags`), GitHub builds the Arch package and publishes the release with its CHANGELOG notes.
+- Releases: when you push a tag (`git tag v0.8.0 && git push --tags`), GitHub builds the Arch and Debian packages, the Windows installer and the Android APK, and publishes the release with its CHANGELOG notes.
+- Android APK without GitHub: `./herramientas/construir-apk.sh` (needs Java 17 and the Android SDK in `ANDROID_HOME`; the script asks you to accept the SDK licenses).
 
 ### Communication between Python and the interface
 
@@ -508,13 +549,14 @@ In the code, texts are marked with `tr("...")` in Python and `T("...")` in the w
 
 ## Roadmap
 
-- **0.8**: Estante X on Windows and Debian, and installable remote control apps.
+- Fix the black screen when streaming with Sunshine and Moonlight.
+- Test and polish the Windows version on real computers.
 
 ## Troubleshooting
 
 | Problem | What to do |
 |---|---|
-| It does not start and mentions `QtWebEngineWidgets` | Install PyQt6-WebEngine (`python-pyqt6-webengine` on Arch). |
+| It does not start and mentions `QtWebEngineWidgets` | Install PyQt6-WebEngine (`python-pyqt6-webengine` on Arch, `python3-pyqt6.qtwebengine` on Debian). |
 | The screenshot combination does nothing | Install `python-evdev`. Check that your user can read `/dev/input/event*`: controllers are usually allowed for the active session. |
 | “Could not take the screenshot” | Install `spectacle` (KDE) or `grim` (wlroots). |
 | Estante X does not come back by itself when a game closes | It happens when it does not recognize the game process. Open it from the system tray and open an issue saying where the game comes from. |
@@ -528,6 +570,9 @@ In the code, texts are marked with `tr("...")` in Python and `T("...")` in the w
 | Steam achievements do not appear | Check the key and that your Steam profile shows game details as public. |
 | The background video does not show | Use WebM files (VP9 or AV1); some Qt WebEngine builds do not include H.264. The Steam trailer is saved in AV1. |
 | Chinese, Japanese, Hindi or Arabic text shows as boxes | Install `noto-fonts` and `noto-fonts-cjk` (`fonts-noto-core` and `fonts-noto-cjk` on Debian). |
+| The remote control app does not find the PC | Check that the remote control is enabled and allow port 8764/UDP and the remote control port (8765/TCP by default) in the PC's firewall. You can also type the address. |
+| Windows warns that the installer is not trusted | The installer is not signed. Click **More info > Run anyway**. |
+| Clips are not recorded on Windows | Install ffmpeg (`winget install ffmpeg`) and restart Estante X. |
 | The interface looks too small or too big | Change the scale in Settings > Appearance. |
 
 ## License

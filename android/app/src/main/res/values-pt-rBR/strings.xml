@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Estante X Remoto</string>
+    <string name="elige">Escolha o PC com o Estante X. O controle remoto precisa estar ativo nas Configurações.</string>
+    <string name="direccion">Ou digite o endereço: 192.168.1.20:8765</string>
+    <string name="conectar">Conectar</string>
+    <string name="buscar">Procurar de novo</string>
+    <string name="buscando">Procurando na rede…</string>
+    <string name="nada">Nenhum PC encontrado. Confira se o controle remoto está ativo e se os dois aparelhos estão na mesma rede, ou digite o endereço.</string>
+    <string name="encontrados">Computadores encontrados: %1$d. Toque em um para conectar.</string>
+    <string name="sin_conexion">Não foi possível conectar a %1$s</string>
+</resources>

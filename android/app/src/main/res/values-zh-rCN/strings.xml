@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Estante X 遥控</string>
+    <string name="elige">选择运行 Estante X 的电脑。需要在设置中开启遥控。</string>
+    <string name="direccion">或输入地址：192.168.1.20:8765</string>
+    <string name="conectar">连接</string>
+    <string name="buscar">重新搜索</string>
+    <string name="buscando">正在搜索网络…</string>
+    <string name="nada">未找到电脑。请确认已开启遥控且两台设备在同一网络，或输入地址。</string>
+    <string name="encontrados">找到的设备：%1$d。点按即可连接。</string>
+    <string name="sin_conexion">无法连接到 %1$s</string>
+</resources>

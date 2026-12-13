@@ -6,15 +6,16 @@ import shutil
 import sys
 from pathlib import Path
 
+from . import plataforma
 from .idiomas import N_
 
 APP = "estante-x"
 NOMBRE = "Estante X"
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 
 HOME = Path.home()
-CONF_DIR = HOME / ".config" / APP
-DATA_DIR = HOME / ".local" / "share" / APP
+CONF_DIR = plataforma.dir_config(APP)
+DATA_DIR = plataforma.dir_datos(APP)
 GAMES_FILE = CONF_DIR / "juegos.json"
 CONFIG_FILE = CONF_DIR / "config.json"
 PROGRESO_FILE = CONF_DIR / "progreso.json"
@@ -123,6 +124,11 @@ def icono_app():
 
 def comando_lanzar():
     """Comando con el que se arranca Estante X (para el inicio automatico)."""
+    if plataforma.EMPAQUETADO:
+        return f'"{sys.executable}"'
+    if plataforma.WINDOWS:
+        pyw = Path(sys.executable).with_name("pythonw.exe")
+        return f'"{pyw if pyw.exists() else sys.executable}" -m estante_x'
     local = PROYECTO_DIR / APP
     if local.is_file():
         return shlex.quote(str(local))
@@ -133,10 +139,18 @@ def comando_lanzar():
 
 
 def autostart_enabled():
+    if plataforma.WINDOWS:
+        return plataforma.autostart_windows_activo(NOMBRE)
     return AUTOSTART_FILE.exists()
 
 
 def set_autostart(enabled):
+    if plataforma.WINDOWS:
+        cmd = comando_lanzar()
+        if " -m " in cmd and not plataforma.EMPAQUETADO:
+            cmd = f'cmd /c "set PYTHONPATH={PROYECTO_DIR}&& {cmd}"'
+        plataforma.autostart_windows(enabled, NOMBRE, cmd)
+        return
     if enabled:
         AUTOSTART_FILE.parent.mkdir(parents=True, exist_ok=True)
         cmd = comando_lanzar()

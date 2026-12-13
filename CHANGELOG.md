@@ -1,5 +1,15 @@
 # Cambios
 
+## 0.8.0 · Windows, Debian y aplicaciones del control remoto
+- Debian, Ubuntu y KDE neon: paquete `.deb` (`herramientas/construir-deb.sh`) con las dependencias de Qt del sistema, y el instalador y el script de streaming reconocen apt. Los comandos de instalación que sugiere Estante X se adaptan al sistema (pacman, apt, flatpak o winget).
+- Windows, preparado pero sin probar en un equipo real: mando por XInput (con el botón central), seguimiento de juegos con psutil y el registro de Steam, capturas propias, clips con ffmpeg por tramos de 5 segundos, inicio automático por el registro, carpetas en `%APPDATA%` y `%LOCALAPPDATA%`, e instalador hecho con PyInstaller e Inno Setup.
+- Nueva capa `plataforma.py` que reúne lo que cambia entre sistemas: carpetas, procesos, apertura de archivos y enlaces, apagado y suspensión, y comandos de instalación.
+- Aplicación Estante X Remoto para Linux y Windows (`estante-x --remoto`, con su entrada en el menú) y aplicación para Android (`EstanteX-Remoto.apk`): encuentran solas la PC con el control remoto activo, recuerdan la última y piden el PIN una sola vez.
+- El control remoto responde a la búsqueda en la red por el puerto 8764/UDP.
+- RetroArch se busca también en las rutas de Debian y de Windows.
+- Al subir una etiqueta, GitHub publica también el paquete de Debian, el instalador de Windows y el APK de Android; las pruebas comprueban además que todo se importe en Windows.
+- Nuevas pruebas de la capa de sistema, de la búsqueda del control remoto y del grabador de Windows.
+
 ## 0.7.0 · Idiomas
 - Interfaz completa en 9 idiomas: español, inglés, chino mandarín, hindi, árabe, francés, portugués de Brasil, japonés y ruso. Se elige en Ajustes > Apariencia > Idioma, es de cada perfil y, si no se elige, sigue el idioma del sistema.
 - Árabe de derecha a izquierda, en la interfaz y en los diálogos de Qt; los botones estándar de Qt usan sus propias traducciones.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Estante X रिमोट</string>
+    <string name="elige">Estante X वाला PC चुनें। सेटिंग्स में रिमोट कंट्रोल चालू होना चाहिए।</string>
+    <string name="direccion">या पता लिखें: 192.168.1.20:8765</string>
+    <string name="conectar">कनेक्ट करें</string>
+    <string name="buscar">फिर खोजें</string>
+    <string name="buscando">नेटवर्क में खोज रहे हैं…</string>
+    <string name="nada">कोई PC नहीं मिला। जाँचें कि रिमोट कंट्रोल चालू है और दोनों डिवाइस एक ही नेटवर्क पर हैं, या पता लिखें।</string>
+    <string name="encontrados">मिले कंप्यूटर: %1$d। कनेक्ट करने के लिए एक पर टैप करें।</string>
+    <string name="sin_conexion">%1$s से कनेक्ट नहीं हो सका</string>
+</resources>

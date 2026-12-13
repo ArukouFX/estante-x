@@ -6,9 +6,9 @@
 
 > 本译文由西班牙语手册自动翻译而来，可能有错误。如果你的母语是中文，非常欢迎指正：请在 GitHub 上提交 issue 或 pull request。源代码、文件名和文件夹名均为西班牙语。
 
-一款 Linux 游戏启动器，把你的游戏库摆在一个 3D 书架上。它汇集 Steam、Lutris、Heroic（Epic、GOG、Amazon）、模拟器以及你自己的可执行程序；记录你的游玩、用成就和每周挑战奖励你、用手柄保存截图和片段、可以用手机遥控，还能借助 Moonlight 在另一台设备上游玩。家里每个人都有自己的档案，包括各自的进度、笔记和语言：界面支持西班牙语、英语、普通话、印地语、阿拉伯语、法语、巴西葡萄牙语、日语和俄语。
+一款适用于 Linux 和 Windows 的游戏启动器，把你的游戏库摆在一个 3D 书架上。它汇集 Steam、Lutris、Heroic（Epic、GOG、Amazon）、模拟器以及你自己的可执行程序；记录你的游玩、用成就和每周挑战奖励你、用手柄保存截图和片段、可以用手机遥控，还能借助 Moonlight 在另一台设备上游玩。家里每个人都有自己的档案，包括各自的进度、笔记和语言：界面支持西班牙语、英语、普通话、印地语、阿拉伯语、法语、巴西葡萄牙语、日语和俄语。
 
-它为搭载 KDE Plasma 的 Arch Linux 设计，但在任何装有 Python 3.10 及以上和 Qt 6 的发行版上都能运行。
+它为搭载 KDE Plasma 的 Arch Linux 设计，可在任何装有 Python 3.10 或更高版本和 Qt 6 的发行版上运行；Debian 和 Ubuntu 有 `.deb` 软件包。Windows 版本已准备就绪，但尚未在真实电脑上测试。遥控提供 Android、Linux 和 Windows 应用。
 
 ![书架](capturas/estanteria.jpg)
 
@@ -44,7 +44,7 @@
 | ![选择档案](capturas/perfiles.jpg) 启动时选择档案 | ![档案 PIN](capturas/pin.jpg) 每个档案可选的 PIN |
 | ![展柜](capturas/vitrina.jpg) 展柜视图：打开的盒子和光盘 | ![笔记和时长](capturas/nota-y-duracion.jpg) 游戏笔记和通关时长 |
 | ![新游戏](capturas/nuevos.jpg) 发现的新游戏，由你决定 | ![节日装饰](capturas/temporada.jpg) 节日装饰（万圣节） |
-| ![启动动画](capturas/arranque.jpg) 启动动画 | |
+| ![启动动画](capturas/arranque.jpg) 启动动画 | <img src="capturas/remoto-escritorio.png" width="260" alt="Estante X 遥控"> Estante X 遥控：在另一台电脑上选择 PC |
 | ![单个游戏的性能设置](capturas/rendimiento.png) 单个游戏的性能设置 | <img src="capturas/control-remoto.png" width="260" alt="用手机遥控"> 用手机遥控 |
 
 ## 安装
@@ -55,6 +55,7 @@
 |---|---|
 | Python 3.10 及以上 | 运行 Estante X |
 | PyQt6 与 PyQt6-WebEngine | 窗口、书架和浏览器 |
+| psutil 与 Pillow（仅 Windows，已包含在安装程序中） | 跟踪运行中的游戏并截图 |
 
 | 可选 | 用途 |
 |---|---|
@@ -99,6 +100,29 @@ makepkg -si
 
 这种情况下，再次运行 `makepkg -si` 或用 AUR 助手即可更新。
 
+### .deb 软件包（Debian、Ubuntu、KDE neon）
+
+从[版本页面](https://github.com/ArukouFX/estante-x/releases)下载 `estante-x_<版本>_all.deb` 并安装：
+
+```bash
+sudo apt install ./estante-x_0.8.0_all.deb
+```
+
+它会安装系统的 Qt 依赖，并在菜单中添加 **Estante X** 和 **Estante X 遥控**。更新时安装新版本的 `.deb` 即可。自行构建：`./herramientas/construir-deb.sh`（结果在 `dist/` 中）。
+
+### Windows（未测试）
+
+> Windows 版本已准备就绪，但尚未在真实电脑上测试。如果你试用了，请在 issue 中说明哪些功能正常、哪些不正常。
+
+从[版本页面](https://github.com/ArukouFX/estante-x/releases)下载 `EstanteX-<版本>-Windows.exe` 并运行。安装程序会在“开始”菜单中添加 **Estante X** 和 **Estante X 遥控**；如果勾选相应选项，登录时会自动打开 Estante X。
+
+与 Linux 的区别：
+
+- 通过 XInput 读取手柄（Xbox 及兼容手柄）；与中间按键的组合键用法相同。
+- 截图由 Estante X 自己完成。录制片段需要 ffmpeg（`winget install ffmpeg`），它以 5 秒为一段录制屏幕。
+- 在 Windows 文件夹中查找 Steam、Heroic 和 RetroArch。Windows 上没有 Lutris、GameMode、MangoHud 和 gamescope。
+- 从源码运行：安装 Python 3.12，执行 `pip install PyQt6 PyQt6-WebEngine psutil Pillow`，然后执行 `python -m estante_x --ventana`。安装程序先用 `pyinstaller herramientas/windows/estante-x.spec` 构建，再用 Inno Setup 编译 `herramientas/windows/estante-x.iss`。
+
 ### 不安装直接运行
 
 ```bash
@@ -110,9 +134,11 @@ cd estante-x
 ### 卸载
 
 ```bash
-rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.config/autostart/estante-x.desktop
+rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.local/share/applications/estante-x-remoto.desktop ~/.config/autostart/estante-x.desktop
 rm -rf ~/.config/estante-x ~/.local/share/estante-x   # 这也会删除你的游戏库、进度和截图
 ```
+
+使用 `.deb` 软件包时：`sudo apt remove estante-x`。Windows 上：**设置 > 应用 > Estante X > 卸载**。
 
 ## 快速上手
 
@@ -343,6 +369,15 @@ Moonlight 中会出现 **Estante X** 和带封面的每款游戏。选择游戏�
 
 敏感操作需要再点一次确认。在手机浏览器中选择“添加到主屏幕”即可当作应用使用。连续 5 次输入错误后，PIN 会锁定一分钟。**更改 PIN** 会断开已登录的设备。仅限家庭网络使用：不要暴露到互联网上。
 
+#### 遥控应用
+
+除了浏览器，还有能自动找到家中已开启遥控的 PC 的应用：
+
+- **Android**：从[版本页面](https://github.com/ArukouFX/estante-x/releases)安装 `EstanteX-Remoto.apk`（需要 Android 7 或更高版本，并允许安装未知来源的应用）。
+- **Linux 和 Windows**：**Estante X 遥控** 随 Estante X 一起提供，可在应用菜单中找到，也可以运行 `estante-x --remoto`。例如可以用笔记本控制客厅的 PC。
+
+只找到一台 PC 时会直接连接；有多台时，从列表中选择或输入地址。下次会回到上次使用的那台。每台设备只需输入一次 PIN。按 **Esc**（Android 上按返回键）回到列表。搜索使用 **8764/UDP** 端口：如果找不到 PC，请在 PC 的防火墙中放行该端口。
+
 ### 语言
 
 如果系统语言在支持范围内，Estante X 会使用它：Español、English、中文（普通话）、हिन्दी、العربية、Français、Português (Brasil)、日本語 和 Русский。可在 **设置 > 外观 > 语言** 中更改；语言属于每个档案，因此家里每个人都可以有自己的语言。更改后界面会立即重新加载。
@@ -411,6 +446,8 @@ Moonlight 中会出现 **Estante X** 和带封面的每款游戏。选择游戏�
 
 它们都是可读的 JSON 文件；可以在 Estante X 关闭时编辑。
 
+在 Windows 上，`~/.config/estante-x` 对应 `%APPDATA%\estante-x`，`~/.local/share/estante-x` 对应 `%LOCALAPPDATA%\estante-x`。
+
 ## 如何修改 Estante X
 
 ### 实现方式
@@ -431,11 +468,13 @@ estante_x/
   arte.py           下载队列：Steam 数据、Heroic 封面和 libretro
   partidas.py       带性能选项的最终命令，以及跟踪进程的 Partida 类
   progreso.py       游玩记录、成就（LOGROS_JUEGO 和 LOGROS_GENERALES）、等级和统计
-  mando.py          通过 evdev 读取手柄并截图
-  clips.py          用 gpu-screen-recorder 录制片段、清理和空间上限
+  mando.py          通过 evdev（Linux）或 XInput（Windows）读取手柄，以及截图
+  clips.py          用 gpu-screen-recorder（Linux）或分段 ffmpeg（Windows）录制片段，清理和空间上限
   streaming.py      Sunshine 集成和 Wake-on-LAN 数据
   qr.py             自带的二维码生成器
   remoto.py         遥控的 HTTP 服务器
+  cliente.py        Estante X 遥控应用（estante-x --remoto）
+  plataforma.py     系统之间的差异：文件夹、进程、打开文件和安装命令
   navegador.py      没有自身地址栏的内置浏览器
   dialogos.py       Qt 对话框：游戏、设置和 ROM
   web/
@@ -447,7 +486,8 @@ estante_x/
     idioma.js       T()、日期和数字格式，以及固定文本的翻译
     iconos.js       SVG 图标
     remoto.html     手机页面
-herramientas/       串流安装脚本（电脑和笔记本）以及用于翻译的 textos.py
+herramientas/       串流、.deb 软件包、APK、Windows 安装程序（windows/）以及用于翻译的 textos.py
+android/            Android 遥控应用（Java，无依赖）
 tests/              自动化测试
 .github/workflows/  每次改动时运行测试并发布版本
 ```
@@ -463,7 +503,8 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 - 为了不影响你的真实游戏库，可使用测试用的主文件夹：`HOME=/tmp/prueba ./estante-x --ventana`。
 - 修改 `web/` 后，重启 Estante X 即可看到效果。
 - 测试：`QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v`。GitHub 会在每次改动时运行。
-- 版本发布：推送标签（`git tag v0.7.0 && git push --tags`）后，GitHub 会构建 Arch 软件包，并附上 CHANGELOG 说明发布版本。
+- 发布版本：推送标签（`git tag v0.8.0 && git push --tags`）后，GitHub 会构建 Arch 和 Debian 软件包、Windows 安装程序和 Android APK，并附上 CHANGELOG 中的说明发布版本。
+- 不通过 GitHub 构建 Android APK：`./herramientas/construir-apk.sh`（需要 Java 17 和位于 `ANDROID_HOME` 的 Android SDK；脚本会请你接受 SDK 许可）。
 
 ### Python 与界面之间的通信
 
@@ -508,13 +549,14 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 
 ## 路线图
 
-- **0.8**：Windows 和 Debian 版 Estante X，以及可安装的遥控应用。
+- 解决使用 Sunshine 和 Moonlight 串流时画面全黑的问题。
+- 在真实电脑上测试并完善 Windows 版本。
 
 ## 常见问题
 
 | 问题 | 解决方法 |
 |---|---|
-| 无法启动并提示 `QtWebEngineWidgets` | 安装 PyQt6-WebEngine（Arch 上为 `python-pyqt6-webengine`）。 |
+| 无法启动并提到 `QtWebEngineWidgets` | 安装 PyQt6-WebEngine（Arch 上为 `python-pyqt6-webengine`，Debian 上为 `python3-pyqt6.qtwebengine`）。 |
 | 截图组合键没有反应 | 安装 `python-evdev`。确认你的用户可以读取 `/dev/input/event*`：通常当前会话有权使用手柄。 |
 | “无法截图” | 安装 `spectacle`（KDE）或 `grim`（wlroots）。 |
 | 关闭游戏后 Estante X 没有自动回来 | 这是因为它没有识别出游戏进程。从系统托盘打开它，并提交 issue 说明游戏来源。 |
@@ -528,6 +570,9 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 | 没有显示 Steam 成就 | 检查密钥，并确认你的 Steam 个人资料中游戏详情为公开。 |
 | 背景视频不显示 | 使用 WebM 文件（VP9 或 AV1）；某些 Qt WebEngine 版本不包含 H.264。Steam 预告片以 AV1 保存。 |
 | 中文、日语、印地语或阿拉伯语显示为方框 | 安装 `noto-fonts` 和 `noto-fonts-cjk`（Debian 上为 `fonts-noto-core` 和 `fonts-noto-cjk`）。 |
+| 遥控应用找不到 PC | 确认遥控已开启，并在 PC 的防火墙中放行 8764/UDP 端口和遥控端口（默认 8765/TCP）。也可以直接输入地址。 |
+| Windows 提示安装程序不受信任 | 安装程序没有签名。点击 **更多信息 > 仍要运行**。 |
+| Windows 上无法录制片段 | 安装 ffmpeg（`winget install ffmpeg`）并重启 Estante X。 |
 | 界面太小或太大 | 在“设置 > 外观”中调整缩放。 |
 
 ## 许可证

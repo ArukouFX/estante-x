@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Estante X Remote</string>
+    <string name="elige">Choose the PC running Estante X. Remote control must be turned on in Settings.</string>
+    <string name="direccion">Or type the address: 192.168.1.20:8765</string>
+    <string name="conectar">Connect</string>
+    <string name="buscar">Search again</string>
+    <string name="buscando">Searching the network…</string>
+    <string name="nada">No PC found. Check that remote control is on and both devices are on the same network, or type the address.</string>
+    <string name="encontrados">Computers found: %1$d. Tap one to connect.</string>
+    <string name="sin_conexion">Could not connect to %1$s</string>
+</resources>

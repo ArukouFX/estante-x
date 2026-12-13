@@ -6,9 +6,9 @@
 
 > Cette traduction a été faite automatiquement à partir du manuel espagnol et peut contenir des erreurs. Si le français est votre langue maternelle, vos corrections sont les bienvenues : ouvrez une issue ou une pull request sur GitHub. Le code source et les noms de fichiers et de dossiers sont en espagnol.
 
-Un lanceur de jeux pour Linux qui présente votre bibliothèque sur une étagère en 3D. Il réunit les jeux de Steam, Lutris, Heroic (Epic, GOG, Amazon), des émulateurs et vos propres exécutables ; il suit vos parties, vous récompense par des succès et des défis hebdomadaires, enregistre captures et clips à la manette, se pilote depuis le téléphone et vous permet de jouer depuis un autre ordinateur avec Moonlight. Chaque personne de la maison a son profil, avec sa progression, ses notes et sa langue : l'interface existe en espagnol, anglais, chinois mandarin, hindi, arabe, français, portugais du Brésil, japonais et russe.
+Un lanceur de jeux pour Linux et Windows qui présente votre bibliothèque sur une étagère en 3D. Il réunit les jeux de Steam, Lutris, Heroic (Epic, GOG, Amazon), des émulateurs et vos propres exécutables ; il suit vos parties, vous récompense par des succès et des défis hebdomadaires, enregistre captures et clips à la manette, se pilote depuis le téléphone et vous permet de jouer depuis un autre ordinateur avec Moonlight. Chaque personne de la maison a son profil, avec sa progression, ses notes et sa langue : l'interface existe en espagnol, anglais, chinois mandarin, hindi, arabe, français, portugais du Brésil, japonais et russe.
 
-Il est conçu pour Arch Linux avec KDE Plasma, mais fonctionne sur toute distribution disposant de Python 3.10 ou plus récent et de Qt 6.
+Il est conçu pour Arch Linux avec KDE Plasma et fonctionne sur toute distribution disposant de Python 3.10 ou plus récent et de Qt 6 ; un paquet `.deb` existe pour Debian et Ubuntu. La version Windows est prête, mais n'a pas encore été testée sur un vrai ordinateur. La télécommande dispose d'une application pour Android, Linux et Windows.
 
 ![Étagère](capturas/estanteria.jpg)
 
@@ -44,7 +44,7 @@ Il est conçu pour Arch Linux avec KDE Plasma, mais fonctionne sur toute distrib
 | ![Choisir un profil](capturas/perfiles.jpg) Choix du profil au démarrage | ![PIN du profil](capturas/pin.jpg) PIN facultatif par profil |
 | ![Vitrine](capturas/vitrina.jpg) Vue vitrine : le boîtier ouvert avec le disque | ![Note et durée](capturas/nota-y-duracion.jpg) Note du jeu et durée pour le terminer |
 | ![Nouveaux jeux](capturas/nuevos.jpg) Nouveaux jeux trouvés, ajoutés à votre choix | ![Décorations de saison](capturas/temporada.jpg) Décorations de saison (Halloween) |
-| ![Animation de démarrage](capturas/arranque.jpg) Animation de démarrage | |
+| ![Animation de démarrage](capturas/arranque.jpg) Animation de démarrage | <img src="capturas/remoto-escritorio.png" width="260" alt="Estante X Télécommande"> Estante X Télécommande : choisir le PC depuis un autre ordinateur |
 | ![Performances par jeu](capturas/rendimiento.png) Performances par jeu | <img src="capturas/control-remoto.png" width="260" alt="Télécommande depuis le téléphone"> Télécommande depuis le téléphone |
 
 ## Installation
@@ -55,6 +55,7 @@ Il est conçu pour Arch Linux avec KDE Plasma, mais fonctionne sur toute distrib
 |---|---|
 | Python 3.10 ou plus récent | Exécuter Estante X |
 | PyQt6 et PyQt6-WebEngine | Fenêtre, étagère et navigateur |
+| psutil et Pillow (Windows uniquement, inclus dans l'installateur) | Suivre les jeux ouverts et prendre des captures |
 
 | Facultatif | Pour quoi |
 |---|---|
@@ -99,6 +100,29 @@ makepkg -si
 
 Dans ce cas, la mise à jour se fait en relançant `makepkg -si` ou avec votre assistant AUR.
 
+### Paquet .deb (Debian, Ubuntu, KDE neon)
+
+Téléchargez `estante-x_<version>_all.deb` depuis la [page des versions](https://github.com/ArukouFX/estante-x/releases) et installez-le :
+
+```bash
+sudo apt install ./estante-x_0.8.0_all.deb
+```
+
+Il installe les dépendances Qt du système et ajoute **Estante X** et **Estante X Télécommande** au menu. Pour mettre à jour, installez le `.deb` de la nouvelle version. Pour le construire vous-même : `./herramientas/construir-deb.sh` (le résultat va dans `dist/`).
+
+### Windows (non testé)
+
+> La version Windows est prête, mais n'a pas encore été testée sur un vrai ordinateur. Si vous l'essayez, indiquez dans une issue ce qui fonctionne et ce qui ne fonctionne pas.
+
+Téléchargez `EstanteX-<version>-Windows.exe` depuis la [page des versions](https://github.com/ArukouFX/estante-x/releases) et exécutez-le. L'installateur ajoute **Estante X** et **Estante X Télécommande** au menu Démarrer et, si vous cochez l'option, ouvre Estante X à l'ouverture de session.
+
+Différences avec Linux :
+
+- La manette est lue via XInput (manettes Xbox et compatibles) ; les combinaisons avec le bouton central fonctionnent de la même manière.
+- Estante X prend lui-même les captures. Les clips nécessitent ffmpeg (`winget install ffmpeg`), qui enregistre l'écran par segments de 5 secondes.
+- Steam, Heroic et RetroArch sont recherchés dans leurs dossiers Windows. Lutris, GameMode, MangoHud et gamescope n'existent pas sous Windows.
+- Depuis le code : installez Python 3.12, exécutez `pip install PyQt6 PyQt6-WebEngine psutil Pillow`, puis `python -m estante_x --ventana`. L'installateur se construit avec `pyinstaller herramientas/windows/estante-x.spec`, puis Inno Setup avec `herramientas/windows/estante-x.iss`.
+
 ### Sans installer
 
 ```bash
@@ -110,9 +134,11 @@ cd estante-x
 ### Désinstaller
 
 ```bash
-rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.config/autostart/estante-x.desktop
+rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.local/share/applications/estante-x-remoto.desktop ~/.config/autostart/estante-x.desktop
 rm -rf ~/.config/estante-x ~/.local/share/estante-x   # cela supprime aussi votre catalogue, votre progression et vos captures
 ```
+
+Avec le paquet `.deb` : `sudo apt remove estante-x`. Sous Windows : **Paramètres > Applications > Estante X > Désinstaller**.
 
 ## Premiers pas
 
@@ -343,6 +369,15 @@ De là, vous pouvez :
 
 Les actions sensibles demandent un second appui. Avec « Ajouter à l'écran d'accueil » dans le navigateur du téléphone, elle s'installe comme une application. Après 5 tentatives échouées, le PIN est bloqué une minute. **Changer le PIN** déconnecte les appareils déjà connectés. Prévu uniquement pour le réseau domestique : ne l'exposez pas à internet.
 
+#### Applications de télécommande
+
+En plus du navigateur, des applications trouvent seules les PC de la maison dont la télécommande est activée :
+
+- **Android** : installez `EstanteX-Remoto.apk` depuis la [page des versions](https://github.com/ArukouFX/estante-x/releases) (Android 7 ou plus récent ; il faut autoriser l'installation d'applications de sources inconnues).
+- **Linux et Windows** : **Estante X Télécommande** est fournie avec Estante X, dans le menu des applications ou avec `estante-x --remoto`. Elle sert par exemple à piloter le PC du salon depuis l'ordinateur portable.
+
+Si elle trouve un seul PC, elle s'y connecte directement ; s'il y en a plusieurs, choisissez dans la liste ou saisissez l'adresse. La fois suivante, elle revient au dernier utilisé. Le PIN n'est demandé qu'une fois par appareil. **Échap** (ou Retour sous Android) revient à la liste. La recherche utilise le port **8764/UDP** : si le PC n'apparaît pas, autorisez-le dans son pare-feu.
+
 ### Langues
 
 Estante X utilise la langue du système si elle fait partie des langues disponibles : Español, English, 中文（普通话）, हिन्दी, العربية, Français, Português (Brasil), 日本語 et Русский. Elle se change dans **Paramètres > Apparence > Langue** et appartient à chaque profil, de sorte que chacun à la maison peut avoir la sienne. Au changement, l'interface se recharge instantanément.
@@ -411,6 +446,8 @@ Le premier démarrage copie le catalogue, les paramètres, les illustrations té
 
 Ce sont tous des fichiers JSON lisibles ; vous pouvez les modifier quand Estante X est fermé.
 
+Sous Windows, `~/.config/estante-x` correspond à `%APPDATA%\estante-x` et `~/.local/share/estante-x` à `%LOCALAPPDATA%\estante-x`.
+
 ## Modifier Estante X
 
 ### Comment il est construit
@@ -431,11 +468,13 @@ estante_x/
   arte.py           file de téléchargement : données Steam, jaquettes Heroic et libretro
   partidas.py       commande finale avec les performances, et classe Partida qui suit le processus
   progreso.py       sessions, succès (LOGROS_JUEGO et LOGROS_GENERALES), niveaux et statistiques
-  mando.py          lecture de la manette via evdev et captures d'écran
-  clips.py          clips avec gpu-screen-recorder, nettoyage et limite d'espace
+  mando.py          lecture de la manette via evdev (Linux) ou XInput (Windows) et captures d'écran
+  clips.py          clips avec gpu-screen-recorder (Linux) ou ffmpeg par segments (Windows), nettoyage et limite d'espace
   streaming.py      intégration de Sunshine et données Wake-on-LAN
   qr.py             générateur de QR codes maison
   remoto.py         serveur HTTP de la télécommande
+  cliente.py        application Estante X Télécommande (estante-x --remoto)
+  plataforma.py     différences entre systèmes : dossiers, processus, ouverture de fichiers et commandes d'installation
   navegador.py      navigateur intégré sans barre propre
   dialogos.py       boîtes de dialogue Qt : jeu, paramètres et ROM
   web/
@@ -447,7 +486,8 @@ estante_x/
     idioma.js       T(), formats de date et de nombre, et traduction des textes fixes
     iconos.js       icônes SVG
     remoto.html     page du téléphone
-herramientas/       installation du streaming (PC et portable) et textos.py pour les traductions
+herramientas/       streaming, paquet .deb, APK, installateur Windows (windows/) et textos.py pour les traductions
+android/            application de télécommande pour Android (Java, sans dépendances)
 tests/              tests automatiques
 .github/workflows/  tests à chaque modification et publication des versions
 ```
@@ -463,7 +503,8 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 - Pour ne pas toucher à votre vraie bibliothèque, utilisez un dossier personnel de test : `HOME=/tmp/prueba ./estante-x --ventana`.
 - Les modifications dans `web/` sont visibles après avoir redémarré Estante X.
 - Tests : `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v`. GitHub les exécute à chaque modification.
-- Versions : en poussant une étiquette (`git tag v0.7.0 && git push --tags`), GitHub construit le paquet Arch et publie la version avec les notes du CHANGELOG.
+- Versions : en poussant une étiquette (`git tag v0.8.0 && git push --tags`), GitHub construit les paquets Arch et Debian, l'installateur Windows et l'APK Android, puis publie la version avec ses notes du CHANGELOG.
+- APK Android sans GitHub : `./herramientas/construir-apk.sh` (nécessite Java 17 et le SDK Android dans `ANDROID_HOME` ; le script vous demande d'accepter les licences du SDK).
 
 ### Communication entre Python et l'interface
 
@@ -508,13 +549,14 @@ Dans le code, les textes sont marqués avec `tr("...")` en Python et `T("...")` 
 
 ## Feuille de route
 
-- **0.8** : Estante X sous Windows et Debian, et applications de télécommande installables.
+- Corriger l'image noire lors du streaming avec Sunshine et Moonlight.
+- Tester et peaufiner la version Windows sur de vrais ordinateurs.
 
 ## Dépannage
 
 | Problème | Que faire |
 |---|---|
-| Il ne démarre pas et mentionne `QtWebEngineWidgets` | Installez PyQt6-WebEngine (`python-pyqt6-webengine` sous Arch). |
+| Il ne démarre pas et mentionne `QtWebEngineWidgets` | Installez PyQt6-WebEngine (`python-pyqt6-webengine` sous Arch, `python3-pyqt6.qtwebengine` sous Debian). |
 | La combinaison de capture ne fait rien | Installez `python-evdev`. Vérifiez que votre utilisateur peut lire `/dev/input/event*` : les manettes sont généralement autorisées pour la session active. |
 | « Impossible de prendre la capture » | Installez `spectacle` (KDE) ou `grim` (wlroots). |
 | Estante X ne revient pas seul à la fermeture d'un jeu | Cela arrive quand il ne reconnaît pas le processus du jeu. Rouvrez-le depuis la zone de notification et ouvrez une issue en indiquant l'origine du jeu. |
@@ -528,6 +570,9 @@ Dans le code, les textes sont marqués avec `tr("...")` en Python et `T("...")` 
 | Les succès Steam n'apparaissent pas | Vérifiez la clé et que votre profil Steam affiche les détails de jeu en public. |
 | La vidéo d'arrière-plan ne s'affiche pas | Utilisez des fichiers WebM (VP9 ou AV1) ; certaines versions de Qt WebEngine n'incluent pas H.264. La bande-annonce Steam est enregistrée en AV1. |
 | Le chinois, le japonais, le hindi ou l'arabe s'affichent en carrés | Installez `noto-fonts` et `noto-fonts-cjk` (`fonts-noto-core` et `fonts-noto-cjk` sous Debian). |
+| L'application de télécommande ne trouve pas le PC | Vérifiez que la télécommande est activée et autorisez dans le pare-feu du PC le port 8764/UDP et celui de la télécommande (8765/TCP par défaut). Vous pouvez aussi saisir l'adresse. |
+| Windows indique que l'installateur n'est pas fiable | L'installateur n'est pas signé. Cliquez sur **Informations complémentaires > Exécuter quand même**. |
+| Les clips ne s'enregistrent pas sous Windows | Installez ffmpeg (`winget install ffmpeg`) et redémarrez Estante X. |
 | L'interface est trop petite ou trop grande | Changez l'échelle dans Paramètres > Apparence. |
 
 ## Licence

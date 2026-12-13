@@ -1,7 +1,6 @@
 """Dialogos de edicion: juego (con rendimiento), ajustes y carpeta de ROMs."""
 
 import shlex
-import subprocess
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
@@ -12,7 +11,8 @@ from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialo
                              QTabWidget, QVBoxLayout, QWidget)
 
 from .importadores import SISTEMAS, plantilla_sistema
-from .mando import COMBOS, evdev
+from . import plataforma
+from .mando import COMBOS, MANDO_SISTEMA
 from .partidas import herramientas, opciones_steam, tipo_juego
 from .idiomas import CODIGOS, NOMBRES, N_, tr
 from .rutas import ESTADOS, autostart_enabled
@@ -131,7 +131,8 @@ class GameDialog(QDialog):
             chk.setChecked(bool(r.get(key)))
             if not tools[key]:
                 chk.setText(chk.text() + "  · " + tr("no instalado"))
-                chk.setToolTip(tr("Instálalo con: {comando}", comando=f"sudo pacman -S {key}"))
+                if plataforma.comando_instalar(key):
+                    chk.setToolTip(tr("Instálalo con: {comando}", comando=plataforma.comando_instalar(key)))
         self.gs_args = QLineEdit(r.get("gamescope_args", ""))
         self.gs_args.setPlaceholderText(tr("Opcional: -W 2560 -H 1440 -r 144"))
         self.entorno = QPlainTextEdit(r.get("entorno", ""))
@@ -429,8 +430,9 @@ class SettingsDialog(QDialog):
         self.combo_clip = combo(list(COMBOS.items()), config["combo_clip"])
         f.addRow(tr("Guardar clip"), self.combo_clip)
         f.addRow(_ayuda(tr("La captura funciona también con el juego abierto y se guarda en la "
-                        "galería de ese juego.") + ("" if evdev else
-                        tr("\nPara usarla instala python-evdev: sudo pacman -S python-evdev"))))
+                        "galería de ese juego.") + ("" if MANDO_SISTEMA or plataforma.WINDOWS else
+                        "\n" + tr("Para usarla instala python-evdev: {comando}",
+                                  comando=plataforma.comando_instalar("python-evdev")))))
 
         # clips
         from . import clips as _clips
@@ -463,7 +465,7 @@ class SettingsDialog(QDialog):
                gb=f"{uso:.1f}")
             + ("" if _clips.comando_gsr() else
                "\n" + tr("Para grabar clips instala gpu-screen-recorder: {comando}",
-                          comando="yay -S gpu-screen-recorder"))))
+                          comando=plataforma.comando_instalar("gpu-screen-recorder")))))
 
         # streaming
         from . import streaming as _st
@@ -475,7 +477,7 @@ class SettingsDialog(QDialog):
         b_sync = QPushButton(tr("Enviar biblioteca a Sunshine ahora"))
         b_sync.clicked.connect(lambda: (setattr(self, "pedir_sync", True), self.accept()))
         b_web = QPushButton(tr("Abrir el panel de Sunshine"))
-        b_web.clicked.connect(lambda: subprocess.Popen(["xdg-open", est["web"]]))
+        b_web.clicked.connect(lambda: plataforma.abrir(est["web"]))
         st = QWidget()
         f = QFormLayout(st)
         f.addRow("Sunshine", QLabel(tr("instalado y en marcha") if est["activo"] else

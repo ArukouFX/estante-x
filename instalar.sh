@@ -22,7 +22,7 @@ if command -v pacman >/dev/null; then
     fi
 elif command -v apt >/dev/null; then
     echo "==> Dependencias (apt)"
-    sudo apt install -y python3-pyqt6 python3-pyqt6.qtwebengine
+    sudo apt install -y python3-pyqt6 python3-pyqt6.qtwebengine python3-pyqt6.qtwebchannel python3-pyqt6.qtsvg
     echo "Opcionales: python3-evdev (mando), gamemode, mangohud, ffmpeg y yt-dlp (videos de fondo)."
     if preguntar "¿Instalar los opcionales?"; then
         sudo apt install -y python3-evdev gamemode mangohud ffmpeg yt-dlp fonts-noto-core fonts-noto-cjk || true
@@ -46,6 +46,9 @@ ln -sf "$DIR/estante-x" "$BIN/estante-x"
 # ruta completa del icono: KDE lo muestra aunque el tema de iconos no lo tenga en caché
 ENTRADA="$(sed -e "s|^Exec=.*|Exec=$DIR/estante-x|" -e "s|^Icon=.*|Icon=$DIR/estante_x/web/icono.svg|" "$DIR/estante-x.desktop")"
 echo "$ENTRADA" > "$APPS/estante-x.desktop"
+# la aplicación del control remoto, para usar este equipo como mando de otra PC
+sed -e "s|^Exec=.*|Exec=$DIR/estante-x --remoto|" -e "s|^Icon=.*|Icon=$DIR/estante_x/web/icono.svg|" \
+    "$DIR/estante-x-remoto.desktop" > "$APPS/estante-x-remoto.desktop"
 
 # la version anterior se llamaba mi-launcher: se quitan sus accesos (sus datos se migran solos)
 rm -f "$APPS/mi-launcher.desktop" "$AUTO/mi-launcher.desktop"

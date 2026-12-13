@@ -1,0 +1,29 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "io.github.arukoufx.estantex"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "io.github.arukoufx.estantex.remoto"
+        minSdk 24
+        targetSdk 34
+        versionCode 8
+        versionName "0.8.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // sin keystore propio se firma con la clave de depuración: sirve para instalarla a mano
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

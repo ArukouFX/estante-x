@@ -3,10 +3,7 @@
 Leer el mando desde aqui, y no solo desde la pagina, permite usar la combinacion de captura
 mientras el juego esta abierto y manejar el navegador con el mando."""
 
-import os
 import select
-import shutil
-import subprocess
 import threading
 import time
 from datetime import datetime
@@ -14,13 +11,30 @@ from pathlib import Path
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from . import plataforma
 from .idiomas import N_
 
 try:
     import evdev
     from evdev import ecodes as E
-except ImportError:          # python-evdev es opcional
+except ImportError:          # python-evdev es opcional (y no existe en Windows)
     evdev = None
+
+try:                         # Windows: XInput, el sistema de mandos de Xbox
+    import ctypes
+    _xinput = None
+    if plataforma.WINDOWS:   # pragma: no cover - solo en Windows
+        for _dll in ("xinput1_4", "xinput1_3", "xinput9_1_0"):
+            try:
+                _xinput = ctypes.WinDLL(_dll)
+                break
+            except OSError:
+                continue
+except ImportError:
+    _xinput = None
+
+# hay lectura del mando a nivel del sistema (también con el juego abierto)
+MANDO_SISTEMA = (_xinput is not None) if plataforma.WINDOWS else evdev is not None
 
 COMBOS = {
     "compartir": N_("Botón Compartir (mandos Xbox Series)"),
@@ -42,13 +56,14 @@ class Mando(QObject):
         self.combo = combo
         self.combo_clip = combo_clip
         self._ultimo_clip = 0
-        self.disponible = evdev is not None
+        self.disponible = (_xinput is not None) if plataforma.WINDOWS else evdev is not None
         self._devs = {}
         self._held = set()
         self._dir = {}            # direccion -> (inicio, ultima emision)
         self._ultima_captura = 0
         if self.disponible:
-            threading.Thread(target=self._run, daemon=True).start()
+            objetivo = self._run_xinput if plataforma.WINDOWS else self._run
+            threading.Thread(target=objetivo, daemon=True).start()
 
     # ----- dispositivos
     def _buscar(self):
@@ -125,18 +140,9 @@ class Mando(QObject):
             if not b:
                 return
             if ev.value == 0:
-                self._held.discard(b)
-                self._dir.pop(b, None)
-                return
-            if ev.value != 1:
-                return
-            self._held.add(b)
-            if self._es_captura(b):
-                return
-            if b in ("arriba", "abajo", "izq", "der"):
-                self._dir[b] = [time.time(), time.time()]
-            if b != "compartir":
-                self.boton.emit(b)
+                self._soltar(b)
+            elif ev.value == 1:
+                self._pulsar(b)
         elif ev.type == E.EV_ABS:
             if ev.code in (E.ABS_HAT0X, E.ABS_HAT0Y):
                 neg, pos = ("izq", "der") if ev.code == E.ABS_HAT0X else ("arriba", "abajo")
@@ -147,6 +153,64 @@ class Mando(QObject):
                 neg, pos = ("izq", "der") if ev.code == E.ABS_X else ("arriba", "abajo")
                 self._set_dir(neg, v < -0.6, stick=True)
                 self._set_dir(pos, v > 0.6, stick=True)
+
+    def _pulsar(self, b):
+        self._held.add(b)
+        if self._es_captura(b):
+            return
+        if b in ("arriba", "abajo", "izq", "der"):
+            self._dir[b] = [time.time(), time.time()]
+        if b != "compartir":
+            self.boton.emit(b)
+
+    def _soltar(self, b):
+        self._held.discard(b)
+        self._dir.pop(b, None)
+
+    # ----- Windows (XInput)
+    XINPUT = {0x0001: "arriba", 0x0002: "abajo", 0x0004: "izq", 0x0008: "der", 0x0010: "menu",
+              0x0020: "vista", 0x0040: "l3", 0x0080: "r3", 0x0100: "lb", 0x0200: "rb",
+              0x0400: "guia", 0x1000: "a", 0x2000: "b", 0x4000: "x", 0x8000: "y"}
+
+    def _run_xinput(self):                         # pragma: no cover - solo en Windows
+        class Gamepad(ctypes.Structure):
+            _fields_ = [("wButtons", ctypes.c_ushort), ("bLeftTrigger", ctypes.c_ubyte),
+                        ("bRightTrigger", ctypes.c_ubyte), ("sThumbLX", ctypes.c_short),
+                        ("sThumbLY", ctypes.c_short), ("sThumbRX", ctypes.c_short),
+                        ("sThumbRY", ctypes.c_short)]
+
+        class Estado(ctypes.Structure):
+            _fields_ = [("dwPacketNumber", ctypes.c_uint), ("Gamepad", Gamepad)]
+        # la función sin nombre 100 (XInputGetStateEx) también informa el botón Guía
+        try:
+            leer = _xinput[100]
+        except (AttributeError, OSError):
+            leer = _xinput.XInputGetState
+        previo, conectado = 0, None
+        while True:
+            st = Estado()
+            indice = next((i for i in range(4) if leer(i, ctypes.byref(st)) == 0), None)
+            nombre = "Xbox" if indice is not None else ""
+            if nombre != conectado:
+                conectado = nombre
+                self.conectado.emit(nombre)
+            if indice is None:
+                time.sleep(1)
+                continue
+            botones = st.Gamepad.wButtons
+            for bit, b in self.XINPUT.items():
+                if botones & bit and not previo & bit:
+                    self._pulsar(b)
+                elif previo & bit and not botones & bit:
+                    self._soltar(b)
+            previo = botones
+            x, y = st.Gamepad.sThumbLX / 32768, -st.Gamepad.sThumbLY / 32768
+            self._set_dir("izq", x < -0.6, stick=True)
+            self._set_dir("der", x > 0.6, stick=True)
+            self._set_dir("arriba", y < -0.6, stick=True)
+            self._set_dir("abajo", y > 0.6, stick=True)
+            self._repetir()
+            time.sleep(1 / 60)
 
     def _set_dir(self, d, activo, stick=False):
         key = d + ("_s" if stick else "")
@@ -189,33 +253,12 @@ class Mando(QObject):
 
 def tomar_captura(destino: Path):
     """Captura la pantalla completa. Devuelve la ruta o None."""
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    opciones = []
-    if shutil.which("spectacle"):
-        opciones.append(["spectacle", "-b", "-n", "-m", "-o", str(destino)])
-    if shutil.which("grim"):
-        opciones.append(["grim", str(destino)])
-    if shutil.which("gnome-screenshot"):
-        opciones.append(["gnome-screenshot", "-f", str(destino)])
-    if shutil.which("import"):
-        opciones.append(["import", "-window", "root", str(destino)])
-    for cmd in opciones:
-        try:
-            subprocess.run(cmd, timeout=15, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except (OSError, subprocess.SubprocessError):
-            continue
-        if destino.exists() and destino.stat().st_size > 0:
-            return destino
-    return None
+    return plataforma.captura_pantalla(destino)
 
 
 def aviso_captura():
     """Sonido corto de obturador, si el sistema tiene uno."""
-    for f in ("/usr/share/sounds/freedesktop/stereo/camera-shutter.oga",
-              "/usr/share/sounds/ocean/stereo/screen-capture.oga"):
-        if os.path.exists(f) and shutil.which("paplay"):
-            subprocess.Popen(["paplay", f], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            return
+    plataforma.sonido_obturador()
 
 
 def nombre_captura():

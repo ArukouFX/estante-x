@@ -1,13 +1,15 @@
 """Importacion de juegos: Steam, Lutris, Heroic (Epic, GOG, Amazon, propios) y carpetas de ROMs."""
 
 import glob
+import os
 import json
 import re
-import shlex
 import shutil
 import subprocess
 from pathlib import Path
 from urllib.parse import quote
+
+from . import plataforma
 
 HOME = Path.home()
 
@@ -15,6 +17,9 @@ HOME = Path.home()
 # ---------------------------------------------------------------- Steam
 
 def steam_root():
+    if plataforma.WINDOWS:
+        p = plataforma.steam_ruta_windows()
+        return p if (p / "steamapps").is_dir() else None
     for p in ("~/.local/share/Steam", "~/.steam/steam",
               "~/.var/app/com.valvesoftware.Steam/.local/share/Steam"):
         p = Path(p).expanduser()
@@ -99,6 +104,9 @@ def import_lutris():
 # ---------------------------------------------------------------- Heroic
 
 def heroic_dirs():
+    if plataforma.WINDOWS:
+        p = Path(os.environ.get("APPDATA", HOME)) / "heroic"
+        return [p] if p.is_dir() else []
     return [p for p in (HOME / ".config" / "heroic",
                         HOME / ".var/app/com.heroicgameslauncher.hgl/config/heroic") if p.is_dir()]
 
@@ -112,7 +120,7 @@ def _load(path, default):
 
 def _heroic_cmd(app_name, runner):
     url = f"heroic://launch?appName={quote(app_name)}&runner={runner}"
-    return f"xdg-open {shlex.quote(url)}"
+    return plataforma.comando_url(url)
 
 
 def import_heroic():
@@ -186,14 +194,28 @@ SISTEMAS = {
                        "Nintendo - GameCube"),
 }
 
-CORE_DIRS = ["/usr/lib/libretro", str(HOME / ".config/retroarch/cores"),
+CORE_DIRS = ["/usr/lib/libretro", "/usr/lib/x86_64-linux-gnu/libretro",
+             str(HOME / ".config/retroarch/cores"),
              str(HOME / ".var/app/org.libretro.RetroArch/config/retroarch/cores")]
+RETROARCH_WIN = [Path(os.environ.get("APPDATA", HOME)) / "RetroArch", Path(r"C:\RetroArch-Win64"),
+                 Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "RetroArch"]
+
+
+def retroarch():
+    """Ejecutable de RetroArch y carpetas de núcleos de este sistema."""
+    if plataforma.WINDOWS:
+        for d in RETROARCH_WIN:
+            if (d / "retroarch.exe").exists():
+                return str(d / "retroarch.exe"), [str(d / "cores")]
+        return shutil.which("retroarch"), []
+    return shutil.which("retroarch"), CORE_DIRS
 
 
 def find_core(cores):
+    ext = "dll" if plataforma.WINDOWS else "so"
     for c in cores:
-        for d in CORE_DIRS:
-            p = Path(d) / f"{c}_libretro.so"
+        for d in retroarch()[1]:
+            p = Path(d) / f"{c}_libretro.{ext}"
             if p.exists():
                 return str(p)
     return ""
@@ -203,8 +225,10 @@ def plantilla_sistema(sistema):
     """Comando sugerido para un sistema: {rom} se reemplaza por el archivo."""
     exts, cores, propio, _ = SISTEMAS[sistema]
     core = find_core(cores)
-    if core and shutil.which("retroarch"):
-        return f"retroarch -f -L {shlex.quote(core)} {{rom}}"
+    ra = retroarch()[0]
+    if core and ra:
+        ra = plataforma.citar(ra) if plataforma.WINDOWS else "retroarch"
+        return f"{ra} -f -L {plataforma.citar(core)} {{rom}}"
     if propio and shutil.which(propio.split()[0]):
         return propio
     if cores:
@@ -229,7 +253,7 @@ def import_roms(carpeta, sistema, plantilla):
     if any(p.suffix.lower() == ".m3u" for p in archivos):
         archivos = [p for p in archivos if p.suffix.lower() != ".cue"]
     for p in archivos:
-        cmd = plantilla.replace("{rom}", shlex.quote(str(p)))
+        cmd = plantilla.replace("{rom}", plataforma.citar(p))
         sysname = libretro
         if sistema == "Game Boy" and p.suffix.lower() == ".gbc":
             sysname = "Nintendo - Game Boy Color"

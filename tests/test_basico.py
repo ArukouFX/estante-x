@@ -93,6 +93,22 @@ class PruebaPartidas(unittest.TestCase):
         self.assertEqual(args, ["steam", "-applaunch", "620", "-novid"])
 
 
+class PruebaGrabadorSegmentos(unittest.TestCase):
+    """Grabador de Windows (ffmpeg por tramos); se prueba con una imagen sintética."""
+
+    @unittest.skipUnless(__import__("shutil").which("ffmpeg"), "sin ffmpeg")
+    def test_guardar(self):
+        g = clips.GrabadorSegmentos(entrada=["-f", "lavfi", "-i", "testsrc=size=320x180:rate=30"])
+        g.TRAMO = 1
+        self.assertTrue(g.iniciar("prueba", 3))
+        try:
+            time.sleep(4)
+            ruta = g.guardar()
+        finally:
+            g.detener()
+        self.assertTrue(ruta and Path(ruta).exists() and Path(ruta).stat().st_size > 0)
+
+
 class PruebaImportadores(unittest.TestCase):
     def test_roms(self):
         d = Path(HOME) / "roms"
@@ -162,6 +178,9 @@ class PruebaRemoto(unittest.TestCase):
             self.assertEqual(pedir("/api/login", b'{"pin":"123456"}')[0], 200)
             self.assertEqual(json.loads(pedir("/api/estado")[1])["juegos"][0]["nombre"], "Celeste")
             self.assertEqual(pedir("/manifest.webmanifest")[0], 200)
+            # la aplicación de control remoto encuentra el equipo sola
+            puertos = [e["puerto"] for e in remoto.buscar(1.0)]
+            self.assertIn(18799, puertos)
             # textos del móvil: catálogo del idioma activo y la función T()
             cod, cuerpo = pedir("/catalogo.js")
             self.assertEqual(cod, 200)

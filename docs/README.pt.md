@@ -6,9 +6,9 @@
 
 > Esta tradução foi feita automaticamente a partir do manual em espanhol e pode ter erros. Se o português é a sua língua materna, correções são muito bem-vindas: abra uma issue ou um pull request no GitHub. O código-fonte e os nomes de arquivos e pastas estão em espanhol.
 
-Um launcher de jogos para Linux que mostra sua biblioteca em uma estante 3D. Reúne jogos do Steam, Lutris, Heroic (Epic, GOG, Amazon), emuladores e executáveis próprios; acompanha suas partidas, recompensa você com conquistas e desafios semanais, salva capturas e clipes pelo controle, pode ser comandado pelo celular e permite jogar de outro computador com o Moonlight. Cada pessoa da casa tem seu perfil, com seu progresso, suas notas e seu idioma: a interface está em espanhol, inglês, chinês mandarim, hindi, árabe, francês, português do Brasil, japonês e russo.
+Um launcher de jogos para Linux e Windows que mostra sua biblioteca em uma estante 3D. Reúne jogos do Steam, Lutris, Heroic (Epic, GOG, Amazon), emuladores e executáveis próprios; acompanha suas partidas, recompensa você com conquistas e desafios semanais, salva capturas e clipes pelo controle, pode ser comandado pelo celular e permite jogar de outro computador com o Moonlight. Cada pessoa da casa tem seu perfil, com seu progresso, suas notas e seu idioma: a interface está em espanhol, inglês, chinês mandarim, hindi, árabe, francês, português do Brasil, japonês e russo.
 
-Foi pensado para Arch Linux com KDE Plasma, mas funciona em qualquer distribuição com Python 3.10 ou superior e Qt 6.
+Foi pensado para Arch Linux com KDE Plasma e funciona em qualquer distribuição com Python 3.10 ou superior e Qt 6; para Debian e Ubuntu há um pacote `.deb`. A versão para Windows está pronta, mas ainda não foi testada em um computador real. O controle remoto tem aplicativo para Android, Linux e Windows.
 
 ![Estante](capturas/estanteria.jpg)
 
@@ -44,7 +44,7 @@ Foi pensado para Arch Linux com KDE Plasma, mas funciona em qualquer distribuiç
 | ![Escolher perfil](capturas/perfiles.jpg) Escolha do perfil ao iniciar | ![PIN do perfil](capturas/pin.jpg) PIN opcional por perfil |
 | ![Vitrine](capturas/vitrina.jpg) Vitrine: a caixa aberta com o disco | ![Nota e duração](capturas/nota-y-duracion.jpg) Nota do jogo e tempo para completar |
 | ![Jogos novos](capturas/nuevos.jpg) Jogos novos encontrados, adicionados se você quiser | ![Decoração de época](capturas/temporada.jpg) Decoração de época (Halloween) |
-| ![Animação de abertura](capturas/arranque.jpg) Animação de abertura | |
+| ![Animação de abertura](capturas/arranque.jpg) Animação de abertura | <img src="capturas/remoto-escritorio.png" width="260" alt="Estante X Remoto"> Estante X Remoto: escolher o PC a partir de outro computador |
 | ![Desempenho por jogo](capturas/rendimiento.png) Desempenho por jogo | <img src="capturas/control-remoto.png" width="260" alt="Controle remoto pelo celular"> Controle remoto pelo celular |
 
 ## Instalação
@@ -55,6 +55,7 @@ Foi pensado para Arch Linux com KDE Plasma, mas funciona em qualquer distribuiç
 |---|---|
 | Python 3.10 ou superior | Executar o Estante X |
 | PyQt6 e PyQt6-WebEngine | Janela, estante e navegador |
+| psutil e Pillow (só Windows, incluídos no instalador) | Acompanhar os jogos abertos e tirar capturas |
 
 | Opcional | Para quê |
 |---|---|
@@ -99,6 +100,29 @@ makepkg -si
 
 Nesse caso, atualize rodando `makepkg -si` de novo ou com seu assistente do AUR.
 
+### Pacote .deb (Debian, Ubuntu, KDE neon)
+
+Baixe `estante-x_<versão>_all.deb` da [página de versões](https://github.com/ArukouFX/estante-x/releases) e instale:
+
+```bash
+sudo apt install ./estante-x_0.8.0_all.deb
+```
+
+Ele instala as dependências do Qt do sistema e adiciona **Estante X** e **Estante X Remoto** ao menu. Para atualizar, instale o `.deb` da versão nova. Para gerar o pacote você mesmo: `./herramientas/construir-deb.sh` (o resultado fica em `dist/`).
+
+### Windows (não testado)
+
+> A versão para Windows está pronta, mas ainda não foi testada em um computador real. Se você testar, conte em uma issue o que funciona e o que não funciona.
+
+Baixe `EstanteX-<versão>-Windows.exe` da [página de versões](https://github.com/ArukouFX/estante-x/releases) e execute. O instalador adiciona **Estante X** e **Estante X Remoto** ao menu Iniciar e, se você marcar a opção, abre o Estante X ao entrar na sessão.
+
+Diferenças em relação ao Linux:
+
+- O controle é lido por XInput (controles de Xbox e compatíveis); as combinações com o botão central funcionam do mesmo jeito.
+- O próprio Estante X tira as capturas. Os clipes precisam do ffmpeg (`winget install ffmpeg`), que grava a tela em trechos de 5 segundos.
+- Steam, Heroic e RetroArch são procurados nas pastas do Windows. Lutris, GameMode, MangoHud e gamescope não existem no Windows.
+- A partir do código: instale o Python 3.12, execute `pip install PyQt6 PyQt6-WebEngine psutil Pillow` e depois `python -m estante_x --ventana`. O instalador é gerado com `pyinstaller herramientas/windows/estante-x.spec` e depois com o Inno Setup usando `herramientas/windows/estante-x.iss`.
+
 ### Sem instalar
 
 ```bash
@@ -110,9 +134,11 @@ cd estante-x
 ### Desinstalar
 
 ```bash
-rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.config/autostart/estante-x.desktop
+rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.local/share/applications/estante-x-remoto.desktop ~/.config/autostart/estante-x.desktop
 rm -rf ~/.config/estante-x ~/.local/share/estante-x   # isto também apaga seu catálogo, progresso e capturas
 ```
+
+Com o pacote `.deb`: `sudo apt remove estante-x`. No Windows: **Configurações > Aplicativos > Estante X > Desinstalar**.
 
 ## Primeiros passos
 
@@ -343,6 +369,15 @@ Por ali você pode:
 
 Ações delicadas pedem um segundo toque. Com “Adicionar à tela inicial” no navegador do celular, ele fica como um app. Após 5 tentativas erradas, o PIN é bloqueado por um minuto. **Trocar PIN** desconecta os dispositivos que já tinham entrado. Pensado só para a rede de casa: não o exponha à internet.
 
+#### Aplicativos do controle remoto
+
+Além do navegador, há aplicativos que encontram sozinhos os PCs da casa com o controle remoto ativado:
+
+- **Android**: instale `EstanteX-Remoto.apk` da [página de versões](https://github.com/ArukouFX/estante-x/releases) (Android 7 ou superior; é preciso permitir a instalação de apps de fontes desconhecidas).
+- **Linux e Windows**: o **Estante X Remoto** vem com o Estante X, no menu de aplicativos ou com `estante-x --remoto`. Serve, por exemplo, para controlar o PC da sala a partir do notebook.
+
+Se encontrar um único PC, conecta direto; se houver vários, escolha na lista ou digite o endereço. Da próxima vez, volta ao último usado. O PIN é pedido uma única vez por aparelho. **Esc** (ou Voltar no Android) retorna à lista. A busca usa a porta **8764/UDP**: se o PC não aparecer, libere-a no firewall do PC.
+
 ### Idiomas
 
 O Estante X usa o idioma do sistema se ele estiver entre os disponíveis: Español, English, 中文（普通话）, हिन्दी, العربية, Français, Português (Brasil), 日本語 e Русский. Ele é trocado em **Configurações > Aparência > Idioma** e é de cada perfil, então cada pessoa da casa pode ter o seu. Ao trocar, a interface recarrega na hora.
@@ -411,6 +446,8 @@ A primeira inicialização copia o catálogo, as configurações, a arte baixada
 
 Todos são arquivos JSON legíveis; você pode editá-los com o Estante X fechado.
 
+No Windows, `~/.config/estante-x` é `%APPDATA%\estante-x` e `~/.local/share/estante-x` é `%LOCALAPPDATA%\estante-x`.
+
 ## Como modificar o Estante X
 
 ### Como ele é feito
@@ -431,11 +468,13 @@ estante_x/
   arte.py           fila de downloads: dados do Steam, capas do Heroic e libretro
   partidas.py       comando final com desempenho, e classe Partida que acompanha o processo
   progreso.py       sessões, conquistas (LOGROS_JUEGO e LOGROS_GENERALES), níveis e estatísticas
-  mando.py          leitura do controle via evdev e capturas de tela
-  clips.py          clipes com gpu-screen-recorder, limpeza e limite de espaço
+  mando.py          leitura do controle por evdev (Linux) ou XInput (Windows) e capturas de tela
+  clips.py          clipes com gpu-screen-recorder (Linux) ou ffmpeg em trechos (Windows), limpeza e limite de espaço
   streaming.py      integração com o Sunshine e dados de Wake-on-LAN
   qr.py             gerador próprio de QR codes
   remoto.py         servidor HTTP do controle remoto
+  cliente.py        aplicativo Estante X Remoto (estante-x --remoto)
+  plataforma.py     diferenças entre sistemas: pastas, processos, abertura de arquivos e comandos de instalação
   navegador.py      navegador integrado sem barra própria
   dialogos.py       caixas de diálogo do Qt: jogo, configurações e ROMs
   web/
@@ -447,7 +486,8 @@ estante_x/
     idioma.js       T(), formatos de data e número, e tradução dos textos fixos
     iconos.js       ícones SVG
     remoto.html     página do celular
-herramientas/       instalação do streaming (PC e notebook) e textos.py para as traduções
+herramientas/       streaming, pacote .deb, APK, instalador do Windows (windows/) e textos.py para as traduções
+android/            aplicativo do controle remoto para Android (Java, sem dependências)
 tests/              testes automáticos
 .github/workflows/  testes a cada mudança e publicação de versões
 ```
@@ -463,7 +503,8 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 - Para não mexer na sua biblioteca real, use uma pasta pessoal de teste: `HOME=/tmp/prueba ./estante-x --ventana`.
 - As mudanças em `web/` aparecem ao reiniciar o Estante X.
 - Testes: `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v`. O GitHub os executa a cada mudança.
-- Versões: ao enviar uma tag (`git tag v0.7.0 && git push --tags`), o GitHub constrói o pacote do Arch e publica a versão com as notas do CHANGELOG.
+- Versões: ao enviar uma tag (`git tag v0.8.0 && git push --tags`), o GitHub gera os pacotes do Arch e do Debian, o instalador do Windows e o APK do Android, e publica a versão com as notas do CHANGELOG.
+- APK do Android sem o GitHub: `./herramientas/construir-apk.sh` (precisa do Java 17 e do SDK do Android em `ANDROID_HOME`; o script pede que você aceite as licenças do SDK).
 
 ### Comunicação entre o Python e a interface
 
@@ -508,13 +549,14 @@ No código, os textos são marcados com `tr("...")` em Python e `T("...")` na in
 
 ## Roteiro
 
-- **0.8**: Estante X no Windows e no Debian, e apps instaláveis do controle remoto.
+- Resolver a imagem preta no streaming com Sunshine e Moonlight.
+- Testar e aprimorar a versão para Windows em computadores reais.
 
 ## Solução de problemas
 
 | Problema | O que fazer |
 |---|---|
-| Não inicia e menciona `QtWebEngineWidgets` | Instale o PyQt6-WebEngine (`python-pyqt6-webengine` no Arch). |
+| Não abre e menciona `QtWebEngineWidgets` | Instale o PyQt6-WebEngine (`python-pyqt6-webengine` no Arch, `python3-pyqt6.qtwebengine` no Debian). |
 | A combinação de captura não faz nada | Instale o `python-evdev`. Verifique se seu usuário pode ler `/dev/input/event*`: os controles costumam ser permitidos para a sessão ativa. |
 | “Não foi possível tirar a captura” | Instale o `spectacle` (KDE) ou o `grim` (wlroots). |
 | O Estante X não volta sozinho ao fechar um jogo | Acontece quando ele não reconhece o processo do jogo. Abra-o pela bandeja do sistema e abra uma issue dizendo a origem do jogo. |
@@ -528,6 +570,9 @@ No código, os textos são marcados com `tr("...")` em Python e `T("...")` na in
 | As conquistas do Steam não aparecem | Confira a chave e se seu perfil do Steam mostra os detalhes de jogo como públicos. |
 | O vídeo de fundo não aparece | Use arquivos WebM (VP9 ou AV1); algumas versões do Qt WebEngine não incluem H.264. O trailer do Steam é salvo em AV1. |
 | Textos em chinês, japonês, hindi ou árabe aparecem como quadrados | Instale `noto-fonts` e `noto-fonts-cjk` (`fonts-noto-core` e `fonts-noto-cjk` no Debian). |
+| O aplicativo do controle remoto não encontra o PC | Verifique se o controle remoto está ativado e libere no firewall do PC a porta 8764/UDP e a do controle remoto (8765/TCP por padrão). Você também pode digitar o endereço. |
+| O Windows avisa que o instalador não é confiável | O instalador não é assinado. Clique em **Mais informações > Executar assim mesmo**. |
+| No Windows os clipes não são gravados | Instale o ffmpeg (`winget install ffmpeg`) e reinicie o Estante X. |
 | A interface está pequena ou grande demais | Mude a escala em Configurações > Aparência. |
 
 ## Licença

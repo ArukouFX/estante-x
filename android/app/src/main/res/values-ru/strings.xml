@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Estante X Пульт</string>
+    <string name="elige">Выберите ПК с Estante X. В настройках должен быть включён пульт.</string>
+    <string name="direccion">Или введите адрес: 192.168.1.20:8765</string>
+    <string name="conectar">Подключиться</string>
+    <string name="buscar">Искать снова</string>
+    <string name="buscando">Поиск в сети…</string>
+    <string name="nada">ПК не найден. Проверьте, что пульт включён и оба устройства в одной сети, или введите адрес.</string>
+    <string name="encontrados">Найдено компьютеров: %1$d. Коснитесь, чтобы подключиться.</string>
+    <string name="sin_conexion">Не удалось подключиться к %1$s</string>
+</resources>

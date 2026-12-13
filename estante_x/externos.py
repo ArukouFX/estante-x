@@ -12,6 +12,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+from . import plataforma
 from .importadores import steam_root
 from .rutas import DATA_DIR, load_json, save_json
 from .idiomas import STEAM, actual, tr
@@ -213,7 +214,7 @@ def video_url(url, gid, segundos=120):
                 f.write(chunk)
         return str(dest)
     if not shutil.which("yt-dlp"):
-        raise OSError(tr("Para enlaces de YouTube y otros sitios instala yt-dlp: {comando}", comando="sudo pacman -S yt-dlp"))
+        raise OSError(tr("Para enlaces de YouTube y otros sitios instala yt-dlp: {comando}", comando=plataforma.comando_instalar("yt-dlp")))
     for viejo in VIDEOS_DIR.glob(f"{gid}.*"):
         viejo.unlink()
     r = subprocess.run(["yt-dlp", "-q", "--no-playlist", "-f", "bv*[height<=1080][vcodec^=av01]/bv*[height<=1080]",

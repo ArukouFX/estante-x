@@ -21,6 +21,10 @@ from . import idiomas
 from .rutas import DATA_DIR, MINIATURAS_DIR, WEB_DIR, load_json, save_json
 
 SESIONES_FILE = DATA_DIR / "remoto_sesiones.json"
+# descubrimiento: las aplicaciones del control remoto envían PREGUNTA por difusión UDP a este
+# puerto y cada Estante X activo responde con su nombre y el puerto del control remoto
+PUERTO_DESCUBRIR = 8764
+PREGUNTA = b"ESTANTE-X?"
 
 
 def ip_local():
@@ -67,6 +71,7 @@ class Remoto(QObject):
         super().__init__(parent)
         self.datos = datos
         self.server = None
+        self.faro = None
         self.pin = ""
         self.sesiones = set()
         self.fallos = []
@@ -191,8 +196,39 @@ class Remoto(QObject):
         self.server = ThreadingHTTPServer(("0.0.0.0", int(puerto)), Handler)
         self.server.daemon_threads = True
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self._iniciar_faro(int(puerto))
+
+    def _iniciar_faro(self, puerto):
+        """Responde a las aplicaciones que buscan Estante X en la red."""
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(("0.0.0.0", PUERTO_DESCUBRIR))
+        except OSError:
+            return                     # otro Estante X ya responde en este equipo
+        sock.settimeout(1)
+        self.faro = sock
+        respuesta = json.dumps({"app": "estante-x", "nombre": socket.gethostname(),
+                                "puerto": puerto}).encode()
+
+        def bucle():
+            while self.faro is sock:
+                try:
+                    datos, origen = sock.recvfrom(64)
+                except socket.timeout:
+                    continue
+                except OSError:
+                    break
+                if datos.strip() == PREGUNTA:
+                    try:
+                        sock.sendto(respuesta, origen)
+                    except OSError:
+                        pass
+            sock.close()
+        threading.Thread(target=bucle, daemon=True).start()
 
     def detener(self):
+        self.faro = None
         if self.server:
             self.server.shutdown()
             self.server.server_close()
@@ -206,3 +242,34 @@ class Remoto(QObject):
     def cambio(self):
         """Avisa a los moviles conectados que la lista de juegos cambio."""
         self.version += 1
+
+
+def buscar(espera=1.5, puerto=PUERTO_DESCUBRIR):
+    """Busca equipos con Estante X en la red de casa. Devuelve [{nombre, ip, puerto}]."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    sock.settimeout(0.3)
+    encontrados = {}
+    try:
+        for destino in ("255.255.255.255", "127.0.0.1"):
+            try:
+                sock.sendto(PREGUNTA, (destino, puerto))
+            except OSError:
+                pass
+        fin = time.time() + espera
+        while time.time() < fin:
+            try:
+                datos, (ip, _) = sock.recvfrom(512)
+                d = json.loads(datos)
+            except (socket.timeout, ValueError):
+                continue
+            except OSError:
+                break
+            if d.get("app") == "estante-x":
+                if ip == "127.0.0.1":
+                    ip = ip_local()
+                encontrados[(ip, d["puerto"])] = {"nombre": d.get("nombre", ip), "ip": ip,
+                                                  "puerto": int(d["puerto"])}
+    finally:
+        sock.close()
+    return list(encontrados.values())

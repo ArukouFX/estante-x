@@ -5,3 +5,5 @@ __pycache__/
 /src/
 *.pkg.tar.zst
 .venv/
+/dist/
+/build/

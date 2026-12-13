@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Estante X عن بُعد</string>
+    <string name="elige">اختر الحاسوب الذي يعمل عليه Estante X. يجب تفعيل التحكم عن بُعد من الإعدادات.</string>
+    <string name="direccion">أو اكتب العنوان: 192.168.1.20:8765</string>
+    <string name="conectar">اتصال</string>
+    <string name="buscar">البحث مجددًا</string>
+    <string name="buscando">جارٍ البحث في الشبكة…</string>
+    <string name="nada">لم يُعثر على حاسوب. تحقّق من تفعيل التحكم عن بُعد ومن أن الجهازين على الشبكة نفسها، أو اكتب العنوان.</string>
+    <string name="encontrados">الأجهزة التي عُثر عليها: %1$d. انقر على أحدها للاتصال.</string>
+    <string name="sin_conexion">تعذّر الاتصال بـ %1$s</string>
+</resources>

@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
-# Prepara la PC (Arch) para jugar a distancia con Sunshine y Moonlight, y para grabar clips.
+# Prepara la PC para jugar a distancia con Sunshine y Moonlight, y para grabar clips.
+# Funciona en Arch y derivadas (pacman + AUR) y en Debian, Ubuntu, KDE neon y derivadas (apt).
 # Uso: ./herramientas/instalar-streaming.sh
 set -euo pipefail
+
+if command -v pacman >/dev/null; then SISTEMA=arch
+elif command -v apt-get >/dev/null; then SISTEMA=debian
+else echo "Este script es para Arch o Debian y derivadas."; exit 1; fi
+
+instalar() {   # instalar paquete...
+    if [[ $SISTEMA == arch ]]; then sudo pacman -S --needed --noconfirm "$@"
+    else sudo apt-get install -y "$@"; fi
+}
 
 AUR=""
 for h in yay paru; do command -v "$h" >/dev/null && AUR="$h" && break; done
@@ -9,12 +19,26 @@ for h in yay paru; do command -v "$h" >/dev/null && AUR="$h" && break; done
 echo "==> Sunshine (servidor de streaming)"
 if command -v sunshine >/dev/null; then
     echo "Sunshine ya está instalado."
-elif [[ -n "$AUR" ]]; then
+elif [[ $SISTEMA == arch && -n "$AUR" ]]; then
     echo "yay o paru te mostrarán los archivos del paquete: pulsa q para cerrar el visor y continuar."
     "$AUR" -S --needed sunshine-bin
-else
+elif [[ $SISTEMA == arch ]]; then
     echo "No encontré yay ni paru. Instala Sunshine desde el AUR (paquete sunshine-bin) y vuelve a ejecutar este script."
     exit 1
+else
+    # paquete oficial de LizardByte para la versión de Debian o Ubuntu en uso
+    . /etc/os-release
+    if [[ -n "${UBUNTU_CODENAME:-}" ]]; then BASE="ubuntu-$VERSION_ID"   # Ubuntu, KDE neon, Mint...
+    else BASE="debian-${VERSION_CODENAME:-bookworm}"; fi
+    URL="https://github.com/LizardByte/Sunshine/releases/latest/download/sunshine-${BASE}-amd64.deb"
+    echo "Descargando $URL"
+    TMP="$(mktemp --suffix=.deb)"
+    if curl -fL "$URL" -o "$TMP"; then
+        sudo apt-get install -y "$TMP"
+    else
+        echo "No hay paquete de Sunshine para $BASE. Descárgalo a mano desde https://github.com/LizardByte/Sunshine/releases"
+        exit 1
+    fi
 fi
 
 echo "==> Permiso de captura de pantalla (KMS) para Sunshine"
@@ -26,7 +50,7 @@ else
 fi
 
 echo "==> Descubrimiento automático en la red (Avahi)"
-sudo pacman -S --needed avahi nss-mdns
+if [[ $SISTEMA == arch ]]; then instalar avahi nss-mdns; else instalar avahi-daemon libnss-mdns; fi
 sudo systemctl enable --now avahi-daemon
 
 echo "==> Sunshine como servicio de tu sesión"
@@ -73,11 +97,17 @@ fi
 read -r -p "¿Instalar también gpu-screen-recorder para los clips? [S/n] " r
 if [[ ! "$r" =~ ^[nN]$ ]]; then
     # un fallo aquí no debe detener el resto: los clips son opcionales
-    if [[ -n "$AUR" ]]; then
+    if [[ $SISTEMA == arch && -n "$AUR" ]]; then
         "$AUR" -S --needed gpu-screen-recorder ||
             echo "No se pudo instalar gpu-screen-recorder. Actualiza con «sudo pacman -Syu» y reintenta."
+    elif [[ $SISTEMA == debian ]]; then
+        # Debian y Ubuntu no lo traen: se usa la versión de Flathub
+        instalar flatpak || true
+        sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+        sudo flatpak install -y flathub com.dec05eba.gpu_screen_recorder ||
+            echo "No se pudo instalar gpu-screen-recorder desde Flathub."
     fi
-    sudo pacman -S --needed ffmpeg || true
+    instalar ffmpeg || true
 fi
 
 

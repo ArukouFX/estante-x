@@ -6,9 +6,9 @@
 
 > यह अनुवाद स्पेनिश मैनुअल से अपने आप बनाया गया है और इसमें गलतियाँ हो सकती हैं। अगर हिंदी आपकी मातृभाषा है, तो सुधार का बहुत स्वागत है: GitHub पर issue या pull request खोलें। सोर्स कोड, फ़ाइलों और फ़ोल्डरों के नाम स्पेनिश में हैं।
 
-Linux के लिए एक गेम लॉन्चर, जो आपकी लाइब्रेरी को 3D शेल्फ़ पर दिखाता है। यह Steam, Lutris, Heroic (Epic, GOG, Amazon), एमुलेटर और आपके अपने एक्ज़िक्यूटेबल के गेम एक जगह लाता है; आपके खेल का हिसाब रखता है, उपलब्धियों और साप्ताहिक चुनौतियों से इनाम देता है, कंट्रोलर से स्क्रीनशॉट और क्लिप सहेजता है, फ़ोन से चलाया जा सकता है और Moonlight के ज़रिए दूसरे कंप्यूटर से खेलने देता है। घर के हर व्यक्ति की अपनी प्रोफ़ाइल होती है, अपनी प्रगति, नोट्स और भाषा के साथ: इंटरफ़ेस स्पेनिश, अंग्रेज़ी, मंदारिन चीनी, हिंदी, अरबी, फ़्रेंच, ब्राज़ीली पुर्तगाली, जापानी और रूसी में उपलब्ध है।
+Linux और Windows के लिए एक गेम लॉन्चर, जो आपकी लाइब्रेरी को 3D शेल्फ़ पर दिखाता है। यह Steam, Lutris, Heroic (Epic, GOG, Amazon), एमुलेटर और आपके अपने एक्ज़िक्यूटेबल के गेम एक जगह लाता है; आपके खेल का हिसाब रखता है, उपलब्धियों और साप्ताहिक चुनौतियों से इनाम देता है, कंट्रोलर से स्क्रीनशॉट और क्लिप सहेजता है, फ़ोन से चलाया जा सकता है और Moonlight के ज़रिए दूसरे कंप्यूटर से खेलने देता है। घर के हर व्यक्ति की अपनी प्रोफ़ाइल होती है, अपनी प्रगति, नोट्स और भाषा के साथ: इंटरफ़ेस स्पेनिश, अंग्रेज़ी, मंदारिन चीनी, हिंदी, अरबी, फ़्रेंच, ब्राज़ीली पुर्तगाली, जापानी और रूसी में उपलब्ध है।
 
-इसे KDE Plasma वाले Arch Linux के लिए बनाया गया है, लेकिन यह Python 3.10 या नए और Qt 6 वाले किसी भी डिस्ट्रीब्यूशन पर चलता है।
+इसे KDE Plasma वाले Arch Linux के लिए बनाया गया है और यह Python 3.10 या नए संस्करण और Qt 6 वाले किसी भी डिस्ट्रीब्यूशन पर चलता है; Debian और Ubuntu के लिए `.deb` पैकेज उपलब्ध है। Windows संस्करण तैयार है, लेकिन अभी किसी असली कंप्यूटर पर इसका परीक्षण नहीं हुआ है। रिमोट कंट्रोल के लिए Android, Linux और Windows ऐप हैं।
 
 ![शेल्फ़](capturas/estanteria.jpg)
 
@@ -44,7 +44,7 @@ Linux के लिए एक गेम लॉन्चर, जो आपकी 
 | ![प्रोफ़ाइल चुनें](capturas/perfiles.jpg) शुरू में प्रोफ़ाइल चुनना | ![प्रोफ़ाइल PIN](capturas/pin.jpg) हर प्रोफ़ाइल के लिए वैकल्पिक PIN |
 | ![शोकेस](capturas/vitrina.jpg) शोकेस व्यू: खुला डिब्बा और डिस्क | ![नोट और अवधि](capturas/nota-y-duracion.jpg) गेम का नोट और पूरा करने का समय |
 | ![नए गेम](capturas/nuevos.jpg) मिले नए गेम, आपकी मर्ज़ी से | ![मौसमी सजावट](capturas/temporada.jpg) मौसमी सजावट (हैलोवीन) |
-| ![शुरुआती एनिमेशन](capturas/arranque.jpg) शुरुआती एनिमेशन | |
+| ![शुरुआती एनिमेशन](capturas/arranque.jpg) शुरुआती एनिमेशन | <img src="capturas/remoto-escritorio.png" width="260" alt="Estante X रिमोट"> Estante X रिमोट: दूसरे कंप्यूटर से पीसी चुनना |
 | ![प्रति गेम परफ़ॉर्मेंस](capturas/rendimiento.png) प्रति गेम परफ़ॉर्मेंस | <img src="capturas/control-remoto.png" width="260" alt="फ़ोन से रिमोट कंट्रोल"> फ़ोन से रिमोट कंट्रोल |
 
 ## इंस्टॉलेशन
@@ -55,6 +55,7 @@ Linux के लिए एक गेम लॉन्चर, जो आपकी 
 |---|---|
 | Python 3.10 या नया | Estante X चलाने के लिए |
 | PyQt6 और PyQt6-WebEngine | विंडो, शेल्फ़ और ब्राउज़र |
+| psutil और Pillow (केवल Windows, इंस्टॉलर में शामिल) | चल रहे गेम पर नज़र रखना और स्क्रीनशॉट लेना |
 
 | वैकल्पिक | किसलिए |
 |---|---|
@@ -99,6 +100,29 @@ makepkg -si
 
 इस स्थिति में `makepkg -si` दोबारा चलाकर या अपने AUR हेल्पर से अपडेट करें।
 
+### .deb पैकेज (Debian, Ubuntu, KDE neon)
+
+[रिलीज़ पेज](https://github.com/ArukouFX/estante-x/releases) से `estante-x_<संस्करण>_all.deb` डाउनलोड करें और इंस्टॉल करें:
+
+```bash
+sudo apt install ./estante-x_0.8.0_all.deb
+```
+
+यह सिस्टम की Qt निर्भरताएँ इंस्टॉल करता है और मेनू में **Estante X** और **Estante X रिमोट** जोड़ता है। अपडेट करने के लिए नए संस्करण का `.deb` इंस्टॉल करें। ख़ुद बनाने के लिए: `./herramientas/construir-deb.sh` (परिणाम `dist/` में मिलेगा)।
+
+### Windows (परीक्षण नहीं हुआ)
+
+> Windows संस्करण तैयार है, लेकिन अभी किसी असली कंप्यूटर पर इसका परीक्षण नहीं हुआ है। अगर आप इसे आज़माते हैं, तो issue में बताएँ कि क्या चलता है और क्या नहीं।
+
+[रिलीज़ पेज](https://github.com/ArukouFX/estante-x/releases) से `EstanteX-<संस्करण>-Windows.exe` डाउनलोड करके चलाएँ। इंस्टॉलर Start मेनू में **Estante X** और **Estante X रिमोट** जोड़ता है और, विकल्प चुनने पर, साइन इन करते समय Estante X खोलता है।
+
+Linux से अंतर:
+
+- कंट्रोलर XInput से पढ़ा जाता है (Xbox और संगत कंट्रोलर); बीच वाले बटन के साथ संयोजन वैसे ही काम करते हैं।
+- स्क्रीनशॉट Estante X ख़ुद लेता है। क्लिप के लिए ffmpeg (`winget install ffmpeg`) चाहिए, जो स्क्रीन को 5 सेकंड के हिस्सों में रिकॉर्ड करता है।
+- Steam, Heroic और RetroArch को उनके Windows फ़ोल्डरों में खोजा जाता है। Lutris, GameMode, MangoHud और gamescope Windows पर उपलब्ध नहीं हैं।
+- सोर्स कोड से: Python 3.12 इंस्टॉल करें, `pip install PyQt6 PyQt6-WebEngine psutil Pillow` चलाएँ, फिर `python -m estante_x --ventana`। इंस्टॉलर `pyinstaller herramientas/windows/estante-x.spec` से बनता है और फिर Inno Setup से `herramientas/windows/estante-x.iss` कंपाइल होता है।
+
 ### बिना इंस्टॉल किए
 
 ```bash
@@ -110,9 +134,11 @@ cd estante-x
 ### अनइंस्टॉल
 
 ```bash
-rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.config/autostart/estante-x.desktop
+rm -f ~/.local/bin/estante-x ~/.local/share/applications/estante-x.desktop ~/.local/share/applications/estante-x-remoto.desktop ~/.config/autostart/estante-x.desktop
 rm -rf ~/.config/estante-x ~/.local/share/estante-x   # इससे आपका कैटलॉग, प्रगति और स्क्रीनशॉट भी हट जाते हैं
 ```
+
+`.deb` पैकेज के लिए: `sudo apt remove estante-x`। Windows पर: **Settings > Apps > Estante X > Uninstall**।
 
 ## शुरुआत
 
@@ -343,6 +369,15 @@ Moonlight में **Estante X** और हर गेम अपने कवर
 
 संवेदनशील काम के लिए दोबारा टैप करना पड़ता है। फ़ोन के ब्राउज़र में “होम स्क्रीन पर जोड़ें” से यह ऐप की तरह रहता है। 5 गलत प्रयासों के बाद PIN एक मिनट के लिए लॉक हो जाता है। **PIN बदलें** पहले से जुड़े डिवाइसों को हटा देता है। यह सिर्फ़ घर के नेटवर्क के लिए है: इसे इंटरनेट पर न खोलें।
 
+#### रिमोट कंट्रोल ऐप
+
+ब्राउज़र के अलावा ऐसे ऐप भी हैं जो घर के उन पीसी को अपने-आप ढूँढ लेते हैं जिनमें रिमोट कंट्रोल चालू है:
+
+- **Android**: [रिलीज़ पेज](https://github.com/ArukouFX/estante-x/releases) से `EstanteX-Remoto.apk` इंस्टॉल करें (Android 7 या नया; अज्ञात स्रोतों से ऐप इंस्टॉल करने की अनुमति देनी होगी)।
+- **Linux और Windows**: **Estante X रिमोट** Estante X के साथ आता है, ऐप मेनू में या `estante-x --remoto` से। उदाहरण के लिए, लैपटॉप से बैठक वाले पीसी को चलाया जा सकता है।
+
+अगर एक ही पीसी मिले तो सीधे जुड़ जाता है; कई हों तो सूची से चुनें या पता लिखें। अगली बार यह पिछली बार इस्तेमाल किए गए पीसी पर लौटता है। हर डिवाइस पर PIN सिर्फ़ एक बार पूछा जाता है। **Esc** (Android पर Back) सूची पर लौटाता है। खोज के लिए पोर्ट **8764/UDP** इस्तेमाल होता है: अगर पीसी न दिखे, तो पीसी के फ़ायरवॉल में इसे अनुमति दें।
+
 ### भाषाएँ
 
 अगर सिस्टम की भाषा उपलब्ध है, तो Estante X उसी का इस्तेमाल करता है: Español, English, 中文（普通话）, हिन्दी, العربية, Français, Português (Brasil), 日本語 और Русский। इसे **सेटिंग्स > रूप > भाषा** में बदलें; यह हर प्रोफ़ाइल की अपनी होती है, इसलिए घर के हर व्यक्ति की अलग भाषा हो सकती है। बदलते ही इंटरफ़ेस तुरंत फिर से लोड होता है।
@@ -411,6 +446,8 @@ Moonlight में **Estante X** और हर गेम अपने कवर
 
 ये सभी पढ़ने योग्य JSON फ़ाइलें हैं; Estante X बंद होने पर इन्हें संपादित किया जा सकता है।
 
+Windows पर `~/.config/estante-x` का मतलब `%APPDATA%\estante-x` और `~/.local/share/estante-x` का मतलब `%LOCALAPPDATA%\estante-x` है।
+
 ## Estante X में बदलाव कैसे करें
 
 ### यह कैसे बना है
@@ -431,11 +468,13 @@ estante_x/
   arte.py           डाउनलोड कतार: Steam डेटा, Heroic कवर और libretro
   partidas.py       परफ़ॉर्मेंस वाली अंतिम कमांड, और प्रोसेस पर नज़र रखने वाली Partida क्लास
   progreso.py       सत्र, उपलब्धियाँ (LOGROS_JUEGO और LOGROS_GENERALES), स्तर और आँकड़े
-  mando.py          evdev से कंट्रोलर पढ़ना और स्क्रीनशॉट
-  clips.py          gpu-screen-recorder से क्लिप, सफ़ाई और जगह की सीमा
+  mando.py          evdev (Linux) या XInput (Windows) से कंट्रोलर पढ़ना और स्क्रीनशॉट
+  clips.py          gpu-screen-recorder (Linux) या हिस्सों में ffmpeg (Windows) से क्लिप, सफ़ाई और जगह की सीमा
   streaming.py      Sunshine से जुड़ाव और Wake-on-LAN का डेटा
   qr.py             अपना QR कोड जनरेटर
   remoto.py         रिमोट कंट्रोल का HTTP सर्वर
+  cliente.py        Estante X रिमोट ऐप (estante-x --remoto)
+  plataforma.py     सिस्टमों के बीच अंतर: फ़ोल्डर, प्रोसेस, फ़ाइलें खोलना और इंस्टॉल कमांड
   navegador.py      अपनी बार के बिना इन-बिल्ट ब्राउज़र
   dialogos.py       Qt डायलॉग: गेम, सेटिंग्स और ROM
   web/
@@ -447,7 +486,8 @@ estante_x/
     idioma.js       T(), तारीख और संख्या के प्रारूप, और स्थिर टेक्स्ट का अनुवाद
     iconos.js       SVG आइकन
     remoto.html     फ़ोन का पेज
-herramientas/       स्ट्रीमिंग की इंस्टॉलेशन (PC और लैपटॉप) और अनुवाद के लिए textos.py
+herramientas/       स्ट्रीमिंग, .deb पैकेज, APK, Windows इंस्टॉलर (windows/) और अनुवाद के लिए textos.py
+android/            Android के लिए रिमोट कंट्रोल ऐप (Java, बिना निर्भरता)
 tests/              स्वचालित परीक्षण
 .github/workflows/  हर बदलाव पर परीक्षण और संस्करण प्रकाशन
 ```
@@ -463,7 +503,8 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 - अपनी असली लाइब्रेरी को छुए बिना परखने के लिए परीक्षण वाला होम फ़ोल्डर इस्तेमाल करें: `HOME=/tmp/prueba ./estante-x --ventana`।
 - `web/` में बदलाव Estante X फिर से शुरू करने पर दिखते हैं।
 - परीक्षण: `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v`। GitHub हर बदलाव पर इन्हें चलाता है।
-- संस्करण: टैग पुश करने पर (`git tag v0.7.0 && git push --tags`), GitHub Arch पैकेज बनाता है और CHANGELOG के नोट्स के साथ संस्करण प्रकाशित करता है।
+- रिलीज़: टैग पुश करने पर (`git tag v0.8.0 && git push --tags`) GitHub Arch और Debian पैकेज, Windows इंस्टॉलर और Android APK बनाता है और CHANGELOG के नोट्स के साथ रिलीज़ प्रकाशित करता है।
+- GitHub के बिना Android APK: `./herramientas/construir-apk.sh` (Java 17 और `ANDROID_HOME` में Android SDK चाहिए; स्क्रिप्ट SDK लाइसेंस स्वीकार करने को कहती है)।
 
 ### Python और इंटरफ़ेस के बीच संचार
 
@@ -508,13 +549,14 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 
 ## रोडमैप
 
-- **0.8**: Windows और Debian पर Estante X, और इंस्टॉल होने वाले रिमोट कंट्रोल ऐप।
+- Sunshine और Moonlight से स्ट्रीमिंग में काली स्क्रीन की समस्या हल करना।
+- असली कंप्यूटरों पर Windows संस्करण का परीक्षण और सुधार।
 
 ## समस्या समाधान
 
 | समस्या | क्या करें |
 |---|---|
-| शुरू नहीं होता और `QtWebEngineWidgets` का ज़िक्र करता है | PyQt6-WebEngine इंस्टॉल करें (Arch पर `python-pyqt6-webengine`)। |
+| शुरू नहीं होता और `QtWebEngineWidgets` का ज़िक्र करता है | PyQt6-WebEngine इंस्टॉल करें (Arch पर `python-pyqt6-webengine`, Debian पर `python3-pyqt6.qtwebengine`)। |
 | स्क्रीनशॉट का संयोजन कुछ नहीं करता | `python-evdev` इंस्टॉल करें। जाँचें कि आपका यूज़र `/dev/input/event*` पढ़ सकता है: आम तौर पर सक्रिय सत्र को कंट्रोलर की अनुमति होती है। |
 | «स्क्रीनशॉट नहीं लिया जा सका» | `spectacle` (KDE) या `grim` (wlroots) इंस्टॉल करें। |
 | गेम बंद होने पर Estante X अपने आप नहीं लौटता | ऐसा तब होता है जब वह गेम की प्रोसेस नहीं पहचानता। इसे सिस्टम ट्रे से खोलें और गेम का स्रोत बताते हुए issue खोलें। |
@@ -528,6 +570,9 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 | Steam की उपलब्धियाँ नहीं दिखतीं | कुंजी जाँचें और देखें कि आपकी Steam प्रोफ़ाइल में गेम विवरण सार्वजनिक हों। |
 | पृष्ठभूमि वीडियो नहीं दिखता | WebM फ़ाइलें (VP9 या AV1) इस्तेमाल करें; Qt WebEngine के कुछ संस्करणों में H.264 नहीं होता। Steam ट्रेलर AV1 में सहेजा जाता है। |
 | चीनी, जापानी, हिंदी या अरबी टेक्स्ट डिब्बों जैसा दिखता है | `noto-fonts` और `noto-fonts-cjk` इंस्टॉल करें (Debian पर `fonts-noto-core` और `fonts-noto-cjk`)। |
+| रिमोट कंट्रोल ऐप पीसी नहीं ढूँढ पाता | जाँचें कि रिमोट कंट्रोल चालू है और पीसी के फ़ायरवॉल में पोर्ट 8764/UDP और रिमोट कंट्रोल का पोर्ट (डिफ़ॉल्ट 8765/TCP) अनुमत करें। पता ख़ुद भी लिख सकते हैं। |
+| Windows चेतावनी देता है कि इंस्टॉलर भरोसेमंद नहीं है | इंस्टॉलर पर हस्ताक्षर नहीं है। **More info > Run anyway** दबाएँ। |
+| Windows पर क्लिप रिकॉर्ड नहीं होते | ffmpeg (`winget install ffmpeg`) इंस्टॉल करें और Estante X फिर से शुरू करें। |
 | इंटरफ़ेस बहुत छोटा या बहुत बड़ा दिखता है | सेटिंग्स > रूप में आकार बदलें। |
 
 ## लाइसेंस

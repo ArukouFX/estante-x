@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Estante X Remoto
+GenericName=Control remoto de Estante X
+Comment=Maneja Estante X desde otro equipo de la casa
+Exec=estante-x --remoto
+Icon=estante-x
+Categories=Game;Network;
+Keywords=remoto;control;juegos;
