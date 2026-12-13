@@ -30,8 +30,19 @@ sudo pacman -S --needed avahi nss-mdns
 sudo systemctl enable --now avahi-daemon
 
 echo "==> Sunshine como servicio de tu sesión"
-systemctl --user enable --now sunshine
-systemctl --user restart sunshine
+# según la versión del paquete, el servicio se llama de una u otra forma
+systemctl --user daemon-reload
+SERV=""
+for s in app-dev.lizardbyte.app.Sunshine sunshine; do
+    if systemctl --user cat "$s.service" >/dev/null 2>&1; then SERV="$s"; break; fi
+done
+if [[ -n "$SERV" ]]; then
+    systemctl --user enable --now "$SERV.service"
+    systemctl --user restart "$SERV.service"
+    echo "Servicio $SERV en marcha."
+else
+    echo "No encontré el servicio de Sunshine. Puedes abrirlo a mano con: sunshine"
+fi
 
 echo "==> Encendido a distancia (Wake-on-LAN)"
 CON="$(nmcli -t -f NAME,TYPE connection show --active 2>/dev/null | awk -F: '$2 ~ /ethernet/ {print $1; exit}')"
