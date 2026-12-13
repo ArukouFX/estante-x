@@ -4,7 +4,7 @@ Launcher de juegos para Linux con tu biblioteca en una estantería 3D. Reúne ju
 
 Está pensado para Arch Linux con KDE Plasma, pero funciona en cualquier distribución con Python 3.10 o superior y Qt 6.
 
-![Estantería](docs/capturas/estanteria.png)
+![Estantería](docs/capturas/estanteria.jpg)
 
 > Las capturas usan juegos ficticios con portadas generadas para la demostración.
 
@@ -24,13 +24,13 @@ Está pensado para Arch Linux con KDE Plasma, pero funciona en cualquier distrib
 
 | | |
 |---|---|
-| ![Tema neón](docs/capturas/tema-neon.png) Tema neón | ![Tema minimalista de día](docs/capturas/tema-minimalista.png) Tema minimalista, ambiente de día |
-| ![Madera al atardecer](docs/capturas/tema-madera-atardecer.png) Madera al atardecer | ![Menú del juego](docs/capturas/menu-juego.png) Menú del juego, manejable con el mando |
-| ![Logros](docs/capturas/logros.png) Logros y niveles | ![Estadísticas](docs/capturas/estadisticas.png) Estadísticas |
-| ![Galería](docs/capturas/galeria.png) Galería de capturas enmarcadas | ![Captura enmarcada](docs/capturas/captura-enmarcada.png) Visor de una captura |
-| ![Pantalla de carga](docs/capturas/pantalla-de-carga.png) Pantalla de carga | ![Aviso de logro](docs/capturas/aviso-logro.png) Aviso de logro desbloqueado |
-| ![Teclado en pantalla](docs/capturas/teclado.png) Teclado en pantalla | ![Menú rápido](docs/capturas/menu-rapido.png) Menú rápido del mando |
-| ![Navegador integrado](docs/capturas/navegador.png) Navegador integrado con pestañas | ![Ajustes](docs/capturas/ajustes.png) Ajustes |
+| ![Tema neón](docs/capturas/tema-neon.jpg) Tema neón | ![Tema minimalista de día](docs/capturas/tema-minimalista.jpg) Tema minimalista, ambiente de día |
+| ![Madera al atardecer](docs/capturas/tema-madera-atardecer.jpg) Madera al atardecer | ![Menú del juego](docs/capturas/menu-juego.jpg) Menú del juego, manejable con el mando |
+| ![Logros](docs/capturas/logros.jpg) Logros y niveles | ![Estadísticas](docs/capturas/estadisticas.jpg) Estadísticas |
+| ![Galería](docs/capturas/galeria.jpg) Galería de capturas enmarcadas | ![Captura enmarcada](docs/capturas/captura-enmarcada.jpg) Visor de una captura |
+| ![Pantalla de carga](docs/capturas/pantalla-de-carga.jpg) Pantalla de carga | ![Aviso de logro](docs/capturas/aviso-logro.jpg) Aviso de logro desbloqueado |
+| ![Teclado en pantalla](docs/capturas/teclado.jpg) Teclado en pantalla | ![Menú rápido](docs/capturas/menu-rapido.jpg) Menú rápido del mando |
+| ![Navegador integrado](docs/capturas/navegador.jpg) Navegador integrado con pestañas | ![Ajustes](docs/capturas/ajustes.png) Ajustes |
 | ![Rendimiento por juego](docs/capturas/rendimiento.png) Rendimiento por juego | <img src="docs/capturas/control-remoto.png" width="260" alt="Control remoto desde el móvil"> Control remoto desde el móvil |
 
 ## Instalación

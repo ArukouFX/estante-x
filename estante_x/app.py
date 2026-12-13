@@ -1,12 +1,15 @@
 """Punto de entrada de Estante X."""
 
+import importlib
 import os
 import sys
 
-from PyQt6.QtWebEngineWidgets import QWebEngineView  # noqa: F401  (debe cargarse antes de QApplication)
 from PyQt6.QtWidgets import QApplication
 
 from . import rutas
+
+# Qt WebEngine debe cargarse antes de crear la QApplication
+importlib.import_module("PyQt6.QtWebEngineWidgets")
 
 
 def main():
