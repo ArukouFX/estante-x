@@ -56,6 +56,10 @@ def miniatura(gid, portada):
 class Remoto(QObject):
     jugar = pyqtSignal(str)
     captura = pyqtSignal()
+    clip = pyqtSignal()
+    cerrar = pyqtSignal()
+    energia = pyqtSignal(str)
+    mostrar = pyqtSignal()
 
     def __init__(self, parent, datos):
         """datos: funcion que devuelve (lista de juegos, nombre del juego en curso)."""
@@ -101,6 +105,12 @@ class Remoto(QObject):
                 if u.path == "/":
                     body = (WEB_DIR / "remoto.html").read_bytes()
                     return self._send(200, body, "text/html; charset=utf-8")
+                if u.path == "/manifest.webmanifest":
+                    body = json.dumps({
+                        "name": "Estante X", "short_name": "Estante X", "start_url": "/",
+                        "display": "standalone", "background_color": "#14100c", "theme_color": "#14100c",
+                        "icons": [{"src": "/icono.svg", "sizes": "any", "type": "image/svg+xml"}]}).encode()
+                    return self._send(200, body, "application/manifest+json")
                 if u.path in ("/logo.svg", "/icono.svg"):
                     body = (WEB_DIR / u.path[1:]).read_bytes()
                     return self._send(200, body, "image/svg+xml", {"Cache-Control": "max-age=86400"})
@@ -157,6 +167,18 @@ class Remoto(QObject):
                     return self._json({"ok": True})
                 if u.path == "/api/captura":
                     remoto.captura.emit()
+                    return self._json({"ok": True})
+                if u.path == "/api/clip":
+                    remoto.clip.emit()
+                    return self._json({"ok": True})
+                if u.path == "/api/cerrar":
+                    remoto.cerrar.emit()
+                    return self._json({"ok": True})
+                if u.path == "/api/mostrar":
+                    remoto.mostrar.emit()
+                    return self._json({"ok": True})
+                if u.path in ("/api/energia/suspender", "/api/energia/apagar", "/api/energia/reiniciar"):
+                    remoto.energia.emit(u.path.rsplit("/", 1)[1])
                     return self._json({"ok": True})
                 self._send(404)
 

@@ -157,6 +157,7 @@ function menuMas(ancla) {
     { t: "Copia de seguridad", i: "respaldo", sub: [
       { t: "Crear copia", i: "descargar", accion: () => py("respaldo", "crear") },
       { t: "Restaurar copia…", i: "regreso", accion: () => py("respaldo", "restaurar") }] },
+    { t: "Enviar biblioteca a Sunshine", i: "movil", accion: () => py("sunshine") },
     { t: "Buscar actualizaciones", i: "actualizar", accion: () => py("actualizar") },
   ], ancla);
 }
@@ -180,11 +181,13 @@ function menuRapido() {
     { t: "Añadir juego…", i: "mas", oculto: nav, accion: () => py("anadir") },
     { t: "Importar", i: "caja", oculto: nav, sub: menuImportar },
     "-",
+    { t: "Retos de la semana", i: "bandera", accion: () => py("pedir", "retos", "") },
+    { t: "¿A qué juego? (ruleta)", i: "dado", oculto: nav, accion: () => ruleta() },
     { t: "Estadísticas", i: "grafico", accion: () => py("pedir", "estadisticas", "") },
     { t: "Logros", i: "trofeo", accion: () => py("pedir", "logros", (actual() || {}).id || "") },
     { t: "Capturas del juego", i: "imagen", oculto: nav || !actual(), accion: () => py("pedir", "galeria", actual().id) },
     { t: "Tomar captura ahora", i: "camara", accion: () => py("tomarCaptura") },
-    { t: "Control remoto", i: "movil", oculto: !remotoInfo, accion: vistaRemoto },
+    { t: "Control remoto", i: "qr", accion: () => py("pedir", "remoto", "") },
     "-",
     { t: "Ajustes", i: "ajustes", accion: () => py("ajustes") },
     { t: "Energía", i: "energia", sub: itemsEnergia },
@@ -261,7 +264,7 @@ function tarjetaLogro(l) {
     <div style="flex:1;min-width:0"><div class="lt">${esc(l.titulo)}</div><div class="ld">${esc(l.desc)}</div>${p}${fecha}</div>
     <div class="lx">+${l.xp} XP</div></div>`;
 }
-const ICONOS_LOGRO = { play: "play", reloj: "reloj", corona: "corona", regreso: "regreso", llama: "llama",
+const ICONOS_LOGRO = { bandera: "bandera", play: "play", reloj: "reloj", corona: "corona", regreso: "regreso", llama: "llama",
   trofeo: "trofeo", estrella: "estrella", camara: "camara", estante: "estante", brujula: "brujula", luna: "luna", sol: "sol" };
 
 function vistaLogros(d) {
@@ -280,12 +283,20 @@ function vistaLogros(d) {
 /* ----- galeria ----- */
 function vistaGaleria(d) {
   let i = 0;
+  const medio = c => c.video
+    ? (c.poster ? `<img loading="lazy" src="${c.poster}">` : `<video src="${c.url}#t=1" preload="metadata" muted></video>`)
+    : `<img loading="lazy" src="${c.url}">`;
   const html = d.capturas.length ? `<div class="galeria">${d.capturas.map((c, k) => `
     <div class="cuadro" data-k="${k}"><div class="marco"><i class="esq1"></i><i class="esq2"></i>
-      <div class="paspartu"><img loading="lazy" src="${c.url}"></div></div>
-      ${c.steam ? '<span class="etq">Steam</span>' : ""}<div class="placa-c">${esc(c.fecha)}</div></div>`).join("")}</div>`
-    : `<div class="vacia"><b>Todavía no hay capturas de este juego</b>Mientras juegas, pulsa ${esc(d.combo)} en el mando para guardar una. Aparecerá aquí, enmarcada.</div>`;
-  const capa = vista(`Capturas · ${d.nombre}`, `${d.capturas.length} ${d.capturas.length === 1 ? "captura" : "capturas"} · A ver · X usar como fondo`, html, {
+      <div class="paspartu">${medio(c)}</div></div>
+      ${c.video ? `<span class="play">${icono("play")}</span>` : ""}
+      ${c.fav ? '<span class="fav-clip">Guardado</span>' : ""}
+      ${c.steam ? '<span class="etq">Steam</span>' : ""}<div class="placa-c">${c.video ? "Clip · " : ""}${esc(c.fecha)}</div></div>`).join("")}</div>`
+    : `<div class="vacia"><b>Todavía no hay capturas ni clips de este juego</b>Mientras juegas, pulsa ${esc(d.combo)} en el mando para guardar una captura, o ${esc(d.combo_clip)} para guardar los últimos segundos como clip.</div>`;
+  const nClips = d.capturas.filter(c => c.video).length, nFotos = d.capturas.length - nClips;
+  const sub = `${nFotos} ${nFotos === 1 ? "captura" : "capturas"} · ${nClips} ${nClips === 1 ? "clip" : "clips"}` +
+    (nClips && d.clips_dias ? ` · los clips se borran a los ${d.clips_dias} días salvo los guardados` : "");
+  const capa = vista(`Capturas y clips · ${d.nombre}`, sub, html, {
     tecla(b) {
       const cs = [...capa.el.querySelectorAll(".cuadro")];
       if (!cs.length) return false;
@@ -293,7 +304,7 @@ function vistaGaleria(d) {
       const mapa = { izq: -1, der: 1, arriba: -cols, abajo: cols };
       if (b in mapa) { i = Math.max(0, Math.min(cs.length - 1, i + mapa[b])); marcarC(cs); sonido("mover"); return true; }
       if (b === "a") { visor(d, i); return true; }
-      if (b === "x") { py("capturaAccion", "fondo", d.capturas[i].ruta, d.gid); return true; }
+      if (b === "x" && !d.capturas[i].video) { py("capturaAccion", "fondo", d.capturas[i].ruta, d.gid); return true; }
       return false;
     },
   });
@@ -313,12 +324,16 @@ function visor(d, i) {
   function pintar() {
     const c = d.capturas[i];
     borrar = false;
-    el.innerHTML = `<div class="marco"><i class="esq1"></i><i class="esq2"></i><div class="paspartu"><img src="${c.url}"></div>
-      <div class="placa-c">${esc(d.nombre)} · ${esc(c.fecha)}</div></div>
+    const m = c.video ? `<video src="${c.url}" controls autoplay></video>` : `<img src="${c.url}">`;
+    el.innerHTML = `<div class="marco"><i class="esq1"></i><i class="esq2"></i><div class="paspartu">${m}</div>
+      <div class="placa-c">${esc(d.nombre)} · ${c.video ? "Clip · " : ""}${esc(c.fecha)}</div></div>
       <div class="acciones-v">
         <button class="btn" data-a="izq">${icono("izq")}</button>
-        <button class="btn" data-a="fondo">Usar como fondo <span class="xb x">X</span></button>
-        <button class="btn" data-a="carpeta">Abrir carpeta</button>
+        ${c.video ? `<button class="btn" data-a="favclip">${c.fav ? "No conservar" : "Conservar siempre"} <span class="xb x">X</span></button>
+          <button class="btn" data-a="youtube">${icono("subir", 'style="width:14px;height:14px;vertical-align:-2px"')} Subir a YouTube</button>
+          <button class="btn" data-a="subido">Ya lo subí: borrar copia</button>`
+        : `<button class="btn" data-a="fondo">Usar como fondo <span class="xb x">X</span></button>`}
+        ${c.video ? `<button class="btn" data-a="reproductor">Ver en el reproductor</button>` : `<button class="btn" data-a="carpeta">Abrir carpeta</button>`}
         ${c.steam ? "" : `<button class="btn" data-a="borrar">Eliminar <span class="xb y">Y</span></button>`}
         <button class="btn" data-a="der">${icono("der")}</button>
         <button class="btn" data-a="cerrar">Cerrar <span class="xb b">B</span></button></div>`;
@@ -328,7 +343,8 @@ function visor(d, i) {
     const c = d.capturas[i];
     if (a === "izq" || a === "der") { i = (i + (a === "izq" ? -1 : 1) + d.capturas.length) % d.capturas.length; pintar(); sonido("mover"); }
     else if (a === "fondo") py("capturaAccion", "fondo", c.ruta, d.gid);
-    else if (a === "carpeta") py("capturaAccion", "carpeta", c.ruta, d.gid);
+    else if (a === "favclip" || a === "youtube" || a === "subido") { py("capturaAccion", a, c.ruta, d.gid); capa.cerrar(); }
+    else if (a === "carpeta" || a === "reproductor") py("capturaAccion", a, c.ruta, d.gid);
     else if (a === "borrar" && !c.steam) {
       if (!borrar) { borrar = true; el.querySelector('[data-a="borrar"]').firstChild.textContent = "Pulsa otra vez para eliminar "; return; }
       py("capturaAccion", "borrar", c.ruta, d.gid);
@@ -338,7 +354,7 @@ function visor(d, i) {
   const capa = {
     el,
     tecla(b) {
-      const m = { izq: "izq", der: "der", x: "fondo", y: "borrar", b: "cerrar", a: "cerrar" };
+      const m = { izq: "izq", der: "der", x: d.capturas[i].video ? "favclip" : "fondo", y: "borrar", b: "cerrar", a: "cerrar" };
       if (m[b]) accion(m[b]);
       return true;
     },
@@ -348,14 +364,74 @@ function visor(d, i) {
   pintar();
 }
 
-function vistaRemoto() {
-  if (!remotoInfo) return;
-  vista("Control remoto", "Abre esta dirección en el navegador del móvil o la laptop, conectados a la misma red", `
-    <div style="text-align:center;padding:40px 0">
-      <div class="sub">Dirección</div><div class="remoto-url">${esc(remotoInfo.url)}</div>
-      <div class="sub" style="margin-top:30px">PIN</div><div class="remoto-pin">${esc(remotoInfo.pin)}</div>
-      <div class="sub" style="margin-top:30px">Desde allí puedes abrir juegos y tomar capturas. El PIN se cambia en Ajustes.</div>
-    </div>`);
+function vistaRemoto(d) {
+  d = d || remotoInfo;
+  if (!d) return py("pedir", "remoto", "");
+  vista("Control remoto", "Escanea el código con el móvil, conectado a la misma red de casa", `
+    <div class="qr-caja"><div class="qr">${d.qr || ""}</div>
+      <div><div class="sub">Dirección</div><div class="remoto-url">${esc(d.url)}</div>
+        <div class="sub" style="margin-top:26px">PIN</div><div class="remoto-pin">${esc(d.pin)}</div>
+        <div class="sub" style="margin-top:26px;line-height:1.6">Desde el móvil puedes abrir juegos, tomar capturas y clips,
+          cerrar el juego en curso y suspender o apagar la PC. En el navegador del móvil, «Añadir a pantalla de inicio»
+          lo deja como una aplicación. El PIN se cambia en Ajustes.</div></div></div>`);
+}
+
+/* ----- retos de la semana ----- */
+function fmtMeta(r, v) {
+  if (["pendientes", "regreso", "larga"].includes(r.tipo)) {
+    const h = x => x >= 3600 ? `${(x / 3600).toFixed(1)} h` : `${Math.round(x / 60)} min`;
+    return `${h(v)} de ${h(r.meta)}`;
+  }
+  return `${v} de ${r.meta}`;
+}
+function vistaRetos(d) {
+  const html = d.lista.map(r => `<div class="reto ${r.hecho ? "hecho" : ""}">
+      <div class="medalla">${icono(r.hecho ? "check" : "bandera")}</div>
+      <div style="flex:1;min-width:0"><div class="rt">${esc(r.titulo)}</div><div class="rd">${esc(r.desc)}</div>
+        <div class="rb"><div style="width:${r.avance / r.meta * 100}%"></div></div>
+        <div class="rd">${r.hecho ? "Cumplido" : fmtMeta(r, r.avance)}</div></div>
+      <div class="rx">+${r.xp} XP<small>${r.hecho ? "" : "pendiente"}</small></div></div>`).join("");
+  vista("Retos de la semana", `${d.hechos} de ${d.total} cumplidos · ${d.dias === 1 ? "queda 1 día" : `quedan ${d.dias} días`} · cada lunes hay retos nuevos`,
+    html + `<div class="sub" style="margin-top:8px">Los retos se eligen según tu biblioteca: pendientes, juegos olvidados y los que tienes en curso.</div>`);
+}
+
+/* ----- ruleta ----- */
+function ruleta() {
+  if (!filas.length || ocupado || enCarga) return;
+  EX.cerrarVistas();
+  let f = filas.findIndex(x => x.etiqueta.startsWith("Pendientes"));
+  if (f < 0) f = filas.findIndex(x => x.etiqueta.startsWith("Todos"));
+  if (f < 0) f = 0;
+  const n = filas[f].juegos.length;
+  if (n < 2) return;
+  ocupado = true;
+  const aviso = crear("div", "", filas[f].etiqueta.startsWith("Pendientes") ? "Ruleta de pendientes" : "Ruleta");
+  aviso.id = "ruleta-aviso";
+  document.body.appendChild(aviso);
+  sel = { f, i: sel.f === f ? sel.i : 0 };
+  ocupado = false; colocar(); ocupado = true;
+  const pasos = n * 2 + Math.floor(Math.random() * n);
+  let k = 0;
+  const paso = () => {
+    sel.i = (sel.i + 1) % n;
+    ocupado = false; colocar(); ocupado = true;
+    sonido("mover");
+    k++;
+    if (k < pasos) {
+      const t = k / pasos;
+      setTimeout(paso, 45 + Math.pow(t, 3) * 420);
+    } else {
+      ocupado = false;
+      aviso.remove();
+      fanfarria(false);
+      const j = actual();
+      setTimeout(() => menu([
+        { t: `Jugar ${j.nombre}`, i: "play", accion: lanzar },
+        { t: "Girar otra vez", i: "dado", accion: () => setTimeout(ruleta, 200) },
+      ], $("b-opciones"), { titulo: "La ruleta eligió" }), 500);
+    }
+  };
+  setTimeout(paso, 200);
 }
 
 /* ====================================================================== teclado en pantalla */
@@ -536,7 +612,9 @@ $("b-ajustes").onclick = () => py("ajustes");
 $("b-stats").onclick = () => py("pedir", "estadisticas", "");
 $("b-nivel").onclick = () => py("pedir", "logros", (actual() || {}).id || "");
 $("b-teclado").onclick = () => teclado.abrir(modo === "navegador" ? "url" : "buscar", modo === "navegador" ? "" : $("q").value);
-$("ic-remoto").onclick = vistaRemoto;
+$("ic-remoto").onclick = () => py("pedir", "remoto", "");
+$("b-retos").onclick = () => py("pedir", "retos", "");
+$("b-ruleta").onclick = () => ruleta();
 $("b-atras").onclick = () => py("navAccion", "atras");
 $("b-adelante").onclick = () => py("navAccion", "adelante");
 $("b-recargar").onclick = () => py("navAccion", "recargar");
@@ -617,6 +695,7 @@ addEventListener("keydown", e => {
   if (e.key === "Home" && !capas.length) { sel.i = 0; colocar(); }
   else if (e.key === "End" && !capas.length && filas[sel.f]) { sel.i = filas[sel.f].juegos.length - 1; colocar(); }
   else if ((e.key === "m" || e.key === "M") && !capas.length) py("alternarMusica");
+  else if ((e.key === "r" || e.key === "R") && !capas.length && modo === "estanteria") ruleta();
   else if ((e.key === "c" || e.key === "C") && !capas.length && actual()) py("pedir", "galeria", actual().id);
   else if (e.key === "Delete" && !capas.length && actual()) UI.menuJuego();
   else if (mapa[e.key]) entrada(mapa[e.key], false);
@@ -668,6 +747,12 @@ window.EX = {
     remotoInfo = a.remoto || null;
     $("ic-remoto").style.display = remotoInfo ? "" : "none";
   },
+  retos(v) {
+    $("retos-txt").textContent = `${v.hechos}/${v.total}`;
+    $("b-retos").classList.toggle("completos", v.total > 0 && v.hechos === v.total);
+    $("b-retos").title = `Retos de la semana: ${v.hechos} de ${v.total}`;
+  },
+  ruleta: () => ruleta(),
   progreso(n) {
     $("nivel-txt").textContent = `Nivel ${n.nivel}`;
     $("anillo").style.strokeDashoffset = 69.1 * (1 - n.frac);
@@ -685,12 +770,14 @@ window.EX = {
     if (tipo === "estadisticas") vistaEstadisticas(d);
     else if (tipo === "logros") vistaLogros(d);
     else if (tipo === "galeria") vistaGaleria(d);
+    else if (tipo === "retos") vistaRetos(d);
+    else if (tipo === "remoto") vistaRemoto(d);
   },
   cerrarVistas() { while (capas.length) capas[capas.length - 1].cerrar(); },
   logros(lista, subida) {
     // con muchos logros a la vez se muestran dos y un resumen, para no hacer esperar
     const extra = lista.length > 3 ? lista.splice(2) : [];
-    for (const l of lista) toast({ t1: l.juego ? `Logro · ${l.juego}` : "Logro desbloqueado", t2: l.titulo,
+    for (const l of lista) toast({ t1: l.reto ? "Reto cumplido" : l.juego ? `Logro · ${l.juego}` : "Logro desbloqueado", t2: l.titulo,
       t3: `${l.desc} · +${l.xp} XP`, icono: ICONOS_LOGRO[l.icono] || "trofeo", sonido: true });
     if (extra.length) toast({ t1: "Logros desbloqueados", t2: `y ${extra.length} logros más`,
       t3: `+${extra.reduce((n, l) => n + l.xp, 0)} XP · míralos en Logros`, icono: "trofeo", sonido: true });

@@ -2,7 +2,7 @@
 
 <h1 align="center">Estante X</h1>
 
-Launcher de juegos para Linux con tu biblioteca en una estantería 3D. Reúne juegos de Steam, Lutris, Heroic (Epic, GOG, Amazon), emuladores y ejecutables propios; sigue tus partidas, te premia con logros, guarda capturas con el mando y se controla desde el móvil.
+Launcher de juegos para Linux con tu biblioteca en una estantería 3D. Reúne juegos de Steam, Lutris, Heroic (Epic, GOG, Amazon), emuladores y ejecutables propios; sigue tus partidas, te premia con logros y retos semanales, guarda capturas y clips con el mando, se controla desde el móvil y te deja jugar desde otro equipo con Moonlight.
 
 Está pensado para Arch Linux con KDE Plasma, pero funciona en cualquier distribución con Python 3.10 o superior y Qt 6.
 
@@ -33,6 +33,8 @@ Está pensado para Arch Linux con KDE Plasma, pero funciona en cualquier distrib
 | ![Pantalla de carga](docs/capturas/pantalla-de-carga.jpg) Pantalla de carga | ![Aviso de logro](docs/capturas/aviso-logro.jpg) Aviso de logro desbloqueado |
 | ![Teclado en pantalla](docs/capturas/teclado.jpg) Teclado en pantalla | ![Menú rápido](docs/capturas/menu-rapido.jpg) Menú rápido del mando |
 | ![Navegador integrado](docs/capturas/navegador.jpg) Navegador integrado con pestañas | ![Ajustes](docs/capturas/ajustes.png) Ajustes |
+| ![Retos de la semana](docs/capturas/retos.jpg) Retos de la semana | ![Ruleta](docs/capturas/ruleta.jpg) Ruleta: ¿a qué juego? |
+| ![Clips en la galería](docs/capturas/galeria-clips.jpg) Clips y capturas en la galería | ![Código QR del control remoto](docs/capturas/codigo-qr.jpg) Código QR del control remoto |
 | ![Rendimiento por juego](docs/capturas/rendimiento.png) Rendimiento por juego | <img src="docs/capturas/control-remoto.png" width="260" alt="Control remoto desde el móvil"> Control remoto desde el móvil |
 
 ## Instalación
@@ -48,6 +50,8 @@ Está pensado para Arch Linux con KDE Plasma, pero funciona en cualquier distrib
 |---|---|
 | python-evdev | Usar el mando con el juego abierto (capturas) y en el navegador |
 | spectacle | Tomar capturas en KDE Plasma (también sirven grim, gnome-screenshot o ImageMagick) |
+| gpu-screen-recorder y ffmpeg | Clips de los últimos segundos y sus miniaturas |
+| Sunshine | Jugar desde otro equipo con Moonlight |
 | gamemode, mangohud, gamescope | Opciones de rendimiento por juego |
 | retroarch y sus núcleos | Juegos de emuladores |
 | Steam, Lutris, Heroic | Importar sus bibliotecas |
@@ -181,6 +185,14 @@ Cada juego puede estar **pendiente**, **en curso**, **completado** o **abandonad
 
 La experiencia sube tu nivel: el nivel 2 pide 100 XP, el 3 pide 250 y cada nivel siguiente pide un poco más.
 
+### Retos semanales
+
+Cada lunes aparecen tres retos nuevos con experiencia extra, elegidos según tu biblioteca: jugar a tus pendientes, volver a un juego olvidado, una sesión larga en uno en curso, completar un juego, jugar varios juegos o varios días, o guardar capturas y clips. El botón con la bandera en la barra muestra cuántos llevas.
+
+### Ruleta
+
+¿No sabes a qué jugar? El botón del dado (o la tecla **R**) hace girar la estantería de pendientes, o la de todos si no tienes pendientes, y se detiene en un juego al azar. Puedes jugarlo o girar otra vez.
+
 ### Estadísticas
 
 Tiempo total, últimos 7 días, racha actual y mejor racha, juegos completados, gráfico de los últimos 14 días, los cinco juegos más jugados y el reparto por estado. Solo cuentan las sesiones jugadas desde Estante X.
@@ -199,6 +211,31 @@ La captura se toma con Spectacle (o la herramienta que haya), suena un obturador
 - **Usar como fondo** (X): pone esa captura como fondo del juego.
 - **Abrir carpeta**: abre la carpeta de las capturas.
 - **Eliminar** (Y): pide una segunda pulsación para confirmar.
+
+### Clips
+
+Con `gpu-screen-recorder` instalado, mientras juegas se guardan en memoria los últimos 30 segundos (la duración se cambia en Ajustes > Clips). Al pulsar la combinación de clip (por defecto Vista + LB) ese tramo se guarda como video en la galería del juego. La grabación usa la tarjeta de video y casi no afecta al rendimiento.
+
+Para no llenar el disco:
+
+- Los clips se borran solos a los 30 días.
+- Si los clips superan 10 GB en total, se borran primero los más antiguos.
+- Ambos valores se cambian en Ajustes > Clips. Los clips marcados con **Conservar siempre** nunca se borran.
+- **Subir a YouTube** abre la página de subida de YouTube en el navegador integrado con tu cuenta; al pulsar «Seleccionar archivos» el clip se adjunta solo. Después, **Ya lo subí: borrar copia** libera el espacio.
+
+La subida se hace por el navegador y no por la API de YouTube porque Google bloquea como privados, sin posibilidad de apelar, los videos que se suben con proyectos de API no auditados.
+
+### Jugar desde otro equipo (streaming)
+
+Estante X se integra con **Sunshine**, que transmite la PC, y **Moonlight**, que la recibe en una laptop, un móvil o un televisor:
+
+1. En la PC: `./herramientas/instalar-streaming.sh`. Instala Sunshine desde el AUR, le da el permiso de captura, lo deja como servicio, activa el descubrimiento en la red y el encendido a distancia (Wake-on-LAN), y ofrece gpu-screen-recorder para los clips.
+2. Abre `https://localhost:47990` y crea el usuario de Sunshine.
+3. En Estante X: Ajustes > Streaming > **Enviar biblioteca a Sunshine ahora**. Si dejas activada la opción automática, la lista se actualiza sola cuando cambia tu catálogo.
+4. En la laptop con Debian, Ubuntu o KDE neon: `./herramientas/instalar-moonlight-debian.sh AA:BB:CC:DD:EE:FF`, con la MAC que muestra Ajustes > Streaming. Instala Moonlight y un acceso directo para encender la PC.
+5. Abre Moonlight, elige la PC y escribe en Sunshine el PIN que te muestra.
+
+En Moonlight aparecen **Estante X** y cada juego con su portada. Al elegir un juego, Estante X lo abre en la PC (con seguimiento de tiempo, logros y clips) y Sunshine lo transmite. Sin monitor conectado, la captura necesita una salida de video activa: usa un adaptador HDMI «dummy» o una pantalla virtual.
 
 ### Rendimiento por juego
 
@@ -247,7 +284,15 @@ También puedes escribir con el teclado físico.
 2. En el móvil o la laptop, conectados a la misma red, abre la dirección que aparece allí (por ejemplo `http://192.168.1.20:8765`).
 3. Escribe el PIN.
 
-Desde allí puedes buscar y filtrar tu biblioteca, abrir juegos y tomar capturas del juego en curso. Tras 5 intentos fallidos, el PIN se bloquea un minuto. **Cambiar PIN** desconecta los dispositivos que ya habían entrado. Pensado solo para la red de casa: no lo expongas a internet.
+También puedes escanear el **código QR** que aparece en menú rápido > Control remoto.
+
+Desde allí puedes:
+
+- Buscar y filtrar tu biblioteca y abrir juegos.
+- Tomar capturas y clips del juego en curso, o cerrarlo.
+- Mostrar Estante X, y suspender o apagar la PC.
+
+Las acciones delicadas piden una segunda pulsación. Con «Añadir a pantalla de inicio» en el navegador del móvil queda como una aplicación. Tras 5 intentos fallidos, el PIN se bloquea un minuto. **Cambiar PIN** desconecta los dispositivos que ya habían entrado. Pensado solo para la red de casa: no lo expongas a internet.
 
 ### Apariencia y sonido
 
@@ -274,7 +319,8 @@ El primer arranque copia el catálogo, los ajustes, el arte descargado y la sesi
 | Esc | B | Volver, cancelar la carga |
 | F | X | Favorito |
 | Menú, O, clic derecho | Y | Opciones del juego |
-| C | | Capturas del juego |
+| C | | Capturas y clips del juego |
+| R | | Ruleta |
 | Tab | Vista | Biblioteca o navegador |
 | | Menú o Guía | Menú rápido |
 | | L3 | Teclado en pantalla |
@@ -313,6 +359,9 @@ estante_x/
   partidas.py       comando final con rendimiento, y clase Partida que sigue el proceso
   progreso.py       sesiones, logros (LOGROS_JUEGO y LOGROS_GENERALES), niveles y estadísticas
   mando.py          lectura del mando por evdev y capturas de pantalla
+  clips.py          clips con gpu-screen-recorder, limpieza y límite de espacio
+  streaming.py      integración con Sunshine y datos de Wake-on-LAN
+  qr.py             generador propio de códigos QR
   remoto.py         servidor HTTP del control remoto
   navegador.py      navegador integrado sin barra propia
   dialogos.py       diálogos de Qt: juego, ajustes y ROMs
@@ -323,6 +372,9 @@ estante_x/
     interfaz.js     barra, menús, vistas, teclado, avisos y entrada unificada
     iconos.js       iconos SVG
     remoto.html     página del móvil
+herramientas/       scripts de instalación del streaming (PC y laptop)
+tests/              pruebas automáticas
+.github/workflows/  pruebas en cada cambio y publicación de versiones
 ```
 
 ### Ejecutar en modo desarrollo
@@ -335,6 +387,8 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 - `ESTANTEX_DEBUG=1` muestra en la terminal todos los mensajes de la consola de la interfaz (los errores se muestran siempre).
 - Para no tocar tu biblioteca real, usa una carpeta personal de prueba: `HOME=/tmp/prueba ./estante-x --ventana`.
 - Los cambios en `web/` se ven al reiniciar Estante X.
+- Pruebas: `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v`. GitHub las ejecuta en cada cambio.
+- Versiones: al subir una etiqueta (`git tag v0.5.0 && git push --tags`), GitHub construye el paquete de Arch y publica la versión con sus notas del CHANGELOG.
 
 ### Comunicación entre Python y la interfaz
 
@@ -364,8 +418,14 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 
 - Código, comentarios e interfaz en español neutro.
 - Python con nombres descriptivos y sin dependencias nuevas obligatorias; si algo es opcional, que falle con un aviso claro (como `python-evdev`).
-- Antes de proponer cambios, ejecuta `python -m pyflakes estante_x` y prueba con `--ventana`.
+- Antes de proponer cambios, ejecuta `python -m pyflakes estante_x tests`, las pruebas y prueba con `--ventana`.
 - Los cambios se proponen con un pull request que explique qué cambia y por qué, con una captura si toca la interfaz.
+
+## Hoja de ruta
+
+- **0.6**: perfiles con PIN opcional, notas por juego, logros de Steam y RetroAchievements, tiempo estimado para completar, detección opcional de juegos nuevos, videos de fondo elegibles, animación de arranque, temas de temporada y vista de vitrina.
+- **0.7**: interfaz y documentación en inglés, chino mandarín, hindi, árabe, francés, portugués de Brasil, japonés y ruso.
+- **0.8**: Estante X en Windows y Debian, y aplicaciones instalables del control remoto.
 
 ## Solución de problemas
 
@@ -376,6 +436,9 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 | «No se pudo tomar la captura» | Instala `spectacle` (KDE) o `grim` (wlroots). |
 | Estante X no vuelve solo al cerrar un juego | Ocurre cuando no reconoce el proceso del juego. Ábrelo desde la bandeja del sistema y abre un issue indicando el origen del juego. |
 | Un juego de Steam no aplica GameMode o MangoHud | Copia la línea que genera el diálogo de Rendimiento en las opciones de lanzamiento de Steam. |
+| Moonlight muestra la imagen en negro | La PC necesita una salida de video activa: conecta un monitor, un adaptador HDMI «dummy» o una pantalla virtual. Revisa también el permiso de captura (`instalar-streaming.sh` lo da). |
+| Un clip no se reproduce en la galería | Usa «Ver en el reproductor». Algunas versiones de Qt WebEngine no incluyen el códec H.264. |
+| La combinación de clip no hace nada | Los clips se graban solo con un juego abierto desde Estante X y con gpu-screen-recorder instalado. |
 | El control remoto no abre desde el móvil | Revisa que ambos estén en la misma red y que el cortafuegos permita el puerto elegido. |
 | La interfaz se ve muy chica o muy grande | Cambia la escala en Ajustes > Apariencia. |
 

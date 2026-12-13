@@ -35,9 +35,11 @@ class Mando(QObject):
     REPETIR = 0.17
     INICIO_REPETIR = 0.35
 
-    def __init__(self, parent, combo="compartir"):
+    def __init__(self, parent, combo="compartir", combo_clip="vista_lb"):
         super().__init__(parent)
         self.combo = combo
+        self.combo_clip = combo_clip
+        self._ultimo_clip = 0
         self.disponible = evdev is not None
         self._devs = {}
         self._held = set()
@@ -159,16 +161,26 @@ class Mando(QObject):
                 t[1] = ahora
                 self.boton.emit(key.replace("_s", ""))
 
-    def _es_captura(self, b):
+    def _coincide(self, combo, b):
         h = self._held
-        hit = ((self.combo == "compartir" and b == "compartir") or
-               (self.combo == "vista_rb" and b == "rb" and "vista" in h) or
-               (self.combo == "vista_lb" and b == "lb" and "vista" in h) or
-               (self.combo == "guia_a" and b == "a" and "guia" in h))
-        if hit and time.time() - self._ultima_captura > 1.5:
-            self._ultima_captura = time.time()
-            self.boton.emit("captura")
-        return hit
+        return ((combo == "compartir" and b == "compartir") or
+                (combo == "vista_rb" and b == "rb" and "vista" in h) or
+                (combo == "vista_lb" and b == "lb" and "vista" in h) or
+                (combo == "guia_a" and b == "a" and "guia" in h))
+
+    def _es_captura(self, b):
+        """Detecta las combinaciones de captura y de clip (y evita que cuenten como botón normal)."""
+        if self._coincide(self.combo_clip, b):
+            if time.time() - self._ultimo_clip > 3:
+                self._ultimo_clip = time.time()
+                self.boton.emit("clip")
+            return True
+        if self._coincide(self.combo, b):
+            if time.time() - self._ultima_captura > 1.5:
+                self._ultima_captura = time.time()
+                self.boton.emit("captura")
+            return True
+        return False
 
 
 # ---------------------------------------------------------------- capturas

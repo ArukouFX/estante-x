@@ -1,6 +1,7 @@
 """Navegador integrado: pestanas sin barra propia (la dibuja la barra de Estante X)."""
 
 import json
+import re
 from pathlib import Path
 
 from PyQt6.QtCore import QUrl, pyqtSignal
@@ -55,6 +56,13 @@ class WebPage(QWebEnginePage):
     def createWindow(self, _type):
         return self.browser.new_tab().page()
 
+    def chooseFiles(self, mode, old, mimes):
+        # al subir un clip a YouTube, el selector de archivos devuelve el clip directamente
+        if self.browser.subida:
+            ruta, self.browser.subida = self.browser.subida, None
+            return [ruta]
+        return super().chooseFiles(mode, old, mimes)
+
     def javaScriptConsoleMessage(self, level, message, line, source):
         if message == MARCA_FOCO:
             self.browser.campo_texto.emit()
@@ -74,6 +82,10 @@ class Browser(QStackedWidget):
         self.profile.setPersistentCookiesPolicy(
             QWebEngineProfile.PersistentCookiesPolicy.ForcePersistentCookies)
         self.profile.downloadRequested.connect(self.on_download)
+        # sin la marca QtWebEngine algunos sitios (como el inicio de sesión de Google) funcionan mejor
+        ua = re.sub(r"\s*QtWebEngine/\S+", "", self.profile.httpUserAgent())
+        self.profile.setHttpUserAgent(ua)
+        self.subida = None
         s = QWebEngineScript()
         s.setName("estante-x-foco")
         s.setSourceCode(SCRIPT_FOCO)

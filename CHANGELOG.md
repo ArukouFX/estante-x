@@ -1,5 +1,16 @@
 # Cambios
 
+## 0.5.0
+- Streaming con Sunshine y Moonlight: la biblioteca se envía a Sunshine con portadas; cada juego se abre en Estante X. Scripts de instalación para la PC (Arch) y la laptop (Debian, Ubuntu, KDE neon) con Wake-on-LAN.
+- Clips de los últimos segundos con gpu-screen-recorder y combinación del mando; galería con videos, borrado automático por antigüedad y por espacio, clips protegidos y subida a YouTube por el navegador integrado.
+- Retos semanales con experiencia extra, elegidos según la biblioteca.
+- Ruleta para elegir un juego al azar entre los pendientes.
+- Control remoto con código QR, guardar clip, cerrar el juego, mostrar Estante X, suspender y apagar la PC; manifiesto para añadirlo a la pantalla de inicio.
+- Una sola instancia: `estante-x --jugar ID` y `estante-x --mostrar` se entregan a la ventana abierta.
+- Cerrar el juego en curso desde la bandeja del sistema o el móvil.
+- Generador propio de códigos QR, sin dependencias.
+- Pruebas automáticas y publicación de versiones con GitHub Actions.
+
 ## 0.4.2
 - Nuevo logo con un mando: barra superior, icono de la aplicación, bandeja del sistema, menú de aplicaciones y página del control remoto.
 

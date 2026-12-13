@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#14100c">
 <title>Estante X · Control remoto</title>
 <link rel="icon" href="/icono.svg">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icono.svg">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -17,7 +18,9 @@
   .logo i { width: 26px; height: 26px; background: linear-gradient(180deg, #ffcf8a, #e89b3c);
     -webkit-mask: url(/logo.svg) center/contain no-repeat; mask: url(/logo.svg) center/contain no-repeat; }
   #jugando { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(240,180,94,.14); font-size: 14px; }
-  #jugando button { float: right; }
+  #jugando .acc { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  button.peligro.armado { background: #c0392b; color: #fff; }
+  footer { display: flex; gap: 8px; justify-content: center; padding: 8px 14px 30px; }
   input { width: 100%; margin-top: 10px; height: 42px; border-radius: 999px; border: 0; padding: 0 16px; font: inherit; font-size: 15px;
     background: rgba(255,255,255,.08); color: inherit; outline: none; }
   .filtros { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
@@ -54,11 +57,15 @@
 <div id="app" style="display:none">
   <header>
     <div class="logo"><i></i>Estante <b>X</b></div>
-    <div id="jugando"><button id="cap">Captura</button>Jugando ahora<br><b id="jn"></b></div>
+    <div id="jugando">Jugando ahora<br><b id="jn"></b>
+      <div class="acc"><button id="cap">Captura</button><button id="clip">Clip</button>
+        <button class="peligro" id="cerrar">Cerrar juego</button></div></div>
     <input id="q" placeholder="Buscar juego" type="search">
     <div class="filtros" id="filtros"></div>
   </header>
   <main id="lista"></main>
+  <footer><button id="mostrar">Mostrar Estante X</button><button class="peligro" id="suspender">Suspender PC</button>
+    <button class="peligro" id="apagar">Apagar PC</button></footer>
 </div>
 <div id="hoja"><div class="c"><div class="p" id="hp"></div><div style="flex:1">
   <h2 id="hn"></h2><div class="h" id="hi"></div>
@@ -124,6 +131,25 @@ $("hj").onclick = async () => {
   setTimeout(refrescar, 4000);
 };
 $("cap").onclick = async () => { await api("/api/captura", { method: "POST" }); aviso("Captura guardada"); };
+$("clip").onclick = async () => { await api("/api/clip", { method: "POST" }); aviso("Guardando clip"); };
+$("mostrar").onclick = async () => { await api("/api/mostrar", { method: "POST" }); aviso("Listo"); };
+// las acciones delicadas piden una segunda pulsación
+function confirmar(id, texto, ruta, hecho) {
+  const b = $(id), original = b.textContent;
+  b.onclick = async () => {
+    if (!b.classList.contains("armado")) {
+      b.classList.add("armado"); b.textContent = texto;
+      setTimeout(() => { b.classList.remove("armado"); b.textContent = original; }, 4000);
+      return;
+    }
+    b.classList.remove("armado"); b.textContent = original;
+    await api(ruta, { method: "POST" }); aviso(hecho);
+    setTimeout(refrescar, 3000);
+  };
+}
+confirmar("cerrar", "Toca otra vez para cerrar", "/api/cerrar", "Cerrando el juego");
+confirmar("suspender", "Toca otra vez", "/api/energia/suspender", "Suspendiendo la PC");
+confirmar("apagar", "Toca otra vez para apagar", "/api/energia/apagar", "Apagando la PC");
 $("q").addEventListener("input", pintar);
 
 refrescar().catch(() => {});

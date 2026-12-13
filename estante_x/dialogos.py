@@ -1,6 +1,7 @@
 """Dialogos de edicion: juego (con rendimiento), ajustes y carpeta de ROMs."""
 
 import shlex
+import subprocess
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
@@ -342,9 +343,73 @@ class SettingsDialog(QDialog):
         f = QFormLayout(ma)
         f.addRow(self.ayudas)
         f.addRow("Captura de pantalla", self.combo)
+        self.combo_clip = combo(list(COMBOS.items()), config["combo_clip"])
+        f.addRow("Guardar clip", self.combo_clip)
         f.addRow(_ayuda("La captura funciona también con el juego abierto y se guarda en la "
                         "galería de ese juego." + ("" if evdev else
                         "\nPara usarla instala python-evdev: sudo pacman -S python-evdev")))
+
+        # clips
+        from . import clips as _clips
+        self.clips = QCheckBox("Grabar en segundo plano mientras juegas para guardar clips")
+        self.clips.setChecked(config["clips"])
+        self.clips_seg = QSpinBox()
+        self.clips_seg.setRange(10, 300)
+        self.clips_seg.setSuffix(" s")
+        self.clips_seg.setValue(int(config["clips_segundos"]))
+        self.clips_dias = QSpinBox()
+        self.clips_dias.setRange(0, 365)
+        self.clips_dias.setSpecialValueText("nunca")
+        self.clips_dias.setSuffix(" días")
+        self.clips_dias.setValue(int(config["clips_dias"]))
+        self.clips_gb = QSpinBox()
+        self.clips_gb.setRange(0, 500)
+        self.clips_gb.setSpecialValueText("sin límite")
+        self.clips_gb.setSuffix(" GB")
+        self.clips_gb.setValue(int(config["clips_limite_gb"]))
+        cl = QWidget()
+        f = QFormLayout(cl)
+        f.addRow(self.clips)
+        f.addRow("Duración del clip", self.clips_seg)
+        f.addRow("Borrar clips después de", self.clips_dias)
+        f.addRow("Espacio máximo para clips", self.clips_gb)
+        uso = _clips.uso() / 1024 ** 3
+        f.addRow(_ayuda(
+            f"Ahora ocupan {uso:.1f} GB. Los clips marcados como favoritos nunca se borran solos. "
+            "Desde la galería puedes subir un clip a YouTube con tu cuenta y borrar la copia local."
+            + ("" if _clips.comando_gsr() else
+               "\nPara grabar clips instala gpu-screen-recorder: yay -S gpu-screen-recorder")))
+
+        # streaming
+        from . import streaming as _st
+        est = _st.estado()
+        wol = _st.datos_wol()
+        self.sunshine_auto = QCheckBox("Enviar la biblioteca a Sunshine cada vez que cambie")
+        self.sunshine_auto.setChecked(config["sunshine_auto"])
+        self.pedir_sync = False
+        b_sync = QPushButton("Enviar biblioteca a Sunshine ahora")
+        b_sync.clicked.connect(lambda: (setattr(self, "pedir_sync", True), self.accept()))
+        b_web = QPushButton("Abrir el panel de Sunshine")
+        b_web.clicked.connect(lambda: subprocess.Popen(["xdg-open", est["web"]]))
+        st = QWidget()
+        f = QFormLayout(st)
+        f.addRow("Sunshine", QLabel("instalado y en marcha" if est["activo"] else
+                                    "instalado, detenido" if est["instalado"] else "no instalado"))
+        f.addRow(self.sunshine_auto)
+        f.addRow(b_sync)
+        f.addRow(b_web)
+        f.addRow(_ayuda(
+            "Sunshine transmite la PC y Moonlight la recibe en la laptop o el móvil. En Moonlight "
+            "verás Estante X y cada juego con su portada; al elegir uno se abre aquí y se transmite.\n"
+            "Instalación guiada: herramientas/instalar-streaming.sh en esta PC y "
+            "herramientas/instalar-moonlight-debian.sh en la laptop."))
+        f.addRow("Encender a distancia", QLabel(
+            f"{wol['mac']} ({wol['interfaz']}{', cable' if wol['cableada'] else ', inalámbrica'})"
+            if wol["mac"] else "sin red detectada"))
+        f.addRow(_ayuda(
+            f"Desde la laptop: {wol['comando']}  (paquete wakeonlan). La PC debe estar conectada "
+            "por cable y tener Wake-on-LAN activado; el script de instalación lo activa."
+            if wol["mac"] else ""))
 
         # control remoto
         self.remoto = QCheckBox("Permitir abrir juegos desde el móvil o la laptop (red de casa)")
@@ -386,8 +451,8 @@ class SettingsDialog(QDialog):
         f.addRow(self.autoinicio)
 
         tabs = QTabWidget()
-        for w, t in ((ap, "Apariencia"), (so, "Sonido"), (ma, "Mando"), (re_, "Control remoto"),
-                     (si, "Sistema")):
+        for w, t in ((ap, "Apariencia"), (so, "Sonido"), (ma, "Mando"), (cl, "Clips"),
+                     (st, "Streaming"), (re_, "Control remoto"), (si, "Sistema")):
             tabs.addTab(w, t)
         btns = _botones(self)
         btns.accepted.connect(self.accept)
@@ -417,4 +482,14 @@ class SettingsDialog(QDialog):
             musica=self.musica.isChecked(), volumen=self.volumen.value(),
             carpeta_musica=self.carpeta.text().strip(), ayudas_mando=self.ayudas.isChecked(),
             escala=self.escala.value(), combo_captura=self.combo.currentData(),
-            remoto=self.remoto.isChecked(), remoto_puerto=self.puerto.value(), remoto_pin=pin)
+            remoto=self.remoto.isChecked(), remoto_puerto=self.puerto.value(), remoto_pin=pin,
+            combo_clip=self.combo_clip.currentData(), clips=self.clips.isChecked(),
+            clips_segundos=self.clips_seg.value(), clips_dias=self.clips_dias.value(),
+            clips_limite_gb=self.clips_gb.value(), sunshine_auto=self.sunshine_auto.isChecked())
+
+    def accept(self):
+        if self.combo.currentData() == self.combo_clip.currentData():
+            QMessageBox.warning(self, "Combinaciones repetidas",
+                                "La captura y el clip necesitan combinaciones distintas (pestaña Mando).")
+            return
+        super().accept()

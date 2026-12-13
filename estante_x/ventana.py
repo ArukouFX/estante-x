@@ -19,10 +19,11 @@ from PyQt6.QtGui import QColor, QKeyEvent, QKeySequence, QShortcut
 from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
+from PyQt6.QtNetwork import QLocalServer
 from PyQt6.QtWidgets import (QApplication, QFileDialog, QInputDialog, QMainWindow, QMenu,
                              QMessageBox, QSystemTrayIcon, QWidget)
 
-from . import rutas
+from . import clips, rutas, streaming
 from .arte import Descargas
 from .dialogos import STYLE as DIALOG_STYLE
 from .dialogos import GameDialog, RomsDialog, SettingsDialog
@@ -31,9 +32,10 @@ from .importadores import (import_heroic, import_lutris, import_roms, import_ste
 from .mando import COMBOS, Mando, aviso_captura, nombre_captura, tomar_captura
 from .navegador import Browser
 from .partidas import Partida, construir, scan_processes, steam_appid
-from .progreso import LOGROS_JUEGO, Progreso, nivel
+from .progreso import LOGROS_JUEGO, Progreso, nivel, semana_actual
+from .qr import svg as qr_svg
 from .remoto import Remoto, ip_local, nuevo_pin
-from .rutas import (CAPTURAS_DIR, CONF_DIR, CONFIG_FILE, DEFAULT_CONFIG, GAMES_FILE,
+from .rutas import (CAPTURAS_DIR, CLIPS_DIR, CONF_DIR, CONFIG_FILE, DEFAULT_CONFIG, GAMES_FILE,
                     PROGRESO_FILE, PROYECTO_DIR, WEB_DIR, load_json, save_json)
 
 TOP_NAV = 112          # alto de la barra en modo navegador, en pixeles CSS
@@ -57,6 +59,7 @@ class Puente(QObject):
         self.w.push_config()
         self.w.push_games()
         self.w.push_progreso()
+        self.w.push_retos()
         self.w.shelf.js(f"EX.mandoConectado({json.dumps(self.w.mando_nombre)})")
         QTimer.singleShot(1500, self.w.evaluate)
 
@@ -153,6 +156,15 @@ class Puente(QObject):
     @pyqtSlot()
     def actualizar(self): self.w.actualizar()
 
+    @pyqtSlot()
+    def cerrarJuego(self): self.w.cerrar_juego()
+
+    @pyqtSlot()
+    def sunshine(self): self.w.sync_sunshine(avisar=True)
+
+    @pyqtSlot()
+    def ruleta(self): self.w.shelf.js("EX.ruleta()")
+
     @pyqtSlot(str, str)
     def notificar(self, titulo, texto):
         if self.w.tray:
@@ -191,6 +203,7 @@ class Shelf(QWebEngineView):
 
 class Ventana(QMainWindow):
     capturada = pyqtSignal(str, str)
+    clip_guardado = pyqtSignal(str, str)
     actualizado = pyqtSignal(int, str)
 
     def __init__(self):
@@ -238,6 +251,8 @@ class Ventana(QMainWindow):
             m = QMenu()
             m.addAction("Mostrar Estante X", self.restore)
             m.addAction("Tomar captura", self.captura)
+            m.addAction("Guardar clip", self.clip)
+            m.addAction("Cerrar el juego", self.cerrar_juego)
             m.addAction("Cerrar Estante X", self.close)
             self.tray.setContextMenu(m)
             self.tray.activated.connect(lambda r: r == QSystemTrayIcon.ActivationReason.Trigger
@@ -250,17 +265,40 @@ class Ventana(QMainWindow):
         for g in self.games:
             self.queue_art(g)
 
-        self.mando = Mando(self, self.config["combo_captura"])
+        self.mando = Mando(self, self.config["combo_captura"], self.config["combo_clip"])
         self.mando.boton.connect(self.on_mando)
         self.mando.conectado.connect(self.on_mando_conectado)
         self.capturada.connect(self.on_captura)
+        self.clip_guardado.connect(self.on_clip)
+        self.grabador = clips.Grabador()
         self.actualizado.connect(self.on_actualizado)
 
         self.remoto = Remoto(self, lambda: (self.games, self.partida.game["nombre"]
                                             if self.partida and self.partida.estado == "jugando" else None))
         self.remoto.jugar.connect(self.remote_play)
         self.remoto.captura.connect(self.captura)
+        self.remoto.clip.connect(self.clip)
+        self.remoto.cerrar.connect(self.cerrar_juego)
+        self.remoto.energia.connect(self.energia)
+        self.remoto.mostrar.connect(self.restore)
         self.apply_remote()
+
+        # una sola instancia: "estante-x --jugar ID" o "--mostrar" llegan por este canal
+        self.servidor = QLocalServer(self)
+        QLocalServer.removeServer(rutas.APP)
+        self.servidor.listen(rutas.APP)
+        self.servidor.newConnection.connect(self.on_instancia)
+
+        # limpieza de clips al iniciar y una vez por hora
+        self.limpiar_clips()
+        self.limpieza = QTimer(self)
+        self.limpieza.timeout.connect(self.limpiar_clips)
+        self.limpieza.start(3600 * 1000)
+
+        # sincronizar con Sunshine unos segundos después de cambiar el catálogo
+        self.sunshine_timer = QTimer(self)
+        self.sunshine_timer.setSingleShot(True)
+        self.sunshine_timer.timeout.connect(self.sync_sunshine)
 
         self.watch_timer = QTimer(self)
         self.watch_timer.timeout.connect(self.watch_tick)
@@ -277,6 +315,8 @@ class Ventana(QMainWindow):
     def save(self):
         save_json(GAMES_FILE, self.games)
         self.remoto.cambio()
+        if self.config["sunshine_auto"] and streaming.instalado():
+            self.sunshine_timer.start(4000)
 
     def save_progress(self):
         save_json(PROGRESO_FILE, self.progreso.to_json())
@@ -295,7 +335,16 @@ class Ventana(QMainWindow):
         return out
 
     def capturas_count(self):
-        return {g["id"]: len(self.capturas_de(g)) for g in self.games}
+        return {g["id"]: len(self.capturas_de(g)) + len(clips.clips_de(g["id"])) for g in self.games}
+
+    def capturas_semana(self):
+        _, lunes = semana_actual()
+        corte = datetime.combine(lunes, datetime.min.time()).timestamp()
+        n = 0
+        for base, pat in ((CAPTURAS_DIR, "*/*.png"), (CLIPS_DIR, "*/*.mp4")):
+            if base.exists():
+                n += sum(1 for p in base.glob(pat) if p.stat().st_mtime >= corte)
+        return n
 
     def push_games(self, keep_id=None):
         conteo = self.capturas_count()
@@ -327,12 +376,17 @@ class Ventana(QMainWindow):
             if self.remoto.activo() else None
         self.shelf.js(f"window.EX && EX.ajustes({json.dumps(cfg)})")
 
+    def push_retos(self):
+        v = self.progreso.vista_retos(self.games, self.capturas_semana())
+        self.shelf.js(f"window.EX && EX.retos({json.dumps(v)})")
+
     def push_progreso(self):
         self.shelf.js(f"window.EX && EX.progreso({json.dumps(nivel(self.progreso.xp()))})")
 
     def evaluate(self):
         antes = nivel(self.progreso.xp())["nivel"]
-        nuevos = self.progreso.evaluar(self.games, self.capturas_count())
+        nuevos = self.progreso.evaluar(self.games, self.capturas_count(), self.capturas_semana())
+        self.push_retos()
         if not nuevos:
             return
         self.save_progress()
@@ -421,6 +475,9 @@ class Ventana(QMainWindow):
         if b == "captura":
             self.captura()
             return
+        if b == "clip":
+            self.clip()
+            return
         self.ultimo_mando = time.time()
         if not self.isVisible() or QApplication.applicationState() != Qt.ApplicationState.ApplicationActive:
             return
@@ -480,14 +537,74 @@ class Ventana(QMainWindow):
         self.evaluate()
         self.push_games()
 
+    def clip(self):
+        if not self.grabador.activo():
+            msg = ("Los clips se graban solo mientras juegas." if clips.comando_gsr() else
+                   "Instala gpu-screen-recorder para grabar clips (yay -S gpu-screen-recorder).")
+            if self.isVisible():
+                self.shelf.js(f"EX.aviso('Clip', {json.dumps(msg)}, 'video')")
+            return
+        gid = self.grabador.gid
+
+        def trabajo():
+            p = self.grabador.guardar()
+            self.clip_guardado.emit(gid or "general", str(p) if p else "")
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def on_clip(self, gid, ruta):
+        if not ruta:
+            return
+        aviso_captura()
+        self.limpiar_clips()
+        if self.isVisible():
+            self.shelf.js("EX.aviso('Clip guardado', 'Los últimos segundos están en la galería', 'video')")
+        self.evaluate()
+        self.push_games()
+
+    def limpiar_clips(self):
+        n, liberado = clips.limpiar(self.config["clips_dias"], self.config["clips_limite_gb"])
+        if n and self.isVisible():
+            self.shelf.js(f"EX.aviso('Clips antiguos borrados', "
+                          f"{json.dumps(f'{n} clips, {liberado / 1024 ** 2:.0f} MB liberados')}, 'basura')")
+
+    def subir_youtube(self, ruta):
+        """Abre la página de subida de YouTube en el navegador integrado; al pulsar
+        «Seleccionar archivos» el clip se adjunta solo. Así el video puede ser público."""
+        self.browser.subida = ruta
+        self.shelf.js("EX.cerrarVistas()")
+        self.set_modo("navegador")
+        self.browser.new_tab("https://www.youtube.com/upload")
+        self.shelf.js("EX.aviso('Subir a YouTube', 'Pulsa «Seleccionar archivos»: el clip se adjunta solo', 'subir')")
+
     def captura_accion(self, accion, ruta, gid):
         g = self.find(gid)
         p = Path(ruta)
+        if accion == "favclip":
+            clips.marcar(p, fav=not clips.info(p).get("fav"))
+            self.pedir("galeria", gid)
+            return
+        if accion == "youtube":
+            self.subir_youtube(ruta)
+            return
+        if accion == "subido":
+            clips.marcar(p, subido=True)
+            clips.borrar(p)
+            self.push_games(gid)
+            self.pedir("galeria", gid)
+            self.shelf.js("EX.aviso('Clip subido', 'Se borró la copia local', 'check')")
+            return
+        if accion == "borrar" and CLIPS_DIR in p.parents:
+            clips.borrar(p)
+            self.push_games(gid)
+            self.pedir("galeria", gid)
+            return
         if accion == "fondo" and g:
             g["fondo"] = ruta
             self.save()
             self.push_games(gid)
             self.shelf.js("EX.aviso('Fondo cambiado', 'La captura es el nuevo fondo del juego', 'imagen')")
+        elif accion == "reproductor":
+            subprocess.Popen(["xdg-open", str(p)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         elif accion == "carpeta":
             subprocess.Popen(["xdg-open", str(p.parent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         elif accion == "borrar" and CAPTURAS_DIR in p.parents and p.exists():
@@ -498,6 +615,21 @@ class Ventana(QMainWindow):
     # ================================================================ vistas
     def pedir(self, tipo, gid):
         conteo = self.capturas_count()
+        if tipo == "retos":
+            self.shelf.js("EX.cerrarVistas()")
+            v = self.progreso.vista_retos(self.games, self.capturas_semana())
+            self.shelf.js(f"EX.vista('retos', {json.dumps(v)})")
+            return
+        if tipo == "remoto":
+            if not self.remoto.activo():
+                self.shelf.js("EX.aviso('Control remoto', 'Actívalo en Ajustes > Control remoto', 'movil')")
+                return
+            url = self.remote_url()
+            d = {"url": url, "pin": self.config["remoto_pin"],
+                 "qr": qr_svg(url, color="#1a1208", fondo="#ffffff")}
+            self.shelf.js("EX.cerrarVistas()")
+            self.shelf.js(f"EX.vista('remoto', {json.dumps(d)})")
+            return
         if tipo == "estadisticas":
             d = self.progreso.estadisticas(self.games, conteo)
             for t in d["top"]:
@@ -523,8 +655,20 @@ class Ventana(QMainWindow):
                 meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
                 caps.append({"url": file_url(str(p)), "ruta": str(p), "steam": steam,
                              "fecha": f"{f.day} {meses[f.month - 1]} {f.year} · {f:%H:%M}"})
-            d = {"gid": gid, "nombre": g["nombre"], "capturas": caps,
-                 "combo": COMBOS.get(self.config["combo_captura"], "")}
+            meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+            vids = []
+            for p in clips.clips_de(gid):
+                f = datetime.fromtimestamp(p.stat().st_mtime)
+                inf = clips.info(p)
+                thumb = p.with_suffix(".jpg")
+                vids.append({"url": file_url(str(p)), "ruta": str(p), "video": True,
+                             "poster": file_url(str(thumb)) if thumb.exists() else "",
+                             "fav": bool(inf.get("fav")),
+                             "fecha": f"{f.day} {meses[f.month - 1]} {f.year} · {f:%H:%M}"})
+            caps = vids + caps
+            d = {"gid": gid, "nombre": g["nombre"], "capturas": caps, "clips_dias": self.config["clips_dias"],
+                 "combo": COMBOS.get(self.config["combo_captura"], ""),
+                 "combo_clip": COMBOS.get(self.config["combo_clip"], "")}
             self.shelf.js("EX.cerrarVistas()")
             self.shelf.js(f"EX.vista('galeria', {json.dumps(d)})")
 
@@ -600,6 +744,8 @@ class Ventana(QMainWindow):
             if listo:
                 p.estado = "jugando"
                 self.remoto.cambio()
+                if self.config["clips"]:
+                    self.grabador.iniciar(p.game["id"], self.config["clips_segundos"])
                 self.shelf.js("EX.modoJuego(true)")
                 if self.config["minimizar_al_jugar"]:
                     self.oculto_por_juego = True
@@ -611,6 +757,7 @@ class Ventana(QMainWindow):
         p = self.partida
         self.partida = None
         self.watch_timer.stop()
+        self.grabador.detener()
         self.remoto.cambio()
         if p and not fallo and p.t_det:
             g = self.find(p.game["id"])
@@ -636,11 +783,68 @@ class Ventana(QMainWindow):
             self.push_games(p.game["id"])
             QTimer.singleShot(900, self.evaluate)
 
+    def cerrar_juego(self):
+        """Termina el juego en curso (SIGTERM y, si sigue abierto, SIGKILL a los 6 segundos)."""
+        p = self.partida
+        if not p:
+            return
+        procs = scan_processes()
+        if p.appid:
+            tag = f"AppId={p.appid}"
+            pids = [pid for pid, args, _, _ in procs if any(tag in a for a in args)]
+        elif p.tipo == "heroic" and p.seguir:
+            pids = [pid for pid, args, _, comm in procs
+                    if f"/{p.seguir}/" in " ".join(args).replace("\\", "/").lower()]
+        elif p.tipo == "lutris":
+            pids = [pid for pid, args, _, _ in procs
+                    if pid not in p.before and any("lutris-wrapper" in a for a in args[:2])]
+        else:
+            pids = [pid for pid, _, sid, comm in procs if sid == p.proc.pid]
+        hijos = {pid for pid, _, _, _ in procs}
+
+        def senal(sig):
+            for pid in pids:
+                try:
+                    if pid in hijos:
+                        os.kill(pid, sig)
+                except OSError:
+                    pass
+        senal(15)
+        QTimer.singleShot(6000, lambda: senal(9))
+
     def cancel_wait(self):
         if self.partida and self.partida.estado != "jugando":
             self.partida = None
             self.watch_timer.stop()
         self.shelf.js("carga.fin()")
+
+    def on_instancia(self):
+        con = self.servidor.nextPendingConnection()
+        if not con:
+            return
+        con.waitForReadyRead(1000)
+        msg = bytes(con.readAll()).decode("utf-8", "ignore").strip()
+        con.disconnectFromServer()
+        if msg.startswith("jugar "):
+            self.remote_play(msg[6:].strip())
+        elif msg == "mostrar":
+            self.restore()
+
+    # ================================================================ streaming
+    def sync_sunshine(self, avisar=False):
+        if not streaming.instalado():
+            if avisar:
+                self.shelf.js("EX.aviso('Sunshine', 'Sunshine no está instalado. Mira Ajustes > Streaming', 'movil')")
+            return
+        try:
+            n, reinicio = streaming.sincronizar(self.games, rutas.ICONO)
+        except OSError as e:
+            if avisar:
+                self.shelf.js(f"EX.aviso('Sunshine', {json.dumps(str(e))}, 'x')")
+            return
+        if avisar:
+            extra = " Sunshine se reinició para cargarlos." if reinicio else " Inicia Sunshine para verlos en Moonlight."
+            self.shelf.js(f"EX.aviso('Biblioteca enviada a Sunshine', {json.dumps(f'{n} juegos.' + extra)}, 'movil')")
 
     # ================================================================ catalogo
     def add_game(self):
@@ -668,6 +872,8 @@ class Ventana(QMainWindow):
 
     def _track_state(self, g, nuevo):
         prev = g.get("estado", "")
+        if nuevo == "completado" and prev != "completado":
+            self.progreso.completado(g["id"])
         if nuevo == "completado" and prev in ("pendiente", "abandonado"):
             self.progreso.estado_previo[g["id"]] = prev
 
@@ -802,11 +1008,15 @@ class Ventana(QMainWindow):
         save_json(CONFIG_FILE, self.config)
         rutas.set_autostart(d.autoinicio.isChecked())
         self.mando.combo = self.config["combo_captura"]
+        self.mando.combo_clip = self.config["combo_clip"]
+        self.limpiar_clips()
         if prev["escala"] != self.config["escala"]:
             self.apply_scale()
         if any(prev[k] != self.config[k] for k in ("remoto", "remoto_puerto", "remoto_pin")):
             self.apply_remote()
         self.push_config()
+        if d.pedir_sync:
+            self.sync_sunshine(avisar=True)
 
     def energia(self, a):
         cmds = {"suspender": ["systemctl", "suspend"], "reiniciar": ["systemctl", "reboot"],
@@ -894,6 +1104,8 @@ class Ventana(QMainWindow):
         if self.tray:
             self.tray.hide()
         self.remoto.detener()
+        self.grabador.detener()
+        self.servidor.close()
         self.browser.liberar()
         QApplication.processEvents()
         super().closeEvent(event)

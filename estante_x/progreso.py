@@ -1,5 +1,6 @@
 """Sesiones de juego, logros propios, experiencia, niveles y estadisticas."""
 
+import random
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 
@@ -76,18 +77,108 @@ def rachas(dias):
     return actual, mejor
 
 
+def semana_actual(hoy=None):
+    hoy = hoy or date.today()
+    a, s, _ = hoy.isocalendar()
+    return f"{a}-W{s:02d}", hoy - timedelta(days=hoy.weekday())
+
+
 class Progreso:
     def __init__(self, data):
         self.sesiones = data.get("sesiones", [])      # {"j": id, "i": iso inicio, "d": segundos}
         self.logros = data.get("logros", {})          # id -> iso
         self.estado_previo = data.get("estado_previo", {})   # juego -> estado antes de completar
+        self.retos = data.get("retos", {})            # {"semana", "lista", "hechos"}
+        self.xp_retos = data.get("xp_retos", 0)
+        self.eventos = data.get("eventos", [])        # {"t": "completado", "j": id, "f": iso}
 
     def to_json(self):
         return {"sesiones": self.sesiones, "logros": self.logros,
-                "estado_previo": self.estado_previo}
+                "estado_previo": self.estado_previo, "retos": self.retos,
+                "xp_retos": self.xp_retos, "eventos": self.eventos[-500:]}
+
+    def completado(self, gid):
+        self.eventos.append({"t": "completado", "j": gid,
+                             "f": datetime.now().isoformat(timespec="seconds")})
+
+    # ----- retos semanales
+    def asegurar_retos(self, games):
+        semana, _ = semana_actual()
+        if self.retos.get("semana") == semana:
+            return
+        rnd = random.Random(semana + str(len(games)))
+        hace30 = (datetime.now() - timedelta(days=30)).isoformat()
+        pend = [g["id"] for g in games if g.get("estado") == "pendiente"]
+        curso = [g for g in games if g.get("estado") == "jugando"]
+        olvidados = [g for g in games if g.get("estado") == "abandonado" or
+                     (g.get("ultima") and g["ultima"] < hace30)]
+        opciones = [
+            {"tipo": "variedad", "titulo": "Explorador de la semana", "desc": "Juega 3 juegos distintos",
+             "meta": 3, "xp": 80},
+            {"tipo": "dias", "titulo": "Constancia", "desc": "Juega 4 días distintos de la semana",
+             "meta": 4, "xp": 90},
+            {"tipo": "fotos", "titulo": "Álbum de la semana", "desc": "Guarda 3 capturas o clips",
+             "meta": 3, "xp": 60},
+        ]
+        if pend:
+            opciones.append({"tipo": "pendientes", "titulo": "A por los pendientes",
+                             "desc": "Juega 2 horas a juegos pendientes", "meta": 7200, "xp": 120,
+                             "juegos": pend})
+        if olvidados:
+            g = rnd.choice(olvidados)
+            opciones.append({"tipo": "regreso", "titulo": f"Vuelve a {g['nombre']}",
+                             "desc": "Juega 30 minutos a un juego que tenías olvidado",
+                             "meta": 1800, "xp": 100, "juego": g["id"]})
+        if curso:
+            g = rnd.choice(curso)
+            opciones.append({"tipo": "larga", "titulo": f"Sesión larga en {g['nombre']}",
+                             "desc": "Una sesión de al menos 1 hora", "meta": 3600, "xp": 70,
+                             "juego": g["id"]})
+            opciones.append({"tipo": "completar", "titulo": "Cierra un capítulo",
+                             "desc": "Completa un juego esta semana", "meta": 1, "xp": 150})
+        # se priorizan los retos ligados a tus juegos y se completa con generales
+        especiales = [o for o in opciones if o["tipo"] in ("pendientes", "regreso", "completar", "larga")]
+        generales = [o for o in opciones if o not in especiales]
+        rnd.shuffle(especiales)
+        rnd.shuffle(generales)
+        lista = (especiales[:2] + generales)[:3]
+        for k, r in enumerate(lista):
+            r["id"] = f"{semana}-{k}"
+        self.retos = {"semana": semana, "lista": lista, "hechos": {}}
+
+    def _avance(self, r, capturas_semana):
+        _, lunes = semana_actual()
+        ses = [s for s in self.sesiones if _dia(s["i"]) >= lunes]
+        t = r["tipo"]
+        if t == "variedad":
+            return len({s["j"] for s in ses})
+        if t == "dias":
+            return len({_dia(s["i"]) for s in ses})
+        if t == "fotos":
+            return capturas_semana
+        if t == "pendientes":
+            return sum(s["d"] for s in ses if s["j"] in r.get("juegos", []))
+        if t == "regreso":
+            return sum(s["d"] for s in ses if s["j"] == r.get("juego"))
+        if t == "larga":
+            return max((s["d"] for s in ses if s["j"] == r.get("juego")), default=0)
+        if t == "completar":
+            return sum(1 for e in self.eventos if e["t"] == "completado" and _dia(e["f"]) >= lunes)
+        return 0
+
+    def vista_retos(self, games, capturas_semana):
+        self.asegurar_retos(games)
+        _, lunes = semana_actual()
+        quedan = (lunes + timedelta(days=7) - date.today()).days
+        lista = []
+        for r in self.retos["lista"]:
+            av = min(self._avance(r, capturas_semana), r["meta"])
+            lista.append({**r, "avance": av, "hecho": self.retos["hechos"].get(r["id"])})
+        return {"lista": lista, "dias": quedan,
+                "hechos": sum(1 for r in lista if r["hecho"]), "total": len(lista)}
 
     def xp(self):
-        total = 0
+        total = self.xp_retos
         for lid in self.logros:
             if lid.startswith("j:"):
                 tipo = lid.split(":")[2]
@@ -126,11 +217,18 @@ class Progreso:
         }
 
     # ----- evaluacion
-    def evaluar(self, games, capturas):
-        """Desbloquea logros nuevos. Devuelve la lista para mostrarlos al usuario."""
+    def evaluar(self, games, capturas, capturas_semana=0):
+        """Desbloquea logros y retos nuevos. Devuelve la lista para mostrarlos al usuario."""
         m = self.metricas(games, capturas)
         nuevos = []
         ahora = datetime.now().isoformat(timespec="seconds")
+        self.asegurar_retos(games)
+        for r in self.retos["lista"]:
+            if r["id"] not in self.retos["hechos"] and self._avance(r, capturas_semana) >= r["meta"]:
+                self.retos["hechos"][r["id"]] = ahora
+                self.xp_retos += r["xp"]
+                nuevos.append({"id": "reto:" + r["id"], "titulo": r["titulo"], "desc": r["desc"],
+                               "xp": r["xp"], "icono": "bandera", "juego": None, "reto": True})
 
         def dar(lid, titulo, desc, xp, icono, juego=None):
             if lid not in self.logros:

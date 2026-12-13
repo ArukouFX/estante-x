@@ -1,0 +1,27 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bibliotecas del sistema para Qt sin pantalla
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libnss3
+      - name: Dependencias de Python
+        run: pip install PyQt6 PyQt6-WebEngine pyflakes opencv-python-headless numpy
+      - name: Revisión del código
+        run: python -m pyflakes estante_x tests
+      - name: Pruebas
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s tests -v
+      - name: Sintaxis de los scripts
+        run: for f in instalar.sh estante-x herramientas/*.sh; do bash -n "$f"; done

@@ -1,7 +1,7 @@
 # Maintainer: Luis Felipe Carballo Lovato
 pkgname=estante-x-git
 _pkgname=estante-x
-pkgver=0.4.2
+pkgver=0.5.0
 pkgrel=1
 pkgdesc="Launcher de juegos con estantería 3D, logros, capturas, navegador y control remoto"
 arch=('any')

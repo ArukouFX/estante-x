@@ -1,0 +1,52 @@
+name: Publicar versión
+
+# Al subir una etiqueta como v0.5.0 se crea la versión en GitHub con el código
+# y el paquete de Arch Linux ya construido.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Herramientas de construcción
+        run: pacman -Syu --noconfirm --needed base-devel git python
+      - uses: actions/checkout@v4
+      - name: Construir el paquete
+        run: |
+          useradd -m constructor
+          cp -r . /home/constructor/estante-x
+          chown -R constructor /home/constructor/estante-x
+          cd /home/constructor/estante-x
+          sudo -u constructor makepkg --nodeps --noconfirm
+          mkdir -p "$GITHUB_WORKSPACE/salida"
+          cp *.pkg.tar.zst "$GITHUB_WORKSPACE/salida/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch
+          path: salida/*.pkg.tar.zst
+
+  publicar:
+    needs: arch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: arch
+          path: salida
+      - name: Código fuente
+        run: git archive --format=tar.gz --prefix="estante-x-${GITHUB_REF_NAME#v}/" -o "salida/estante-x-${GITHUB_REF_NAME#v}.tar.gz" HEAD
+      - name: Notas de la versión
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '$0 ~ "^## "v {f=1; next} /^## / {f=0} f' CHANGELOG.md > notas.md
+      - name: Crear la versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" salida/* --title "Estante X ${GITHUB_REF_NAME#v}" --notes-file notas.md

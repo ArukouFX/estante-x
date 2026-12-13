@@ -8,7 +8,7 @@ from pathlib import Path
 
 APP = "estante-x"
 NOMBRE = "Estante X"
-VERSION = "0.4.2"
+VERSION = "0.5.0"
 
 HOME = Path.home()
 CONF_DIR = HOME / ".config" / APP
@@ -18,6 +18,7 @@ CONFIG_FILE = CONF_DIR / "config.json"
 PROGRESO_FILE = CONF_DIR / "progreso.json"
 ART_DIR = DATA_DIR / "arte"
 CAPTURAS_DIR = DATA_DIR / "capturas"
+CLIPS_DIR = DATA_DIR / "clips"
 MINIATURAS_DIR = DATA_DIR / "miniaturas"
 AUTOSTART_FILE = HOME / ".config" / "autostart" / f"{APP}.desktop"
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -46,6 +47,12 @@ DEFAULT_CONFIG = {
     "remoto": False,
     "remoto_puerto": 8765,
     "remoto_pin": "",
+    "clips": True,
+    "clips_segundos": 30,
+    "clips_dias": 30,
+    "clips_limite_gb": 10,
+    "combo_clip": "vista_lb",
+    "sunshine_auto": True,
 }
 
 ESTADOS = {"": "Sin estado", "pendiente": "Pendiente", "jugando": "En curso",
@@ -101,6 +108,9 @@ def icono_app():
 
 def comando_lanzar():
     """Comando con el que se arranca Estante X (para el inicio automatico)."""
+    local = PROYECTO_DIR / APP
+    if local.is_file():
+        return shlex.quote(str(local))
     exe = shutil.which(APP)
     if exe:
         return shlex.quote(exe)
