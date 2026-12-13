@@ -43,7 +43,8 @@ mkdir -p "$BIN" "$APPS"
 chmod +x "$DIR/estante-x"
 ln -sf "$DIR/estante-x" "$BIN/estante-x"
 
-ENTRADA="$(sed "s|^Exec=.*|Exec=$DIR/estante-x|" "$DIR/estante-x.desktop")"
+# ruta completa del icono: KDE lo muestra aunque el tema de iconos no lo tenga en caché
+ENTRADA="$(sed -e "s|^Exec=.*|Exec=$DIR/estante-x|" -e "s|^Icon=.*|Icon=$DIR/estante_x/web/icono.svg|" "$DIR/estante-x.desktop")"
 echo "$ENTRADA" > "$APPS/estante-x.desktop"
 
 # la version anterior se llamaba mi-launcher: se quitan sus accesos (sus datos se migran solos)
@@ -54,6 +55,9 @@ if [[ "${1:-}" != "--sin-autoinicio" ]]; then
     printf '%s\nX-KDE-autostart-phase=2\n' "$ENTRADA" > "$AUTO/estante-x.desktop"
     echo "==> Inicio automático activado"
 fi
+
+# refrescar el menú de aplicaciones de KDE
+command -v kbuildsycoca6 >/dev/null && kbuildsycoca6 >/dev/null 2>&1 || true
 
 echo
 echo "Listo. Abre Estante X desde el menú de aplicaciones o con: estante-x"
