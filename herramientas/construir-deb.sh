@@ -33,7 +33,7 @@ Architecture: all
 Installed-Size: ${TAM}
 Maintainer: Luis Felipe Carballo Lovato <ArukouFX@users.noreply.github.com>
 Depends: python3 (>= 3.10), python3-pyqt6, python3-pyqt6.qtwebengine, python3-pyqt6.qtwebchannel, python3-pyqt6.qtsvg
-Recommends: python3-evdev, ffmpeg, kde-spectacle | gnome-screenshot, fonts-noto-core, fonts-noto-cjk
+Recommends: python3-evdev, python3-yaml, ffmpeg, kde-spectacle | gnome-screenshot, fonts-noto-core, fonts-noto-cjk
 Suggests: yt-dlp, gamemode, mangohud, gamescope, retroarch, flatpak, lutris
 Homepage: https://github.com/ArukouFX/estante-x
 Description: Launcher de juegos con tu biblioteca en una estantería 3D

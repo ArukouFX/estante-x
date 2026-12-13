@@ -143,6 +143,7 @@ UI.menuJuego = (ancla) => {
         { t: T("Quitar video"), i: "basura", oculto: !j.video, accion: () => py("accionJuego", "video_quitar", j.id) }] },
     "-",
     { t: T("Capturas"), i: "imagen", ex: j.capturas ? String(j.capturas) : "", accion: () => py("pedir", "galeria", j.id) },
+    { t: T("Partidas guardadas"), i: "respaldo", accion: () => py("pedir", "guardados", j.id) },
     { t: T("Logros del juego"), i: "trofeo", ex: j.logros ? `${j.logros[0]}/${j.logros[1]}` : "", accion: () => py("pedir", "logros", j.id) },
     { t: T("Rendimiento…"), i: "rayo", accion: () => py("editar", j.id, 1) },
     { t: T("Editar…"), i: "editar", accion: () => py("editar", j.id, 0) },
@@ -165,11 +166,14 @@ function menuMas(ancla) {
     { t: T("Importar"), i: "caja", sub: menuImportar },
     { t: T("Juegos nuevos encontrados"), i: "caja", ex: String(UI.nNuevos || ""), oculto: !UI.nNuevos, accion: () => py("verNuevos") },
     "-",
+    { t: T("Lista de deseos"), i: "corazon", accion: () => py("pedir", "deseos", "") },
+    { t: T("Sincronizar ahora"), i: "sincro", oculto: !ajustes.sincro, accion: () => py("sincronizar") },
     { t: T("Copia de seguridad"), i: "respaldo", sub: [
       { t: T("Crear copia"), i: "descargar", accion: () => py("respaldo", "crear") },
       { t: T("Restaurar copia…"), i: "regreso", accion: () => py("respaldo", "restaurar") }] },
     { t: T("Enviar biblioteca a Sunshine"), i: "movil", accion: () => py("sunshine") },
     { t: T("Buscar actualizaciones"), i: "actualizar", accion: () => py("actualizar") },
+    { t: T("Medir el rendimiento"), i: "rayo", ex: "F3", accion: () => EX.diagnostico() },
   ], ancla);
 }
 function menuEnergia(ancla) {
@@ -181,7 +185,7 @@ function itemsEnergia() {
     { t: T("Reiniciar"), i: "reiniciar", confirmar: T("Pulsa otra vez para reiniciar"), accion: () => py("energia", "reiniciar") },
     { t: T("Apagar"), i: "energia", peligro: true, confirmar: T("Pulsa otra vez para apagar"), accion: () => py("energia", "apagar") },
     "-",
-    { t: T("Salir al escritorio"), i: "salir", accion: () => py("energia", "salir") },
+    { t: ajustes.consola ? T("Cerrar sesión") : T("Salir al escritorio"), i: "salir", accion: () => py("energia", "salir") },
   ];
 }
 function menuRapido() {
@@ -197,6 +201,8 @@ function menuRapido() {
     { t: T("Retos de la semana"), i: "bandera", accion: () => py("pedir", "retos", "") },
     { t: T("¿A qué juego? (ruleta)"), i: "dado", oculto: nav, accion: () => ruleta() },
     { t: T("Estadísticas"), i: "grafico", accion: () => py("pedir", "estadisticas", "") },
+    { t: T("Resumen del año"), i: "calendario", accion: () => py("pedir", "resumen", "") },
+    { t: T("Lista de deseos"), i: "corazon", accion: () => py("pedir", "deseos", "") },
     { t: T("Logros"), i: "trofeo", accion: () => py("pedir", "logros", (actual() || {}).id || "") },
     { t: T("Capturas del juego"), i: "imagen", oculto: nav || !actual(), accion: () => py("pedir", "galeria", actual().id) },
     { t: T("Tomar captura ahora"), i: "camara", accion: () => py("tomarCaptura") },
@@ -470,7 +476,8 @@ const teclado = (() => {
   const propio = PROPIOS[IDIOMA.codigo];
   let latino = !propio;
   const NOMBRES = { buscar: T("Buscar juego"), url: T("Dirección o búsqueda"), pagina: T("Texto para la página"),
-    nota: T("Nota del juego"), horas: T("Horas para completarlo (ej. 25 o 25-60)"), video: T("Enlace del video") };
+    nota: T("Nota del juego"), horas: T("Horas para completarlo (ej. 25 o 25-60)"), video: T("Enlace del video"),
+    deseo: T("Nombre del juego que quieres") };
   let el = null, capa = null, destino = "", texto = "", may = false, sim = false, acento = false, extra = "";
   let f = 1, c = 0, filas = [];
 
@@ -556,6 +563,7 @@ const teclado = (() => {
     if (d === "nota" || d === "horas" || d === "video") py("guardarCampo", d === "nota" ? "nota" : d, ex, t);
     else if (d === "url") py("navIr", t);
     else if (d === "pagina") py("tecladoTexto", t, enviar);
+    else if (d === "deseo") py("deseoBuscar", t);
   }
   function cerrar() {
     if (!capa) return;

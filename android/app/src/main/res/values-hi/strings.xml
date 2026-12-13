@@ -9,4 +9,7 @@
     <string name="nada">कोई PC नहीं मिला। जाँचें कि रिमोट कंट्रोल चालू है और दोनों डिवाइस एक ही नेटवर्क पर हैं, या पता लिखें।</string>
     <string name="encontrados">मिले कंप्यूटर: %1$d। कनेक्ट करने के लिए एक पर टैप करें।</string>
     <string name="sin_conexion">%1$s से कनेक्ट नहीं हो सका</string>
+    <string name="canal">Estante X सूचनाएँ</string>
+    <string name="descargando">%1$s डाउनलोड हो रहा है</string>
+    <string name="sin_descarga">फ़ाइल डाउनलोड नहीं हो सकी</string>
 </resources>

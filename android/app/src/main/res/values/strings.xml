@@ -9,4 +9,7 @@
     <string name="nada">No encontré ninguna PC. Revisa que el control remoto esté activo y que ambos equipos estén en la misma red, o escribe la dirección.</string>
     <string name="encontrados">Equipos encontrados: %1$d. Toca uno para conectar.</string>
     <string name="sin_conexion">No se pudo conectar con %1$s</string>
+    <string name="canal">Avisos de Estante X</string>
+    <string name="descargando">Descargando %1$s</string>
+    <string name="sin_descarga">No se pudo descargar el archivo</string>
 </resources>

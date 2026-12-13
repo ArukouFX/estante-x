@@ -1,16 +1,17 @@
 """Estante X Remoto: aplicación de escritorio (Linux y Windows) para manejar Estante X desde otro
 equipo de la casa. Busca sola las PC con el control remoto activo y abre su página."""
 
+import json
 import sys
 import threading
 
 from PyQt6.QtCore import QObject, QUrl, pyqtSignal
 from PyQt6.QtGui import QKeySequence, QShortcut
-from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
+from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineScript
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                              QListWidgetItem, QMainWindow, QPushButton, QStackedWidget,
-                             QVBoxLayout, QWidget)
+                             QSystemTrayIcon, QVBoxLayout, QWidget)
 
 from . import idiomas, remoto, rutas
 from .dialogos import STYLE
@@ -19,11 +20,33 @@ from .idiomas import tr
 PREFS = rutas.CONF_DIR / "cliente.json"
 
 
+MARCA = "ESTANTEX-AVISO\t"
+# la página llama a EstanteXApp.notificar(); aquí llega como un mensaje de consola marcado
+PUENTE_JS = ("window.EstanteXApp = { notificar: (t, x) => console.log(" + repr(MARCA)
+             + " + JSON.stringify([String(t), String(x || '')])) };")
+
+
 class Buscador(QObject):
     listo = pyqtSignal(list)
 
     def buscar(self):
-        threading.Thread(target=lambda: self.listo.emit(remoto.buscar()), daemon=True).start()
+        # los equipos que solo sincronizan (sin control remoto) no se muestran
+        threading.Thread(target=lambda: self.listo.emit([e for e in remoto.buscar() if e.get("control", True)]),
+                         daemon=True).start()
+
+
+class Pagina(QWebEnginePage):
+    def __init__(self, perfil, padre, al_aviso):
+        super().__init__(perfil, padre)
+        self.al_aviso = al_aviso
+
+    def javaScriptConsoleMessage(self, nivel, mensaje, linea, origen):
+        if mensaje.startswith(MARCA):
+            try:
+                titulo, texto = json.loads(mensaje[len(MARCA):])
+            except ValueError:
+                return
+            self.al_aviso(titulo, texto)
 
 
 class Cliente(QMainWindow):
@@ -69,14 +92,28 @@ class Cliente(QMainWindow):
         perfil = QWebEngineProfile("estante-x-remoto", self)
         perfil.setPersistentStoragePath(str(rutas.DATA_DIR / "cliente"))
         perfil.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.ForcePersistentCookies)
+        sc = QWebEngineScript()
+        sc.setName("puente")
+        sc.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+        sc.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
+        sc.setSourceCode(PUENTE_JS)
+        perfil.scripts().insert(sc)
+        self.bandeja = QSystemTrayIcon(rutas.icono_app(), self) if QSystemTrayIcon.isSystemTrayAvailable() else None
+        if self.bandeja:
+            self.bandeja.setToolTip(tr("Estante X Remoto"))
+            self.bandeja.show()
         self.web = QWebEngineView()
-        self.web.setPage(QWebEnginePage(perfil, self.web))
+        self.web.setPage(Pagina(perfil, self.web, self.avisar))
         self.pila.addWidget(self.web)
         QShortcut(QKeySequence("Escape"), self, activated=lambda: self.pila.setCurrentIndex(0))
 
         self.buscador = Buscador()
         self.buscador.listo.connect(self.mostrar)
         self.buscar()
+
+    def avisar(self, titulo, texto):
+        if self.bandeja:
+            self.bandeja.showMessage(titulo, texto, QSystemTrayIcon.MessageIcon.Information, 6000)
 
     def buscar(self):
         self.estado.setText(tr("Buscando en la red…"))

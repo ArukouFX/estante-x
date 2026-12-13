@@ -9,4 +9,7 @@
     <string name="nada">PC が見つかりません。リモコンが有効で、両方が同じネットワークにあるか確認するか、アドレスを入力してください。</string>
     <string name="encontrados">見つかった PC：%1$d。タップして接続します。</string>
     <string name="sin_conexion">%1$s に接続できませんでした</string>
+    <string name="canal">Estante X の通知</string>
+    <string name="descargando">%1$s をダウンロード中</string>
+    <string name="sin_descarga">ファイルをダウンロードできませんでした</string>
 </resources>

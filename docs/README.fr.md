@@ -45,6 +45,8 @@ Il est conçu pour Arch Linux avec KDE Plasma et fonctionne sur toute distributi
 | ![Vitrine](capturas/vitrina.jpg) Vue vitrine : le boîtier ouvert avec le disque | ![Note et durée](capturas/nota-y-duracion.jpg) Note du jeu et durée pour le terminer |
 | ![Nouveaux jeux](capturas/nuevos.jpg) Nouveaux jeux trouvés, ajoutés à votre choix | ![Décorations de saison](capturas/temporada.jpg) Décorations de saison (Halloween) |
 | ![Animation de démarrage](capturas/arranque.jpg) Animation de démarrage | <img src="capturas/remoto-escritorio.png" width="260" alt="Estante X Télécommande"> Estante X Télécommande : choisir le PC depuis un autre ordinateur |
+| ![Bilan de l'année](capturas/resumen-del-anio.jpg) Bilan de l'année | ![Liste de souhaits](capturas/lista-de-deseos.jpg) Liste de souhaits avec les prix |
+| ![Sauvegardes](capturas/partidas-guardadas.jpg) Copies des sauvegardes | ![Diagnostic de performances](capturas/diagnostico.jpg) Diagnostic de performances (F3) |
 | ![Performances par jeu](capturas/rendimiento.png) Performances par jeu | <img src="capturas/control-remoto.png" width="260" alt="Télécommande depuis le téléphone"> Télécommande depuis le téléphone |
 
 ## Installation
@@ -63,6 +65,7 @@ Il est conçu pour Arch Linux avec KDE Plasma et fonctionne sur toute distributi
 | spectacle | Faire des captures sous KDE Plasma (grim, gnome-screenshot ou ImageMagick conviennent aussi) |
 | gpu-screen-recorder et ffmpeg | Clips des dernières secondes et leurs miniatures ; ffmpeg enregistre aussi les bandes-annonces Steam |
 | yt-dlp | Vidéos d'arrière-plan depuis YouTube et d'autres sites |
+| python-yaml (PyYAML) | Copies des sauvegardes (lit la liste de jeux de Ludusavi) |
 | noto-fonts et noto-fonts-cjk | Afficher l'interface en chinois, japonais, hindi et arabe |
 | Sunshine | Jouer depuis un autre ordinateur avec Moonlight |
 | gamemode, mangohud, gamescope | Options de performances par jeu |
@@ -378,6 +381,77 @@ En plus du navigateur, des applications trouvent seules les PC de la maison dont
 
 Si elle trouve un seul PC, elle s'y connecte directement ; s'il y en a plusieurs, choisissez dans la liste ou saisissez l'adresse. La fois suivante, elle revient au dernier utilisé. Le PIN n'est demandé qu'une fois par appareil. **Échap** (ou Retour sous Android) revient à la liste. La recherche utilise le port **8764/UDP** : si le PC n'apparaît pas, autorisez-le dans son pare-feu.
 
+#### Galerie et notifications sur le téléphone
+
+La page de la télécommande et ses applications ont un onglet **Galerie** avec les dernières captures et les derniers clips de tous les jeux : on peut les voir sur le téléphone et les télécharger. Le téléphone reçoit aussi les notifications du PC (succès, baisses de prix, temps de jeu, téléchargements terminés). Les applications Android et de bureau les affichent comme notifications du système tant qu'elles sont ouvertes.
+
+### Étagères automatiques
+
+En plus des Favoris, En cours, En attente et de vos catégories, Estante X crée des étagères qui se remplissent seules :
+
+- **Presque terminés** : vous avez joué au moins 70 % du temps estimé pour les terminer.
+- **Pour un après-midi** : ils se terminent en moins de 5 heures.
+- **Jamais lancés** : vous ne les avez jamais ouverts depuis Estante X.
+- **Pas joués depuis longtemps** : en cours, mais sans partie depuis plus de 60 jours.
+- **Fonctionnent bien sous Linux** : natifs ou notés Or ou Platine sur ProtonDB.
+
+Une étagère apparaît dès qu'elle contient au moins deux jeux. Choisissez-les dans **Paramètres > Apparence > Étagères automatiques**.
+
+### Compatibilité Linux (ProtonDB)
+
+Sous Linux, la fiche de chaque jeu Steam indique s'il existe une version native ou sa note ProtonDB (Platine, Or, Argent, Bronze ou Ne fonctionne pas), d'après les rapports de la communauté. La vérification a lieu une fois par jour et vous êtes prévenu si la note change. Se désactive dans **Paramètres > Système**.
+
+### Bilan de l'année
+
+**Menu rapide > Bilan de l'année** affiche vos heures, jours joués, jeux différents et nouveaux, les plus joués, le temps par mois et par jour de la semaine, votre créneau préféré, la plus longue session, la meilleure série, les succès, les jeux terminés et les captures, avec la comparaison par rapport à l'année précédente. Les flèches ou les boutons du haut changent d'année. À partir de la mi-décembre, une notification indique que le bilan est prêt.
+
+### Sauvegardes
+
+Avant et après chaque partie, Estante X copie les sauvegardes du jeu dans un fichier `.zip`, seulement si quelque chose a changé, et garde les 10 dernières copies (modifiable dans **Paramètres > Sauvegardes**). Dans le menu du jeu, **Sauvegardes** affiche les copies, permet d'en faire une tout de suite et d'en restaurer n'importe laquelle ; avant de restaurer, l'état actuel est copié.
+
+L'emplacement des sauvegardes de chaque jeu provient de la liste publique de [Ludusavi](https://github.com/mtkennerly/ludusavi-manifest), téléchargée une fois par semaine ; PyYAML (`python-yaml`) est nécessaire. Cela fonctionne avec les jeux natifs et avec les jeux Windows sous Proton, Wine ou Heroic. Si un jeu n'y figure pas, indiquez son dossier dans **Modifier > Sauvegardes**.
+
+### Limites de temps
+
+Chaque profil peut avoir une limite quotidienne en minutes (différente en semaine et le week-end) et une plage horaire autorisée. Cela se règle en modifiant le profil, dans **Limites de temps…**, et demande un **PIN de contrôle**, créé la première fois et distinct des PIN des profils.
+
+Estante X prévient 10 minutes et 1 minute avant. À la fin du temps, selon le choix, il se contente de prévenir ou ferme le jeu une minute plus tard. Une fois le temps écoulé, les jeux ne s'ouvrent plus depuis Estante X, sauf si quelqu'un saisit le PIN de contrôle pour accorder 30 minutes de plus. C'est une limite pour la maison, pas un verrou de sécurité : elle compte les jeux ouverts depuis Estante X (et depuis les ordinateurs synchronisés).
+
+### Liste de souhaits
+
+**Menu rapide > Liste de souhaits** garde les jeux que vous voulez acheter. **Ajouter un jeu…** cherche par nom sur Steam (et sur CheapShark si le jeu n'est pas sur Steam). Estante X vérifie les prix toutes les 6 heures et prévient quand l'un d'eux baisse, aussi sur le téléphone. Les prix Steam sont dans la monnaie de votre région ; ceux de CheapShark, en dollars. **Voir dans la boutique** ouvre la page dans le navigateur intégré.
+
+### Statut Discord
+
+Avec Discord ouvert sur le PC, votre statut peut afficher le jeu ouvert depuis Estante X et depuis combien de temps vous jouez. Créez une fois une application sur [discord.com/developers/applications](https://discord.com/developers/applications) (son nom est celui qui apparaît dans « Joue à… », par exemple Estante X) et collez son « Application ID » dans **Paramètres > Comptes**.
+
+### Synchronisation entre ordinateurs
+
+Par exemple avec le PC et l'ordinateur portable : activez-la dans **Paramètres > Synchronisation** sur chaque ordinateur avec le même code (le bouton **Générer** en crée un). Sont partagés les profils (avec leur PIN), leurs réglages d'apparence, favoris, statuts, notes, temps de jeu, succès et niveau ; chaque ordinateur garde son propre catalogue et les jeux sont reconnus par leur ID Steam ou leur nom. La synchronisation a lieu au démarrage, à la fermeture d'un jeu et toutes les 5 minutes, ou avec **+ > Synchroniser maintenant**.
+
+Si les deux ordinateurs ont un profil du même nom, ils sont fusionnés. Pour les favoris, statuts, notes et réglages, la modification la plus récente l'emporte ; les sessions et les succès s'additionnent sans doublons. Elle utilise le port de la télécommande (8765/TCP par défaut) et 8764/UDP ; chaque échange est signé avec le code.
+
+### Mode console
+
+Pour démarrer l'ordinateur directement dans Estante X, sans bureau :
+
+```bash
+./herramientas/sesion-consola.sh            # ajoute la session « Estante X (modo consola) »
+./herramientas/sesion-consola.sh --quitar   # la retire
+```
+
+Sur l'écran de connexion, choisissez **Estante X (modo consola)**. Gamescope est utilisé s'il est installé, sinon KWin. Estante X occupe tout l'écran, et Steam et les jeux s'ouvrent dans la même session. **Énergie > Se déconnecter** ramène à l'écran de connexion. Pour un démarrage automatique, activez la connexion automatique avec cette session dans les réglages de l'écran de connexion (SDDM sous KDE).
+
+### Performances et mode léger
+
+Si l'étagère ne défile pas de façon fluide :
+
+1. Appuyez sur **F3** (ou **+ > Mesurer les performances**) : s'affichent les images par seconde, la pire image, le nombre de boîtes dessinées et si Chromium utilise la carte graphique. Déplacez-vous un moment dans l'étagère puis appuyez de nouveau sur F3 : un rapport est enregistré dans `~/.local/share/estante-x/diagnostico.txt`.
+2. Si la ligne indique « Carte graphique : non », Chromium dessine avec le processeur. Estante X active alors le **mode léger** (sans flous, lueurs, ombres ni vidéos d'arrière-plan). Vérifiez aussi que **Paramètres > Système > Utiliser la carte graphique même si Chromium la bloque** est cochée.
+3. Le mode léger peut aussi être forcé dans **Paramètres > Système > Mode léger > Toujours**.
+
+Estante X ne dessine que les boîtes proches de la caméra : la taille de la bibliothèque n'a presque pas d'effet.
+
 ### Langues
 
 Estante X utilise la langue du système si elle fait partie des langues disponibles : Español, English, 中文（普通话）, हिन्दी, العربية, Français, Português (Brasil), 日本語 et Русский. Elle se change dans **Paramètres > Apparence > Langue** et appartient à chaque profil, de sorte que chacun à la maison peut avoir la sienne. Au changement, l'interface se recharge instantanément.
@@ -443,6 +517,9 @@ Le premier démarrage copie le catalogue, les paramètres, les illustrations té
 | Captures | `~/.local/share/estante-x/capturas/<id du jeu>/` |
 | Illustrations téléchargées | `~/.local/share/estante-x/arte/` |
 | Session du navigateur | `~/.local/share/estante-x/web/` |
+| Copies des sauvegardes | `~/.local/share/estante-x/guardados/<id du jeu>/` |
+| Liste de souhaits de chaque profil | `~/.config/estante-x/perfiles/<id>/deseos.json` |
+| Rapport de performances (F3) | `~/.local/share/estante-x/diagnostico.txt` |
 
 Ce sont tous des fichiers JSON lisibles ; vous pouvez les modifier quand Estante X est fermé.
 
@@ -475,6 +552,14 @@ estante_x/
   remoto.py         serveur HTTP de la télécommande
   cliente.py        application Estante X Télécommande (estante-x --remoto)
   plataforma.py     différences entre systèmes : dossiers, processus, ouverture de fichiers et commandes d'installation
+  complementos.py   fonctions de la 0.9 reliées à la fenêtre (notifications, limites, souhaits, synchronisation...)
+  guardados.py      copies des sauvegardes avec la liste de Ludusavi
+  sincro.py         synchronisation entre ordinateurs (exporter, fusionner et signer)
+  limites.py        limites de temps par profil et PIN de contrôle
+  resumen.py        bilan de l'année
+  deseos.py         liste de souhaits : recherche et prix (Steam et CheapShark)
+  compat.py         compatibilité Linux (Steam et ProtonDB)
+  discord.py        statut Discord par son canal local
   navegador.py      navigateur intégré sans barre propre
   dialogos.py       boîtes de dialogue Qt : jeu, paramètres et ROM
   web/
@@ -485,6 +570,8 @@ estante_x/
     extras.js       profils, vitrine, vidéos d'arrière-plan, nouveaux jeux, démarrage et saisons
     idioma.js       T(), formats de date et de nombre, et traduction des textes fixes
     iconos.js       icônes SVG
+    complementos.js vues du bilan, des sauvegardes et de la liste de souhaits
+    diagnostico.js  mesure des performances (F3) et mode léger
     remoto.html     page du téléphone
 herramientas/       streaming, paquet .deb, APK, installateur Windows (windows/) et textos.py pour les traductions
 android/            application de télécommande pour Android (Java, sans dépendances)
@@ -573,6 +660,10 @@ Dans le code, les textes sont marqués avec `tr("...")` en Python et `T("...")` 
 | L'application de télécommande ne trouve pas le PC | Vérifiez que la télécommande est activée et autorisez dans le pare-feu du PC le port 8764/UDP et celui de la télécommande (8765/TCP par défaut). Vous pouvez aussi saisir l'adresse. |
 | Windows indique que l'installateur n'est pas fiable | L'installateur n'est pas signé. Cliquez sur **Informations complémentaires > Exécuter quand même**. |
 | Les clips ne s'enregistrent pas sous Windows | Installez ffmpeg (`winget install ffmpeg`) et redémarrez Estante X. |
+| L'étagère ne défile pas de façon fluide | Appuyez sur F3 pour voir si la carte graphique est utilisée et suivez les étapes de « Performances et mode léger ». |
+| Les sauvegardes d'un jeu ne sont pas copiées | Installez PyYAML (`python-yaml`) et, si le jeu n'est pas dans la liste de Ludusavi, indiquez son dossier dans Modifier > Sauvegardes. |
+| La synchronisation ne trouve pas l'autre ordinateur | Utilisez le même code sur les deux et autorisez dans le pare-feu le port de la télécommande (8765/TCP) et 8764/UDP. |
+| Discord n'affiche pas le jeu | Discord doit être ouvert sur le même PC (la version Flatpak fonctionne aussi) et l'ID d'application doit être correct. |
 | L'interface est trop petite ou trop grande | Changez l'échelle dans Paramètres > Apparence. |
 
 ## Licence

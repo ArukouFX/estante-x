@@ -12,8 +12,18 @@ from . import rutas
 importlib.import_module("PyQt6.QtWebEngineWidgets")
 
 
+def banderas_chromium():
+    """Opciones de Chromium (Qt WebEngine). La lista de bloqueo de GPU de Chromium deja sin aceleración a
+    muchas tarjetas que funcionan bien en Linux; por defecto se ignora (Ajustes > Sistema)."""
+    cfg = rutas.load_json(rutas.CONFIG_FILE, {})
+    flags = ["--enable-gpu-rasterization", "--enable-zero-copy"]
+    if cfg.get("forzar_gpu", True):
+        flags.append("--ignore-gpu-blocklist")
+    return " ".join(flags)
+
+
 def main():
-    os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--enable-gpu-rasterization")
+    os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", banderas_chromium())
     if "--version" in sys.argv:
         print(f"{rutas.NOMBRE} {rutas.VERSION}")
         return
@@ -49,7 +59,7 @@ def main():
     if orden.startswith("jugar "):
         from PyQt6.QtCore import QTimer
         QTimer.singleShot(4000, lambda: w.remote_play(orden[6:]))
-    if w.config["pantalla_completa"] and "--ventana" not in sys.argv:
+    if w.consola or (w.config["pantalla_completa"] and "--ventana" not in sys.argv):
         w.showFullScreen()
     else:
         w.resize(1440, 860)

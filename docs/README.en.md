@@ -45,6 +45,8 @@ It is designed for Arch Linux with KDE Plasma and works on any distribution with
 | ![Display case](capturas/vitrina.jpg) Display case view: the open case with the disc | ![Note and length](capturas/nota-y-duracion.jpg) Game note and time to complete |
 | ![New games](capturas/nuevos.jpg) New games found, added only if you want | ![Seasonal decorations](capturas/temporada.jpg) Seasonal decorations (Halloween) |
 | ![Startup animation](capturas/arranque.jpg) Startup animation | <img src="capturas/remoto-escritorio.png" width="260" alt="Estante X Remote"> Estante X Remote: choosing the PC from another computer |
+| ![Year in review](capturas/resumen-del-anio.jpg) Year in review | ![Wishlist](capturas/lista-de-deseos.jpg) Wishlist with prices |
+| ![Saved games](capturas/partidas-guardadas.jpg) Save backups | ![Performance diagnostics](capturas/diagnostico.jpg) Performance diagnostics (F3) |
 | ![Per-game performance](capturas/rendimiento.png) Per-game performance | <img src="capturas/control-remoto.png" width="260" alt="Remote control from the phone"> Remote control from the phone |
 
 ## Installation
@@ -63,6 +65,7 @@ It is designed for Arch Linux with KDE Plasma and works on any distribution with
 | spectacle | Taking screenshots on KDE Plasma (grim, gnome-screenshot or ImageMagick also work) |
 | gpu-screen-recorder and ffmpeg | Clips of the last seconds and their thumbnails; ffmpeg also saves Steam trailers |
 | yt-dlp | Background videos from YouTube and other sites |
+| python-yaml (PyYAML) | Save backups (reads Ludusavi's game list) |
 | noto-fonts and noto-fonts-cjk | Showing the interface in Chinese, Japanese, Hindi and Arabic |
 | Sunshine | Playing from another computer with Moonlight |
 | gamemode, mangohud, gamescope | Per-game performance options |
@@ -378,6 +381,77 @@ Besides the browser, there are apps that find the PCs in your home with the remo
 
 If it finds a single PC, it connects right away; if there are several, pick one from the list or type the address. Next time it goes back to the last one used. The PIN is asked only once per device. **Esc** (or Back on Android) returns to the list. Discovery uses port **8764/UDP**: if the PC does not show up, allow it in the PC's firewall.
 
+#### Gallery and notifications on the phone
+
+The remote control page and its apps have a **Gallery** tab with the latest screenshots and clips from every game: you can view them on the phone and download them. The phone also receives the PC's notifications (achievements, price drops, play time, finished downloads). The Android and desktop apps show them as system notifications while they are open.
+
+### Automatic shelves
+
+Besides Favorites, In progress, Pending and your categories, Estante X builds shelves that fill themselves:
+
+- **Almost finished**: you have played at least 70% of the estimated time to complete them.
+- **For one afternoon**: they take less than 5 hours to finish.
+- **Never played**: you have never opened them from Estante X.
+- **Not played in a while**: in progress, but not played for more than 60 days.
+- **Run well on Linux**: native, or rated Gold or Platinum on ProtonDB.
+
+A shelf appears when it has at least two games. Choose them in **Settings > Appearance > Automatic shelves**.
+
+### Linux compatibility (ProtonDB)
+
+On Linux, each Steam game's card shows whether it has a native version or its ProtonDB rating (Platinum, Gold, Silver, Bronze or Broken), based on community reports. It is checked once a day and you get a notification if the rating changes. Turn it off in **Settings > System**.
+
+### Year in review
+
+**Quick menu > Year in review** shows your hours, days played, different and new games, most played games, time by month and by day of the week, your favorite time of day, longest session, best streak, achievements, completed games and screenshots, compared with the previous year. Change the year with the arrows or the buttons at the top. From mid-December a notification tells you when your recap is ready.
+
+### Saved games
+
+Before and after each session, Estante X copies the game's saves into a `.zip` file, only if something changed, and keeps the last 10 backups (change it in **Settings > Saves**). In the game menu, **Saved games** shows the backups, lets you make one right away and restore any of them; restoring first backs up the current state.
+
+Where each game saves comes from [Ludusavi](https://github.com/mtkennerly/ludusavi-manifest)'s public list, downloaded once a week; it needs PyYAML (`python-yaml`). It works with native games and with Windows games inside Proton, Wine or Heroic. If a game is missing, set its folder in **Edit > Saved games**.
+
+### Time limits
+
+Each profile can have a daily limit in minutes (different on weekdays and weekends) and an allowed time window. Set them when editing the profile, in **Time limits…**; it asks for a **control PIN**, created the first time and separate from the profile PINs.
+
+Estante X warns 10 minutes and 1 minute before. When time runs out it either just warns or closes the game one minute later, as chosen. With no time left, games can't be opened from Estante X unless someone enters the control PIN to grant 30 more minutes. It is a household limit, not a security lock: it counts games opened from Estante X (and from synced computers).
+
+### Wishlist
+
+**Quick menu > Wishlist** keeps the games you want to buy. **Add game…** searches by name on Steam (and on CheapShark if it isn't on Steam). Estante X checks prices every 6 hours and lets you know when one drops, on the phone too. Steam prices are in your region's currency; CheapShark prices are in US dollars. **View in store** opens the page in the built-in browser.
+
+### Discord status
+
+With Discord open on the PC, your status can show the game you opened from Estante X and for how long you have been playing. Create an application once at [discord.com/developers/applications](https://discord.com/developers/applications) (its name is what appears in "Playing…", for example Estante X) and paste its "Application ID" in **Settings > Accounts**.
+
+### Sync between computers
+
+For example, with the PC and the laptop: turn it on in **Settings > Sync** on each computer with the same code (the **Generate** button creates one). Profiles (with their PIN) are shared, along with their appearance settings, favorites, statuses, notes, play time, achievements and level; each computer keeps its own catalog, and games are matched by Steam ID or by name. Syncing happens at startup, when a game closes and every 5 minutes, or with **+ > Sync now**.
+
+If both computers have a profile with the same name, they are merged into one. For favorites, statuses, notes and settings the most recent change wins; sessions and achievements are added without duplicates. It uses the remote control port (8765/TCP by default) and 8764/UDP; each exchange is signed with the code.
+
+### Console mode
+
+To boot the computer straight into Estante X, without a desktop:
+
+```bash
+./herramientas/sesion-consola.sh            # adds the "Estante X (modo consola)" session
+./herramientas/sesion-consola.sh --quitar   # removes it
+```
+
+On the login screen choose **Estante X (modo consola)**. It uses gamescope if installed and KWin otherwise. Estante X takes the whole screen, and Steam and games open inside the same session. **Power > Sign out** returns to the login screen. To start it automatically, enable automatic login with that session in the login screen settings (SDDM on KDE).
+
+### Performance and light mode
+
+If the shelf doesn't move smoothly:
+
+1. Press **F3** (or **+ > Measure performance**): it shows frames per second, the worst frame, how many boxes are drawn and whether Chromium uses the graphics card. Move around the shelf for a while and press F3 again: a report is saved to `~/.local/share/estante-x/diagnostico.txt`.
+2. If it says "Graphics card: no", Chromium is drawing with the processor. Estante X then turns on **light mode** (no blur, glows, shadows or background videos). Also check that **Settings > System > Use the graphics card even if Chromium has it on its blocklist** is ticked.
+3. Light mode can also be forced in **Settings > System > Light mode > Always**.
+
+Estante X only draws the boxes near the camera, so the size of your library has little effect.
+
 ### Languages
 
 Estante X uses the system language if it is available: Español, English, 中文（普通话）, हिन्दी, العربية, Français, Português (Brasil), 日本語 and Русский. It is changed in **Settings > Appearance > Language** and belongs to each profile, so everyone at home can have their own. When you change it, the interface reloads instantly.
@@ -443,6 +517,9 @@ The first start copies the catalog, settings, downloaded artwork and browser ses
 | Screenshots | `~/.local/share/estante-x/capturas/<game id>/` |
 | Downloaded artwork | `~/.local/share/estante-x/arte/` |
 | Browser session | `~/.local/share/estante-x/web/` |
+| Save backups | `~/.local/share/estante-x/guardados/<game id>/` |
+| Each profile's wishlist | `~/.config/estante-x/perfiles/<id>/deseos.json` |
+| Performance report (F3) | `~/.local/share/estante-x/diagnostico.txt` |
 
 They are all readable JSON files; you can edit them while Estante X is closed.
 
@@ -475,6 +552,14 @@ estante_x/
   remoto.py         remote control HTTP server
   cliente.py        Estante X Remote app (estante-x --remoto)
   plataforma.py     differences between systems: folders, processes, opening files and install commands
+  complementos.py   0.9 features wired into the window (notifications, limits, wishlist, sync...)
+  guardados.py      save backups using Ludusavi's list
+  sincro.py         sync between computers (export, merge and sign)
+  limites.py        time limits per profile and control PIN
+  resumen.py        year in review
+  deseos.py         wishlist: search and prices (Steam and CheapShark)
+  compat.py         Linux compatibility (Steam and ProtonDB)
+  discord.py        Discord status through its local channel
   navegador.py      built-in browser without its own bar
   dialogos.py       Qt dialogs: game, settings and ROMs
   web/
@@ -485,6 +570,8 @@ estante_x/
     extras.js       profiles, display case, background videos, new games, startup and seasons
     idioma.js       T(), date and number formats, and translation of the fixed texts
     iconos.js       SVG icons
+    complementos.js year in review, saved games and wishlist views
+    diagnostico.js  performance measurement (F3) and light mode
     remoto.html     phone page
 herramientas/       streaming, .deb package, APK, Windows installer (windows/) and textos.py for translations
 android/            remote control app for Android (Java, no dependencies)
@@ -573,6 +660,10 @@ In the code, texts are marked with `tr("...")` in Python and `T("...")` in the w
 | The remote control app does not find the PC | Check that the remote control is enabled and allow port 8764/UDP and the remote control port (8765/TCP by default) in the PC's firewall. You can also type the address. |
 | Windows warns that the installer is not trusted | The installer is not signed. Click **More info > Run anyway**. |
 | Clips are not recorded on Windows | Install ffmpeg (`winget install ffmpeg`) and restart Estante X. |
+| The shelf doesn't move smoothly | Press F3 to see whether the graphics card is used and follow the steps in "Performance and light mode". |
+| A game's saves aren't backed up | Install PyYAML (`python-yaml`) and, if the game isn't in Ludusavi's list, set its folder in Edit > Saved games. |
+| Sync doesn't find the other computer | Use the same code on both and allow the remote control port (8765/TCP) and 8764/UDP in the firewall. |
+| Discord doesn't show the game | Discord must be open on the same PC (the Flatpak version also works) and the application ID must be correct. |
 | The interface looks too small or too big | Change the scale in Settings > Appearance. |
 
 ## License

@@ -16,7 +16,7 @@ a = Analysis(
            (os.path.join(RAIZ, "estante_x", "idiomas"), os.path.join("estante_x", "idiomas"))],
     hiddenimports=collect_submodules("estante_x") + [
         "PyQt6.QtWebEngineWidgets", "PyQt6.QtWebEngineCore", "PyQt6.QtWebChannel",
-        "PyQt6.QtSvg", "PyQt6.QtNetwork", "psutil", "PIL.ImageGrab"],
+        "PyQt6.QtSvg", "PyQt6.QtNetwork", "psutil", "PIL.ImageGrab", "yaml"],
     excludes=["evdev", "tkinter"],
 )
 pyz = PYZ(a.pure)

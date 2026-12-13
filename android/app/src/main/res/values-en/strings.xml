@@ -9,4 +9,7 @@
     <string name="nada">No PC found. Check that remote control is on and both devices are on the same network, or type the address.</string>
     <string name="encontrados">Computers found: %1$d. Tap one to connect.</string>
     <string name="sin_conexion">Could not connect to %1$s</string>
+    <string name="canal">Estante X notifications</string>
+    <string name="descargando">Downloading %1$s</string>
+    <string name="sin_descarga">The file could not be downloaded</string>
 </resources>

@@ -9,4 +9,7 @@
     <string name="nada">ПК не найден. Проверьте, что пульт включён и оба устройства в одной сети, или введите адрес.</string>
     <string name="encontrados">Найдено компьютеров: %1$d. Коснитесь, чтобы подключиться.</string>
     <string name="sin_conexion">Не удалось подключиться к %1$s</string>
+    <string name="canal">Уведомления Estante X</string>
+    <string name="descargando">Загрузка %1$s</string>
+    <string name="sin_descarga">Не удалось загрузить файл</string>
 </resources>

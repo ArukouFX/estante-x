@@ -9,4 +9,7 @@
     <string name="nada">未找到电脑。请确认已开启遥控且两台设备在同一网络，或输入地址。</string>
     <string name="encontrados">找到的设备：%1$d。点按即可连接。</string>
     <string name="sin_conexion">无法连接到 %1$s</string>
+    <string name="canal">Estante X 通知</string>
+    <string name="descargando">正在下载 %1$s</string>
+    <string name="sin_descarga">无法下载该文件</string>
 </resources>

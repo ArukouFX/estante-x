@@ -1,5 +1,21 @@
 # Cambios
 
+## 0.9.0 · Fluidez, partidas guardadas, sincronización y más
+- Fluidez: la estantería dibuja solo las cajas cercanas a la cámara; las capas de luz ya no usan el modo de mezcla «screen» (que obligaba a recomponer toda la escena 3D en cada cuadro), el brillo de la caja elegida suena una sola vez y la guirnalda de Navidad parpadea sin recalcular su sombra. Sin tarjeta gráfica, el peor cuadro habitual pasó de 4,5 s a 0,5 s en las pruebas.
+- Diagnóstico de rendimiento con F3 (cuadros por segundo, peor cuadro, cajas dibujadas y si Chromium usa la tarjeta gráfica), con informe en `diagnostico.txt`. Modo ligero automático cuando no hay aceleración gráfica, o a mano en Ajustes > Sistema. Chromium ignora por defecto su lista de bloqueo de tarjetas gráficas.
+- Estantes automáticos: Casi terminados, Para una tarde, Sin estrenar, Hace mucho que no juegas y Funcionan bien en Linux.
+- Compatibilidad con Linux de los juegos de Steam: versión nativa o calificación de ProtonDB en la ficha, con aviso si cambia.
+- Resumen del año: horas, juegos, meses, días de la semana, franja favorita, récords, logros y comparación con el año anterior.
+- Partidas guardadas: copia antes y después de jugar (si algo cambió), las últimas copias por juego y restauración desde el menú del juego. Usa la lista de Ludusavi; funciona con juegos nativos y con Proton, Wine y Heroic.
+- Límites de tiempo por perfil: minutos entre semana y el fin de semana, horario permitido, avisos y cierre opcional del juego; se cambian con un PIN de control.
+- Lista de deseos con precios de Steam (en la moneda de tu región) y de CheapShark, y aviso cuando bajan.
+- Estado en Discord con el juego abierto desde Estante X.
+- Control remoto: galería de capturas y clips con descarga, y avisos de la PC; las aplicaciones de Android y de escritorio los muestran como notificaciones.
+- Modo consola: `herramientas/sesion-consola.sh` agrega una sesión que arranca directo en Estante X con gamescope o KWin.
+- Sincronización entre equipos de la casa: perfiles, apariencia, favoritos, estados, notas, tiempo jugado, logros y nivel, con un código compartido que firma cada intercambio.
+- Corrección para Windows: el nombre del primer perfil ya no depende de un módulo que solo existe en Linux.
+- La plataforma de las ROMs tiene su propio texto (en chino, la pestaña Sistema decía «plataforma»).
+
 ## 0.8.0 · Windows, Debian y aplicaciones del control remoto
 - Debian, Ubuntu y KDE neon: paquete `.deb` (`herramientas/construir-deb.sh`) con las dependencias de Qt del sistema, y el instalador y el script de streaming reconocen apt. Los comandos de instalación que sugiere Estante X se adaptan al sistema (pacman, apt, flatpak o winget).
 - Windows, preparado pero sin probar en un equipo real: mando por XInput (con el botón central), seguimiento de juegos con psutil y el registro de Steam, capturas propias, clips con ffmpeg por tramos de 5 segundos, inicio automático por el registro, carpetas en `%APPDATA%` y `%LOCALAPPDATA%`, e instalador hecho con PyInstaller e Inno Setup.

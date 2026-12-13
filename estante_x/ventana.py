@@ -23,7 +23,8 @@ from PyQt6.QtNetwork import QLocalServer
 from PyQt6.QtWidgets import (QApplication, QFileDialog, QInputDialog, QMainWindow, QMenu,
                              QMessageBox, QSystemTrayIcon, QWidget)
 
-from . import clips, externos, idiomas, nuevos, perfiles, plataforma, rutas, streaming
+from . import clips, externos, idiomas, nuevos, perfiles, plataforma, rutas, sincro, streaming
+from .complementos import Complementos
 from .arte import Descargas
 from .dialogos import STYLE as DIALOG_STYLE
 from .dialogos import GameDialog, PerfilDialog, RomsDialog, SettingsDialog
@@ -205,6 +206,27 @@ class Puente(QObject):
     @pyqtSlot()
     def ruleta(self): self.w.shelf.js("EX.ruleta()")
 
+    @pyqtSlot(str, str, str)
+    def guardadosAccion(self, accion, gid, ruta): self.w.accion_guardados(accion, gid, ruta)
+
+    @pyqtSlot(str)
+    def deseoBuscar(self, texto): self.w.deseo_buscar(texto)
+
+    @pyqtSlot(str)
+    def deseoAgregar(self, datos): self.w.deseo_agregar(datos)
+
+    @pyqtSlot(str, str)
+    def deseoAccion(self, accion, did): self.w.deseo_accion(accion, did)
+
+    @pyqtSlot()
+    def sincronizar(self): self.w.sincronizar(avisar=True)
+
+    @pyqtSlot(str, bool)
+    def informeGrafico(self, renderer, gpu): self.w.informe_grafico(renderer, gpu)
+
+    @pyqtSlot(str)
+    def informeRendimiento(self, datos): self.w.informe_rendimiento(datos)
+
     @pyqtSlot(str, str)
     def notificar(self, titulo, texto):
         if self.w.tray:
@@ -241,7 +263,7 @@ class Shelf(QWebEngineView):
         self.page().runJavaScript(code)
 
 
-class Ventana(QMainWindow):
+class Ventana(QMainWindow, Complementos):
     capturada = pyqtSignal(str, str)
     en_principal = pyqtSignal(object)      # funciones que deben correr en el hilo de la interfaz
     clip_guardado = pyqtSignal(str, str)
@@ -326,6 +348,7 @@ class Ventana(QMainWindow):
         self.remoto.cerrar.connect(self.cerrar_juego)
         self.remoto.energia.connect(self.energia)
         self.remoto.mostrar.connect(self.restore)
+        self.iniciar_complementos()
         self.apply_remote()
 
         # una sola instancia: "estante-x --jugar ID" o "--mostrar" llegan por este canal
@@ -408,6 +431,9 @@ class Ventana(QMainWindow):
     def save_config(self):
         global_ = {k: v for k, v in self.config.items() if k not in perfiles.CONFIG_PERSONAL}
         personal = {k: self.config[k] for k in perfiles.CONFIG_PERSONAL if k in self.config}
+        previa = load_json(self.dir_perfil() / "config.json", {})
+        personal["_m"] = perfiles.ahora() if sincro.config_cambiada(personal, previa) else previa.get("_m", "")
+        global_.pop("_m", None)
         save_json(CONFIG_FILE, global_)
         save_json(self.dir_perfil() / "config.json", personal)
 
@@ -421,6 +447,14 @@ class Ventana(QMainWindow):
 
     def save(self):
         catalogo, personal = perfiles.separar(self.games)
+        # fechas de cambio de favoritos, estados y notas, para la sincronización entre equipos
+        sincro.marcar_juegos(personal, load_json(self.dir_perfil() / "personal.json", {}))
+        validos = {g["id"] for g in self.games}
+        personal = {gid: v for gid, v in personal.items() if gid in validos}
+        for gid, campos in personal.items():
+            g = self.find(gid)
+            if g and campos.get("_m"):
+                g["_m"] = campos["_m"]
         save_json(GAMES_FILE, catalogo)
         save_json(self.dir_perfil() / "personal.json", personal)
         self.remoto.cambio()
@@ -474,7 +508,7 @@ class Ventana(QMainWindow):
 
     def nuevo_perfil(self, editar=None):
         p = perfiles.buscar(self.perfiles, editar) if editar else None
-        d = PerfilDialog(self, p)
+        d = PerfilDialog(self, p, al_limites=(lambda dlg: self.editar_limites(dlg, p["id"])) if p else None)
         if not d.exec():
             return
         nombre, color, pin, quitar_pin = d.valores()
@@ -482,6 +516,7 @@ class Ventana(QMainWindow):
             p["nombre"], p["color"] = nombre or p["nombre"], color
             if pin or quitar_pin:
                 perfiles.poner_pin(p, pin)
+            p["m"] = perfiles.ahora()
             perfiles.guardar(self.perfiles)
         else:
             perfiles.crear(self.perfiles, nombre, color, pin)
@@ -540,6 +575,7 @@ class Ventana(QMainWindow):
                 "notas": g.get("notas", ""), "horas_estimadas": g.get("horas_estimadas", ""),
                 "video": file_url(g.get("video")) if g.get("video") and Path(g["video"]).exists() else "",
                 "steam": bool(steam_appid(g)),
+                "proton": g.get("proton", "") if self.config["protondb"] and not plataforma.WINDOWS else "",
                 "descargable": bool(steam_appid(g) or g.get("portada_url") or g.get("libretro"))})
         self.shelf.js(f"window.EX && EX.juegos({json.dumps(data)}, {json.dumps(keep_id)})")
 
@@ -557,7 +593,13 @@ class Ventana(QMainWindow):
         cfg["pistas"] = pistas
         cfg["mando_nativo"] = self.mando.disponible
         cfg["remoto"] = {"url": self.remote_url(), "pin": self.config["remoto_pin"]} \
-            if self.remoto.activo() else None
+            if self.control_remoto_activo() else None
+        cfg["estantes_auto"] = self.config["estantes_auto"]
+        cfg["ligero"] = self.modo_ligero()
+        if cfg["ligero"]:
+            cfg["videos_fondo"] = False
+        cfg["consola"] = self.consola
+        cfg["sincro"] = bool(self.config_sincro())
         self.shelf.js(f"window.EX && EX.ajustes({json.dumps(cfg)})")
 
     def push_retos(self):
@@ -576,6 +618,8 @@ class Ventana(QMainWindow):
         self.save_progress()
         despues = nivel(self.progreso.xp())["nivel"]
         subida = despues if despues > antes else 0
+        for l in nuevos[:3]:
+            self.remoto.evento(tr("Logro desbloqueado"), l["titulo"], "trofeo")
         if self.isVisible():
             self.shelf.js(f"EX.logros({json.dumps(nuevos)}, {subida})")
         else:
@@ -639,7 +683,7 @@ class Ventana(QMainWindow):
         self.showNormal() if self.isFullScreen() else self.showFullScreen()
 
     def restore(self):
-        if self.config["pantalla_completa"]:
+        if self.config["pantalla_completa"] or self.consola:
             self.showFullScreen()
         else:
             self.showNormal()
@@ -805,8 +849,17 @@ class Ventana(QMainWindow):
             v = self.progreso.vista_retos(self.games, self.capturas_semana())
             self.shelf.js(f"EX.vista('retos', {json.dumps(v)})")
             return
+        if tipo == "resumen":
+            self.vista_resumen(gid or None)
+            return
+        if tipo == "guardados":
+            self.vista_guardados(gid)
+            return
+        if tipo == "deseos":
+            self.vista_deseos()
+            return
         if tipo == "remoto":
-            if not self.remoto.activo():
+            if not self.control_remoto_activo():
                 self.aviso(tr("Control remoto"), tr("Actívalo en Ajustes > Control remoto"), "movil")
                 return
             url = self.remote_url()
@@ -875,6 +928,9 @@ class Ventana(QMainWindow):
         if self.partida:
             self.carga("fallo", tr("Ya hay un juego en curso."))
             return
+        if not self.puede_jugar():
+            return
+        self.respaldar(g, "antes de jugar")
         before = {p[0] for p in scan_processes()}
         try:
             args, env = construir(g)
@@ -929,6 +985,7 @@ class Ventana(QMainWindow):
             if listo:
                 p.estado = "jugando"
                 self.remoto.cambio()
+                self.discord_jugando(p.game, time.time())
                 if self.config["clips"]:
                     self.grabador.iniciar(p.game["id"], self.config["clips_segundos"])
                 self.shelf.js("EX.modoJuego(true)")
@@ -937,6 +994,8 @@ class Ventana(QMainWindow):
                     self.hide()
                 else:
                     self.carga("estado", tr("Jugando. Estante X vuelve al cerrar el juego."))
+        if p.estado == "jugando":
+            self.vigilar_limite(p)
 
     def end_game(self, fallo=None):
         p = self.partida
@@ -944,6 +1003,7 @@ class Ventana(QMainWindow):
         self.watch_timer.stop()
         self.grabador.detener()
         self.remoto.cambio()
+        self.discord_fin()
         if p and not fallo and p.t_det:
             g = self.find(p.game["id"])
             dur = max(0, time.time() - p.t_det - 3)
@@ -957,6 +1017,8 @@ class Ventana(QMainWindow):
                 self.progreso.registrar(g["id"], p.inicio, dur)
                 self.save()
                 self.save_progress()
+                self.respaldar(g, "después de jugar")
+                QTimer.singleShot(5000, self.sincronizar)
         if self.oculto_por_juego:
             self.oculto_por_juego = False
             self.restore()
@@ -1017,6 +1079,8 @@ class Ventana(QMainWindow):
 
     # ================================================================ avisos
     def aviso(self, titulo, texto, icono="check"):
+        if getattr(self, "remoto", None):
+            self.remoto.evento(titulo, str(texto), icono)
         self.shelf.js(f"EX.aviso({json.dumps(titulo)}, {json.dumps(str(texto))}, {json.dumps(icono)})")
 
     def carga(self, que, texto):
@@ -1329,13 +1393,19 @@ class Ventana(QMainWindow):
     def remote_url(self):
         return f"http://{ip_local()}:{self.config['remoto_puerto']}"
 
+    def control_remoto_activo(self):
+        return self.remoto.activo() and self.config["remoto"]
+
     def apply_remote(self):
-        if self.config["remoto"]:
-            if not self.config["remoto_pin"]:
+        sincronia = self.config_sincro()
+        if self.config["remoto"] or sincronia:
+            if self.config["remoto"] and not self.config["remoto_pin"]:
                 self.config["remoto_pin"] = nuevo_pin()
                 self.save_config()
             try:
-                self.remoto.iniciar(self.config["remoto_puerto"], self.config["remoto_pin"])
+                self.remoto.iniciar(self.config["remoto_puerto"], self.config["remoto_pin"],
+                                    control=self.config["remoto"], sincro=sincronia,
+                                    equipo=self.config["equipo_id"])
             except OSError as e:
                 msg = tr("No se pudo abrir el puerto: {error}", error=e)
                 QTimer.singleShot(2500, lambda: self.aviso(tr("Control remoto"), msg, "movil"))
@@ -1343,7 +1413,7 @@ class Ventana(QMainWindow):
             self.remoto.detener()
 
     def open_settings(self):
-        d = SettingsDialog(self, self.config, self.remote_url() if self.remoto.activo() else "")
+        d = SettingsDialog(self, self.config, self.remote_url() if self.control_remoto_activo() else "")
         if not d.exec():
             return
         prev = dict(self.config)
@@ -1360,11 +1430,24 @@ class Ventana(QMainWindow):
         self.limpiar_clips()
         if prev["escala"] != self.config["escala"]:
             self.apply_scale()
-        if any(prev[k] != self.config[k] for k in ("remoto", "remoto_puerto", "remoto_pin")):
+        if any(prev[k] != self.config[k] for k in ("remoto", "remoto_puerto", "remoto_pin", "sincro", "sincro_codigo")):
             self.apply_remote()
         self.push_config()
+        self.push_games()
+        if prev["discord"] and not self.config["discord"]:
+            self.presencia.quitar()
+        if self.config["protondb"] and not prev["protondb"]:
+            self.revisar_compat()
         if d.pedir_sync:
             self.sync_sunshine(avisar=True)
+        if d.pedir_diag:
+            QTimer.singleShot(400, lambda: self.shelf.js("EX.diagnostico()"))
+        if prev["forzar_gpu"] != self.config["forzar_gpu"]:
+            self.aviso(tr("Rendimiento"), tr("El cambio de aceleración gráfica se aplica al reiniciar Estante X"), "rayo")
+        if d.pedir_indice:
+            self.actualizar_indice_guardados(forzar=True)
+        if d.pedir_sincro or (self.config["sincro"] and not prev["sincro"]):
+            QTimer.singleShot(1500, lambda: self.sincronizar(avisar=True))
 
     def energia(self, a):
         if a == "salir":

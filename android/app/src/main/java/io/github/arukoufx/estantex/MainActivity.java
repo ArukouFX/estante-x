@@ -1,7 +1,20 @@
 package io.github.arukoufx.estantex;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.webkit.JavascriptInterface;
+import android.webkit.URLUtil;
+import android.widget.Toast;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -60,6 +73,8 @@ public class MainActivity extends Activity {
     private TextView estado;
     private EditText direccion;
     private boolean enPagina = false;
+    private int nNotificacion = 1;
+    private static final String CANAL = "avisos";
 
     /** Un equipo encontrado en la red. */
     private static final class Equipo {
@@ -78,6 +93,7 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("estante-x", MODE_PRIVATE);
         getWindow().setStatusBarColor(FONDO);
         getWindow().setNavigationBarColor(FONDO);
+        prepararNotificaciones();
         crearWeb();
         mostrarInicio();
         buscar();
@@ -211,6 +227,9 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         CookieManager.getInstance().setAcceptCookie(true);
+        // la página avisa de logros, bajadas de precio, tiempo de juego... y aquí se muestran como notificaciones
+        web.addJavascriptInterface(new Puente(), "EstanteXApp");
+        web.setDownloadListener((url, agente, disposicion, tipo, largo) -> descargar(url, agente, disposicion, tipo));
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onReceivedError(WebView v, int codigo, String desc, String url) {
@@ -254,6 +273,59 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         CookieManager.getInstance().flush();
+    }
+
+    // ------------------------------------------------------------------ notificaciones y descargas
+
+    private void prepararNotificaciones() {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && nm != null) {
+            nm.createNotificationChannel(new NotificationChannel(CANAL, getString(R.string.canal),
+                    NotificationManager.IMPORTANCE_DEFAULT));
+        }
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
+    }
+
+    private void notificar(String titulo, String texto) {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) {
+            return;
+        }
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CANAL)
+                : new Notification.Builder(this);
+        b.setSmallIcon(R.mipmap.ic_launcher).setContentTitle(titulo).setContentText(texto).setAutoCancel(true);
+        nm.notify(nNotificacion++, b.build());
+    }
+
+    /** Lo que la página del control remoto puede pedir a la aplicación. */
+    private final class Puente {
+        @JavascriptInterface
+        public void notificar(String titulo, String texto) {
+            principal.post(() -> MainActivity.this.notificar(titulo, texto));
+        }
+    }
+
+    private void descargar(String url, String agente, String disposicion, String tipo) {
+        try {
+            String nombre = URLUtil.guessFileName(url, disposicion, tipo);
+            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+            r.addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url));
+            r.addRequestHeader("User-Agent", agente);
+            r.setMimeType(tipo);
+            r.setTitle(nombre);
+            r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Estante X/" + nombre);
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            if (dm != null) {
+                dm.enqueue(r);
+                Toast.makeText(this, getString(R.string.descargando, nombre), Toast.LENGTH_SHORT).show();
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.sin_descarga, Toast.LENGTH_LONG).show();
+        }
     }
 
     // ------------------------------------------------------------------ descubrimiento
@@ -308,7 +380,8 @@ public class MainActivity extends Activity {
                     }
                     try {
                         JSONObject j = new JSONObject(new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8));
-                        if (!"estante-x".equals(j.optString("app"))) {
+                        // los equipos que solo sincronizan (sin control remoto) no se muestran
+                        if (!"estante-x".equals(j.optString("app")) || !j.optBoolean("control", true)) {
                             continue;
                         }
                         String ip = p.getAddress().getHostAddress();

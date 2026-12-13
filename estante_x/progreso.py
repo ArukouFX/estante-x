@@ -97,11 +97,12 @@ class Progreso:
         self.retos = data.get("retos", {})            # {"semana", "lista", "hechos"}
         self.xp_retos = data.get("xp_retos", 0)
         self.eventos = data.get("eventos", [])        # {"t": "completado", "j": id, "f": iso}
+        self.xp_equipos = data.get("xp_equipos", {})  # experiencia de retos ganada en otros equipos
 
     def to_json(self):
         return {"sesiones": self.sesiones, "logros": self.logros,
                 "estado_previo": self.estado_previo, "retos": self.retos,
-                "xp_retos": self.xp_retos, "eventos": self.eventos[-500:]}
+                "xp_retos": self.xp_retos, "eventos": self.eventos[-500:], "xp_equipos": self.xp_equipos}
 
     def completado(self, gid):
         self.eventos.append({"t": "completado", "j": gid,
@@ -184,7 +185,7 @@ class Progreso:
                 "hechos": sum(1 for r in lista if r["hecho"]), "total": len(lista)}
 
     def xp(self):
-        total = self.xp_retos
+        total = self.xp_retos + sum(self.xp_equipos.values())
         for lid in self.logros:
             if lid.startswith("j:"):
                 tipo = lid.split(":")[2]

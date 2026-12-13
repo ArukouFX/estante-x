@@ -10,8 +10,10 @@
   #arte div { position: absolute; inset: -40px; background: center/cover no-repeat;
     filter: blur(var(--arte-blur, 18px)) saturate(1.15); opacity: 0; transition: opacity 1s ease; }
   #arte div.on { opacity: 1; }
-  #rayos { opacity: 0; transition: opacity 2s ease; mix-blend-mode: screen; }
-  #luz { transition: background 2s ease, opacity 2s ease; mix-blend-mode: screen; }
+  /* las luces son casi blancas: con mezcla normal se ven igual que con «screen» y no obligan a recomponer
+     toda la escena 3D en cada cuadro */
+  #rayos { opacity: 0; transition: opacity 2s ease; }
+  #luz { transition: background 2s ease, opacity 2s ease; }
   #tinte { transition: background 2s ease; }
   #polvo { opacity: .9; }
   #vineta { background: radial-gradient(ellipse 85% 80% at 50% 45%, transparent 50%, rgba(0,0,0,.8) 100%); }
@@ -56,8 +58,8 @@
   .frente .reflejo { position: absolute; inset: 0;
     background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.32) 48%, transparent 60%);
     transform: translateX(-130%); }
-  .caja.sel .frente .reflejo { animation: brillo 4.5s ease-in-out .6s infinite; }
-  @keyframes brillo { 0% { transform: translateX(-130%);} 35%,100% { transform: translateX(130%);} }
+  .caja.sel .frente .reflejo { animation: brillo 1.6s ease-in-out .6s 1 both; }
+  @keyframes brillo { 0% { transform: translateX(-130%);} 100% { transform: translateX(130%);} }
   .caja.sel .frente { -webkit-box-reflect: below 6px linear-gradient(transparent 84%, rgba(255,255,255,.12)); }
 body[data-tema="minimal"] .caja.sel .frente { -webkit-box-reflect: none; }
   .generada { position: absolute; left: 5px; right: 5px; top: 22px; bottom: 5px; display: flex; align-items: center;
@@ -522,7 +524,8 @@ body[data-temporada="anionuevo"] .tabla-frente::after { content: ""; position: a
     radial-gradient(circle at 80px 16px, #6bff8a 0 4px, transparent 5px) 0 0/80px 22px,
     radial-gradient(ellipse 42px 8px at 40px 6px, transparent 6px, rgba(30,60,30,.9) 7px, transparent 8.5px) 0 0/80px 22px;
   filter: drop-shadow(0 0 4px rgba(255,220,150,.7)); animation: guirnalda 1.6s steps(2) infinite; }
-@keyframes guirnalda { 50% { filter: drop-shadow(0 0 7px rgba(255,220,150,.95)) brightness(1.35); } }
+/* el parpadeo cambia solo la opacidad: el filtro de sombra no se recalcula en cada cambio */
+@keyframes guirnalda { 50% { opacity: .72; } }
 body[data-temporada="halloween"] #tinte { background: radial-gradient(ellipse at 50% 100%, rgba(255,110,20,.18), transparent 60%) !important; }
 body[data-temporada="halloween"] .lateral.izq::after { content: ""; position: absolute; left: 26px; top: 0; width: 90px; height: 90px;
   background:
@@ -702,3 +705,65 @@ html[dir="rtl"] .estuche, html[dir="rtl"] .lomo-v { direction: ltr; }
 /* textos más largos (ruso, francés) o con otra escritura: el nombre del juego no debe desbordar */
 #nombre { overflow-wrap: anywhere; }
 .mi span:first-of-type { overflow: hidden; text-overflow: ellipsis; }
+
+/* ====================================================================== 0.9 */
+.xb.menu { width: auto; padding: 0 6px; border-radius: 5px; background: #3a3d44; }
+.btn.armado { background: #c0392b; color: #fff; border-color: transparent; }
+.chip.proton { border-color: transparent; }
+.chip.proton.nativo, .chip.proton.platinum { background: rgba(180, 200, 230, .22); }
+.chip.proton.gold { background: rgba(231, 166, 79, .28); }
+.chip.proton.silver { background: rgba(200, 200, 200, .18); }
+.chip.proton.bronze { background: rgba(176, 112, 60, .3); }
+.chip.proton.borked { background: rgba(200, 60, 50, .35); }
+/* resumen del año */
+.anios { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.anios .btn { padding: 7px 16px; }
+.tarjeta .cambio { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; }
+.tarjeta .cambio.sube { color: #6fd3a0; } .tarjeta .cambio.baja { color: #e98a7a; }
+.top-fila .pos { width: 22px; text-align: center; color: var(--acento); font-size: 18px; }
+.datos-resumen { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.dato { display: flex; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.05); }
+.dato .medalla { width: 42px; height: 42px; }
+.dato .medalla .i { width: 20px; height: 20px; }
+.dato .k { font-size: 12px; color: var(--texto2); }
+.dato .v { font-weight: 700; margin-top: 2px; line-height: 1.35; }
+/* partidas guardadas */
+.nuevo-f.copia .medalla { width: 40px; height: 40px; }
+.nuevo-f.copia .medalla .i { width: 20px; height: 20px; }
+.nuevo-f .np.ancho { width: 92px; height: 43px; }
+/* lista de deseos */
+.deseos { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.deseo { display: grid; grid-template-columns: 150px 1fr; grid-template-rows: auto auto; gap: 10px 14px; padding: 12px;
+  border-radius: 16px; background: rgba(255,255,255,.05); }
+.deseo.sel { background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 2px var(--acento); }
+.deseo .dimg { width: 150px; height: 70px; border-radius: 8px; background: rgba(255,255,255,.08) center/cover; }
+.deseo .dt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.deseo .dt b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deseo .dt small { color: var(--texto2); font-size: 12px; }
+.deseo .precio { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; color: var(--acento); }
+.deseo .precio .desc { font-size: 12px; padding: 2px 7px; border-radius: 6px; background: #4c8f2f; color: #fff; }
+.deseo .dacc { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.deseo .dacc .btn { padding: 7px 14px; font-size: 13px; }
+[dir="rtl"] .top-fila .pos { text-align: center; }
+
+/* ====================================================================== modo ligero
+   Para equipos sin aceleración gráfica o con poca potencia: sin desenfoques, brillos ni sombras
+   difusas, que son lo más costoso de dibujar. */
+#diagnostico { position: fixed; z-index: 400; left: 14px; bottom: 14px; padding: 10px 14px; border-radius: 10px;
+  font: 12px/1.6 ui-monospace, monospace; color: #e9f5e3; background: rgba(0,0,0,.78); pointer-events: none; max-width: 420px; }
+#diagnostico b { font-size: 18px; color: #8ff08a; }
+#diagnostico .mal { color: #ff8f7a; font-weight: 700; }
+#diagnostico small { color: #a7b0a4; }
+body.ligero * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+body.ligero { --cristal: rgba(28, 22, 17, .96); }
+body.ligero #arte div { filter: brightness(.6) !important; inset: 0; }
+body.ligero .frente .reflejo, body.ligero .frente .plastico, body.ligero .sombra { display: none; }
+body.ligero .caja.sel .frente { box-shadow: 0 0 0 2px var(--acento) !important; }
+body.ligero .lateral, body.ligero .tabla-frente, body.ligero .tabla-sup, body.ligero .fondo-fila,
+body.ligero .lomo, body.ligero .frente { box-shadow: none !important; }
+body.ligero .velo { background: rgba(5,3,2,.8); }
+body.ligero #carga-fondo { filter: brightness(.4) !important; }
+body.ligero .interior, body.ligero .caja { transition-duration: .25s !important; }
+body.ligero #rayos, body.ligero #luz, body.ligero #polvo { display: none; }
+body.ligero .caja.sel .frente { -webkit-box-reflect: none; }
+body.ligero .caja.sel .interior { animation: none; }

@@ -45,6 +45,8 @@
 | ![展柜](capturas/vitrina.jpg) 展柜视图：打开的盒子和光盘 | ![笔记和时长](capturas/nota-y-duracion.jpg) 游戏笔记和通关时长 |
 | ![新游戏](capturas/nuevos.jpg) 发现的新游戏，由你决定 | ![节日装饰](capturas/temporada.jpg) 节日装饰（万圣节） |
 | ![启动动画](capturas/arranque.jpg) 启动动画 | <img src="capturas/remoto-escritorio.png" width="260" alt="Estante X 遥控"> Estante X 遥控：在另一台电脑上选择 PC |
+| ![年度回顾](capturas/resumen-del-anio.jpg) 年度回顾 | ![愿望单](capturas/lista-de-deseos.jpg) 带价格的愿望单 |
+| ![游戏存档](capturas/partidas-guardadas.jpg) 存档备份 | ![性能诊断](capturas/diagnostico.jpg) 性能诊断（F3） |
 | ![单个游戏的性能设置](capturas/rendimiento.png) 单个游戏的性能设置 | <img src="capturas/control-remoto.png" width="260" alt="用手机遥控"> 用手机遥控 |
 
 ## 安装
@@ -63,6 +65,7 @@
 | spectacle | 在 KDE Plasma 中截图（也可用 grim、gnome-screenshot 或 ImageMagick） |
 | gpu-screen-recorder 与 ffmpeg | 录制最后几秒的片段及其缩略图；ffmpeg 还用于保存 Steam 预告片 |
 | yt-dlp | 来自 YouTube 等网站的背景视频 |
+| python-yaml（PyYAML） | 存档备份（读取 Ludusavi 的游戏列表） |
 | noto-fonts 与 noto-fonts-cjk | 以中文、日语、印地语和阿拉伯语显示界面 |
 | Sunshine | 通过 Moonlight 在另一台设备上游玩 |
 | gamemode、mangohud、gamescope | 单个游戏的性能选项 |
@@ -378,6 +381,77 @@ Moonlight 中会出现 **Estante X** 和带封面的每款游戏。选择游戏�
 
 只找到一台 PC 时会直接连接；有多台时，从列表中选择或输入地址。下次会回到上次使用的那台。每台设备只需输入一次 PIN。按 **Esc**（Android 上按返回键）回到列表。搜索使用 **8764/UDP** 端口：如果找不到 PC，请在 PC 的防火墙中放行该端口。
 
+#### 手机上的图库和通知
+
+遥控页面及其应用有一个 **图库** 标签页，列出所有游戏最近的截图和片段：可以在手机上查看和下载。手机还会收到电脑发来的通知（成就、降价、游戏时间、下载完成）。Android 和桌面应用在打开时会把这些通知显示为系统通知。
+
+### 自动书架
+
+除了收藏、进行中、待玩和你自己的分类，Estante X 还会建立自动填充的书架：
+
+- **即将通关**：已玩到预计通关时间的 70% 以上。
+- **一个下午就能玩完**：通关时间少于 5 小时。
+- **从未玩过**：从未通过 Estante X 打开过。
+- **很久没玩了**：进行中，但超过 60 天没玩。
+- **在 Linux 上运行良好**：原生版本，或在 ProtonDB 上评为金或白金。
+
+书架至少有两款游戏时才会出现。可在 **设置 > 外观 > 自动书架** 中选择。
+
+### Linux 兼容性（ProtonDB）
+
+在 Linux 上，每款 Steam 游戏的信息卡会显示是否有原生版本，或根据社区报告显示其 ProtonDB 评级（白金、金、银、铜或无法运行）。每天检查一次，评级变化时会通知你。可在 **设置 > 系统** 中关闭。
+
+### 年度回顾
+
+**快捷菜单 > 年度回顾** 会显示你的游戏时长、游戏天数、不同的游戏和新游戏、玩得最多的游戏、按月和按星期的时间、最常玩的时段、最长的一次游戏、最长连续天数、成就、通关游戏和截图，并与上一年比较。用方向键或顶部按钮切换年份。从 12 月中旬起，回顾准备好时会有通知。
+
+### 游戏存档
+
+每次游戏前后，Estante X 会把游戏存档复制到一个 `.zip` 文件中（仅在有变化时），并保留最近 10 个备份（可在 **设置 > 存档** 中更改）。在游戏菜单中，**游戏存档** 会列出备份，可以立即备份，也可以恢复任意一个；恢复前会先备份当前状态。
+
+每个游戏的存档位置来自 [Ludusavi](https://github.com/mtkennerly/ludusavi-manifest) 的公开列表，每周下载一次，需要 PyYAML（`python-yaml`）。支持原生游戏，以及在 Proton、Wine 或 Heroic 中运行的 Windows 游戏。如果某个游戏不在列表中，请在 **编辑 > 游戏存档** 中指定文件夹。
+
+### 时间限制
+
+每个档案可以设置每天的分钟数上限（工作日和周末可以不同）以及允许的时段。在编辑档案时通过 **时间限制…** 设置，需要一个 **管理 PIN**：第一次使用时创建，与档案 PIN 不同。
+
+Estante X 会在结束前 10 分钟和 1 分钟提醒。时间用完后，根据设置，只提醒或在一分钟后关闭游戏。时间用完后无法从 Estante X 打开游戏，除非有人输入管理 PIN 再给 30 分钟。这是家庭用的限制，不是安全锁：只计算从 Estante X（以及已同步的电脑）打开的游戏。
+
+### 愿望单
+
+**快捷菜单 > 愿望单** 保存你想买的游戏。**添加游戏…** 会在 Steam 上按名称搜索（不在 Steam 上时搜索 CheapShark）。Estante X 每 6 小时检查一次价格，降价时会通知你，手机上也会收到。Steam 价格使用你所在地区的货币，CheapShark 价格为美元。**在商店中查看** 会在内置浏览器中打开页面。
+
+### Discord 状态
+
+电脑上打开 Discord 时，你的状态可以显示从 Estante X 打开的游戏以及已玩多久。需要先在 [discord.com/developers/applications](https://discord.com/developers/applications) 创建一个应用（它的名称会显示在“正在玩…”中，例如 Estante X），并把它的“Application ID”粘贴到 **设置 > 账户** 中。
+
+### 多台电脑同步
+
+例如电脑和笔记本：在每台电脑的 **设置 > 同步** 中用相同的代码开启（**生成** 按钮可以创建代码）。共享的内容包括档案（含 PIN）、外观设置、收藏、状态、备注、游戏时间、成就和等级；每台电脑保留自己的游戏库，游戏按 Steam ID 或名称匹配。启动时、关闭游戏时和每 5 分钟同步一次，也可以用 **+ > 立即同步**。
+
+如果两台电脑都有同名档案，会合并为一个。收藏、状态、备注和设置以最近的修改为准；游戏记录和成就会合并且不重复。使用遥控端口（默认 8765/TCP）和 8764/UDP；每次交换都用代码签名。
+
+### 主机模式
+
+让电脑开机直接进入 Estante X，不进桌面：
+
+```bash
+./herramientas/sesion-consola.sh            # 添加“Estante X (modo consola)”会话
+./herramientas/sesion-consola.sh --quitar   # 移除
+```
+
+在登录界面选择 **Estante X (modo consola)**。如已安装 gamescope 则使用它，否则使用 KWin。Estante X 占满整个屏幕，Steam 和游戏在同一会话中打开。**电源 > 注销** 会回到登录界面。若要自动进入，请在登录界面设置（KDE 中为 SDDM）中为该会话开启自动登录。
+
+### 性能与轻量模式
+
+如果书架滚动不流畅：
+
+1. 按 **F3**（或 **+ > 测量性能**）：会显示每秒帧数、最慢帧、绘制的游戏盒数量以及 Chromium 是否使用显卡。在书架上移动一会儿后再按 F3：报告会保存到 `~/.local/share/estante-x/diagnostico.txt`。
+2. 如果显示“显卡：否”，说明 Chromium 正在用处理器绘制。此时 Estante X 会开启 **轻量模式**（没有模糊、光效、阴影和背景视频）。另请确认已勾选 **设置 > 系统 > 即使 Chromium 将显卡列入黑名单也使用显卡**。
+3. 也可以在 **设置 > 系统 > 轻量模式 > 始终** 中强制开启轻量模式。
+
+Estante X 只绘制镜头附近的游戏盒，因此游戏库的大小几乎没有影响。
+
 ### 语言
 
 如果系统语言在支持范围内，Estante X 会使用它：Español、English、中文（普通话）、हिन्दी、العربية、Français、Português (Brasil)、日本語 和 Русский。可在 **设置 > 外观 > 语言** 中更改；语言属于每个档案，因此家里每个人都可以有自己的语言。更改后界面会立即重新加载。
@@ -443,6 +517,9 @@ Moonlight 中会出现 **Estante X** 和带封面的每款游戏。选择游戏�
 | 截图 | `~/.local/share/estante-x/capturas/<游戏 id>/` |
 | 已下载的图片 | `~/.local/share/estante-x/arte/` |
 | 浏览器会话 | `~/.local/share/estante-x/web/` |
+| 存档备份 | `~/.local/share/estante-x/guardados/<游戏 id>/` |
+| 每个档案的愿望单 | `~/.config/estante-x/perfiles/<id>/deseos.json` |
+| 性能报告（F3） | `~/.local/share/estante-x/diagnostico.txt` |
 
 它们都是可读的 JSON 文件；可以在 Estante X 关闭时编辑。
 
@@ -475,6 +552,14 @@ estante_x/
   remoto.py         遥控的 HTTP 服务器
   cliente.py        Estante X 遥控应用（estante-x --remoto）
   plataforma.py     系统之间的差异：文件夹、进程、打开文件和安装命令
+  complementos.py   接入窗口的 0.9 功能（通知、限制、愿望单、同步……）
+  guardados.py      使用 Ludusavi 列表备份存档
+  sincro.py         多台电脑同步（导出、合并和签名）
+  limites.py        档案时间限制和管理 PIN
+  resumen.py        年度回顾
+  deseos.py         愿望单：搜索和价格（Steam 和 CheapShark）
+  compat.py         Linux 兼容性（Steam 和 ProtonDB）
+  discord.py        通过本地通道设置 Discord 状态
   navegador.py      没有自身地址栏的内置浏览器
   dialogos.py       Qt 对话框：游戏、设置和 ROM
   web/
@@ -485,6 +570,8 @@ estante_x/
     extras.js       档案、展柜、背景视频、新游戏、启动动画和节日装饰
     idioma.js       T()、日期和数字格式，以及固定文本的翻译
     iconos.js       SVG 图标
+    complementos.js 年度回顾、游戏存档和愿望单界面
+    diagnostico.js  性能测量（F3）和轻量模式
     remoto.html     手机页面
 herramientas/       串流、.deb 软件包、APK、Windows 安装程序（windows/）以及用于翻译的 textos.py
 android/            Android 遥控应用（Java，无依赖）
@@ -573,6 +660,10 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 | 遥控应用找不到 PC | 确认遥控已开启，并在 PC 的防火墙中放行 8764/UDP 端口和遥控端口（默认 8765/TCP）。也可以直接输入地址。 |
 | Windows 提示安装程序不受信任 | 安装程序没有签名。点击 **更多信息 > 仍要运行**。 |
 | Windows 上无法录制片段 | 安装 ffmpeg（`winget install ffmpeg`）并重启 Estante X。 |
+| 书架滚动不流畅 | 按 F3 查看是否使用了显卡，并按照“性能与轻量模式”中的步骤操作。 |
+| 某个游戏的存档没有备份 | 安装 PyYAML（`python-yaml`）；如果游戏不在 Ludusavi 列表中，请在“编辑 > 游戏存档”中指定文件夹。 |
+| 同步找不到另一台电脑 | 两边使用相同的代码，并在防火墙中放行遥控端口（8765/TCP）和 8764/UDP。 |
+| Discord 不显示游戏 | Discord 必须在同一台电脑上打开（Flatpak 版本也可以），并且应用 ID 必须正确。 |
 | 界面太小或太大 | 在“设置 > 外观”中调整缩放。 |
 
 ## 许可证

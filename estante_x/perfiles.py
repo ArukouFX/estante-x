@@ -2,11 +2,12 @@
 apariencia. El catálogo de juegos (y su arte) es compartido."""
 
 import hashlib
+import getpass
 import os
-import pwd
 import secrets
 import shutil
 import uuid
+from datetime import datetime
 
 from .rutas import CONF_DIR, GAMES_FILE, PROGRESO_FILE, load_json, save_json
 from .idiomas import tr
@@ -15,11 +16,16 @@ PERFILES_FILE = CONF_DIR / "perfiles.json"
 PERFILES_DIR = CONF_DIR / "perfiles"
 
 # datos del juego que son de cada perfil
-PERSONALES = ("favorito", "estado", "tiempo", "ultima", "notas")
+PERSONALES = ("favorito", "estado", "tiempo", "ultima", "notas", "_m")   # _m: fechas de cambio (sincronización)
 # ajustes que son de cada perfil (el resto es del equipo)
 CONFIG_PERSONAL = ("tema", "ambiente", "sonidos", "musica", "volumen", "carpeta_musica", "escala",
-                   "ayudas_mando", "temporadas", "animacion_inicio", "videos_fondo", "idioma")
+                   "ayudas_mando", "temporadas", "animacion_inicio", "videos_fondo", "idioma",
+                   "estantes_auto", "resumen_visto")
 COLORES = ["#e8a24a", "#5ec8f2", "#c86bff", "#6fd3a0", "#ff6b81", "#f2d45e", "#8aa1ff", "#ff9f5e"]
+
+
+def ahora():
+    return datetime.now().isoformat(timespec="seconds")
 
 
 def carpeta(pid):
@@ -28,10 +34,13 @@ def carpeta(pid):
 
 def _nombre_usuario():
     try:
+        if os.name == "nt":
+            return getpass.getuser().capitalize()
+        import pwd
         g = pwd.getpwuid(os.getuid())
         nombre = (g.pw_gecos or "").split(",")[0].strip()
         return (nombre.split()[0] if nombre else g.pw_name).capitalize()
-    except (KeyError, IndexError):
+    except (KeyError, IndexError, OSError, ImportError):
         return tr("Jugador")
 
 
@@ -74,7 +83,7 @@ def guardar(data):
 def crear(data, nombre, color, pin=""):
     pid = uuid.uuid4().hex[:8]
     p = {"id": pid, "nombre": nombre.strip() or tr("Jugador"), "color": color or COLORES[len(data["lista"]) % len(COLORES)],
-         "pin": "", "sal": ""}
+         "pin": "", "sal": "", "m": ahora()}
     poner_pin(p, pin)
     data["lista"].append(p)
     carpeta(pid).mkdir(parents=True, exist_ok=True)
@@ -98,6 +107,7 @@ def verificar(p, pin):
 
 def borrar(data, pid):
     data["lista"] = [p for p in data["lista"] if p["id"] != pid]
+    data.setdefault("borrados", {})[pid] = ahora()     # para que la sincronización lo borre en los demás equipos
     shutil.rmtree(carpeta(pid), ignore_errors=True)
     if data.get("ultimo") == pid:
         data["ultimo"] = None

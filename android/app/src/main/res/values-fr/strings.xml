@@ -9,4 +9,7 @@
     <string name="nada">Aucun PC trouvé. Vérifiez que la télécommande est activée et que les deux appareils sont sur le même réseau, ou saisissez l\'adresse.</string>
     <string name="encontrados">Ordinateurs trouvés : %1$d. Touchez-en un pour vous connecter.</string>
     <string name="sin_conexion">Impossible de se connecter à %1$s</string>
+    <string name="canal">Notifications d\'Estante X</string>
+    <string name="descargando">Téléchargement de %1$s</string>
+    <string name="sin_descarga">Impossible de télécharger le fichier</string>
 </resources>

@@ -1,7 +1,7 @@
 # Maintainer: Luis Felipe Carballo Lovato
 pkgname=estante-x-git
 _pkgname=estante-x
-pkgver=0.8.0
+pkgver=0.9.0
 pkgrel=1
 pkgdesc="Launcher de juegos con estantería 3D, logros, capturas, navegador y control remoto"
 arch=('any')
@@ -20,7 +20,8 @@ optdepends=('python-evdev: captura y navegador con el mando'
             'yt-dlp: videos de fondo desde YouTube y otros sitios'
             'gpu-screen-recorder: clips de los últimos segundos'
             'noto-fonts: interfaz en hindi y árabe'
-            'noto-fonts-cjk: interfaz en chino y japonés')
+            'noto-fonts-cjk: interfaz en chino y japonés'
+            'python-yaml: respaldo de partidas guardadas (lista de juegos de Ludusavi)')
 makedepends=('git')
 provides=("$_pkgname")
 conflicts=("$_pkgname")

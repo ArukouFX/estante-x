@@ -3,12 +3,12 @@
 import shlex
 from pathlib import Path
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTime
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
                              QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
                              QMessageBox, QPlainTextEdit, QPushButton, QSlider, QSpinBox,
-                             QTabWidget, QVBoxLayout, QWidget)
+                             QTabWidget, QTimeEdit, QVBoxLayout, QWidget)
 
 from .importadores import SISTEMAS, plantilla_sistema
 from . import plataforma
@@ -104,6 +104,8 @@ class GameDialog(QDialog):
         self.descripcion.setFixedHeight(80)
         self.favorito = QCheckBox(tr("Favorito"))
         self.favorito.setChecked(bool(game.get("favorito")))
+        self.guardados = QLineEdit(game.get("guardados", ""))
+        self.guardados.setPlaceholderText(tr("Opcional: carpeta de partidas guardadas (si no se detecta sola)"))
 
         general = QWidget()
         form = QFormLayout(general)
@@ -118,6 +120,7 @@ class GameDialog(QDialog):
         form.addRow(tr("Categorías"), self.categorias)
         form.addRow(tr("Estado"), self.estado)
         form.addRow(tr("Descripción"), self.descripcion)
+        form.addRow(tr("Partidas guardadas"), _fila(self.guardados, self.pick_saves))
         form.addRow("", self.favorito)
 
         # --- rendimiento
@@ -218,6 +221,12 @@ class GameDialog(QDialog):
         if d:
             self.carpeta.setText(d)
 
+    def pick_saves(self):
+        d = QFileDialog.getExistingDirectory(self, tr("Carpeta de partidas guardadas"), str(Path.home()))
+        if d:
+            actual = [x for x in self.guardados.text().split(";") if x.strip()]
+            self.guardados.setText(";".join(actual + [d]))
+
     def pick_video(self):
         path, _ = QFileDialog.getOpenFileName(self, tr("Elegir video"), str(Path.home()),
                                               tr("Videos (*.mp4 *.webm *.mkv *.mov)"))
@@ -248,11 +257,11 @@ class GameDialog(QDialog):
                 "categorias": cats, "descripcion": self.descripcion.toPlainText().strip(),
                 "favorito": self.favorito.isChecked(), "estado": self.estado.currentData(),
                 "video": self.video.text().strip(), "horas_estimadas": self.horas.text().strip(),
-                "rendimiento": self._rend()}
+                "guardados": self.guardados.text().strip(), "rendimiento": self._rend()}
 
 
 class PerfilDialog(QDialog):
-    def __init__(self, parent, perfil=None):
+    def __init__(self, parent, perfil=None, al_limites=None):
         super().__init__(parent)
         from .perfiles import COLORES
         self.setWindowTitle(tr("Editar perfil") if perfil else tr("Nuevo perfil"))
@@ -281,6 +290,10 @@ class PerfilDialog(QDialog):
         form.addRow("PIN", self.pin)
         form.addRow("", self.quitar)
         form.addRow(_ayuda(tr("El PIN se pide al elegir el perfil y al arrancar Estante X con ese perfil.")))
+        if perfil and al_limites:
+            b = QPushButton(tr("Límites de tiempo…"))
+            b.clicked.connect(lambda: al_limites(self))
+            form.addRow(b)
         btns = _botones(self)
         btns.accepted.connect(self.check)
         lay = QVBoxLayout(self)
@@ -302,6 +315,67 @@ class PerfilDialog(QDialog):
                 self.quitar.isChecked())
 
 
+class LimitesDialog(QDialog):
+    """Límites de tiempo de un perfil. Solo se abre tras escribir el PIN de control."""
+
+    def __init__(self, parent, nombre, lim):
+        super().__init__(parent)
+        self.setWindowTitle(tr("Límites de tiempo de {nombre}", nombre=nombre))
+        self.setMinimumWidth(520)
+        self.activo = QCheckBox(tr("Limitar el tiempo de juego de este perfil"))
+        self.activo.setChecked(bool(lim["activo"]))
+
+        def minutos(v):
+            sp = QSpinBox()
+            sp.setRange(0, 24 * 60)
+            sp.setSingleStep(15)
+            sp.setSuffix(" " + tr("min"))
+            sp.setValue(int(v))
+            return sp
+        self.semana = minutos(lim["semana"])
+        self.finde = minutos(lim["finde"])
+        self.horario = QCheckBox(tr("Solo dentro de un horario"))
+        self.horario.setChecked(bool(lim["desde"] and lim["hasta"]))
+        self.desde = QTimeEdit(QTime.fromString(lim["desde"] or "09:00", "HH:mm"))
+        self.hasta = QTimeEdit(QTime.fromString(lim["hasta"] or "21:00", "HH:mm"))
+        for t in (self.desde, self.hasta):
+            t.setDisplayFormat("HH:mm")
+        self.accion = QComboBox()
+        self.accion.addItem(tr("Avisar"), "avisar")
+        self.accion.addItem(tr("Avisar y cerrar el juego un minuto después"), "cerrar")
+        self.accion.setCurrentIndex(max(0, self.accion.findData(lim["accion"])))
+        form = QFormLayout()
+        form.addRow(self.activo)
+        form.addRow(tr("De lunes a viernes"), self.semana)
+        form.addRow(tr("Sábado y domingo"), self.finde)
+        form.addRow(self.horario)
+        horas = QWidget()
+        h = QHBoxLayout(horas)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.addWidget(self.desde)
+        h.addWidget(QLabel("–"))
+        h.addWidget(self.hasta)
+        h.addStretch(1)
+        form.addRow(tr("Horario"), horas)
+        form.addRow(tr("Al terminar el tiempo"), self.accion)
+        form.addRow(_ayuda(tr("Se avisa 10 minutos y 1 minuto antes. Con el tiempo agotado no se pueden abrir "
+                              "juegos desde Estante X, salvo que alguien escriba el PIN de control para dar "
+                              "30 minutos más. Cuenta el tiempo de los juegos abiertos desde Estante X (y de "
+                              "los equipos sincronizados); no impide abrir juegos por otros medios.")))
+        btns = _botones(self)
+        btns.accepted.connect(self.accept)
+        lay = QVBoxLayout(self)
+        lay.addLayout(form)
+        lay.addWidget(btns)
+
+    def valores(self):
+        con = self.horario.isChecked()
+        return {"activo": self.activo.isChecked(), "semana": self.semana.value(), "finde": self.finde.value(),
+                "desde": self.desde.time().toString("HH:mm") if con else "",
+                "hasta": self.hasta.time().toString("HH:mm") if con else "",
+                "accion": self.accion.currentData()}
+
+
 class RomsDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
@@ -315,7 +389,7 @@ class RomsDialog(QDialog):
         self.exts = _ayuda("")
         self.sistema.currentTextChanged.connect(self.update)
         form = QFormLayout()
-        form.addRow(tr("Sistema"), self.sistema)
+        form.addRow(tr("Plataforma"), self.sistema)
         form.addRow(tr("Carpeta"), _fila(self.carpeta, self.pick))
         form.addRow(tr("Comando"), self.plantilla)
         form.addRow(self.exts)
@@ -343,6 +417,12 @@ class RomsDialog(QDialog):
                                 tr("Elige una carpeta existente y deja {rom} en el comando."))
             return
         self.accept()
+
+
+ESTANTES_AUTO = [("casi", N_("Casi terminados")), ("corto", N_("Para una tarde (menos de 5 horas)")),
+                 ("sin_abrir", N_("Sin estrenar")), ("olvidados", N_("Hace mucho que no juegas")),
+                 ("linux", N_("Funcionan bien en Linux"))]
+ESTANTES_AUTO_DEFECTO = [k for k, _ in ESTANTES_AUTO]
 
 
 class SettingsDialog(QDialog):
@@ -401,6 +481,14 @@ class SettingsDialog(QDialog):
         self.videos.setChecked(config["videos_fondo"])
         for w in (self.temporadas, self.animacion, self.videos):
             f.addRow(w)
+        f.addRow(QLabel("<b>" + tr("Estantes automáticos") + "</b>"))
+        self.estantes = {}
+        activos = config.get("estantes_auto", ESTANTES_AUTO_DEFECTO)
+        for clave, texto in ESTANTES_AUTO:
+            chk = QCheckBox(tr(texto))
+            chk.setChecked(clave in activos)
+            self.estantes[clave] = chk
+            f.addRow(chk)
 
         # sonido
         self.sonidos = QCheckBox(tr("Efectos de sonido al moverse y al jugar"))
@@ -526,6 +614,15 @@ class SettingsDialog(QDialog):
                         "a mano o consultarlas en HowLongToBeat desde el menú del juego.")))
         f.addRow("IGDB Client ID", self.igdb_id)
         f.addRow("IGDB Client Secret", self.igdb_sec)
+        self.discord = QCheckBox(tr("Mostrar en Discord a qué juego estás jugando"))
+        self.discord.setChecked(config["discord"])
+        self.discord_id = QLineEdit(config["discord_id"])
+        self.discord_id.setPlaceholderText(tr("ID de aplicación de Discord"))
+        f.addRow(self.discord)
+        f.addRow(tr("ID de aplicación"), self.discord_id)
+        f.addRow(_ayuda(tr("Crea una aplicación en discord.com/developers/applications con el nombre que "
+                        "quieras ver en tu estado (por ejemplo, Estante X) y copia aquí su «Application ID». "
+                        "Discord debe estar abierto en este equipo.")))
 
         # control remoto
         self.remoto = QCheckBox(tr("Permitir abrir juegos desde el móvil o la laptop (red de casa)"))
@@ -551,6 +648,69 @@ class SettingsDialog(QDialog):
         f.addRow(_ayuda(tr("Dirección: {url}", url=remoto_url) if remoto_url else
                         tr("La dirección aparece aquí y en la barra cuando está activo.")))
 
+        # partidas guardadas
+        from . import guardados as _gu
+        ei = _gu.estado_indice()
+        self.guardados = QCheckBox(tr("Copiar las partidas guardadas antes y después de jugar"))
+        self.guardados.setChecked(config["guardados"])
+        self.guardados_copias = QSpinBox()
+        self.guardados_copias.setRange(1, 100)
+        self.guardados_copias.setValue(int(config["guardados_copias"]))
+        self.guardados_mb = QSpinBox()
+        self.guardados_mb.setRange(0, 20000)
+        self.guardados_mb.setSingleStep(100)
+        self.guardados_mb.setSpecialValueText(tr("sin límite"))
+        self.guardados_mb.setSuffix(" MB")
+        self.guardados_mb.setValue(int(config["guardados_limite_mb"]))
+        self.pedir_indice = False
+        b_ind = QPushButton(tr("Actualizar ahora la lista de juegos conocidos"))
+        b_ind.clicked.connect(lambda: (setattr(self, "pedir_indice", True),
+                                       b_ind.setText(tr("Se actualizará al guardar los ajustes"))))
+        gu = QWidget()
+        f = QFormLayout(gu)
+        f.addRow(self.guardados)
+        f.addRow(tr("Copias por juego"), self.guardados_copias)
+        f.addRow(tr("Tamaño máximo de una copia"), self.guardados_mb)
+        f.addRow(tr("Juegos conocidos"), QLabel(
+            tr("{n} (actualizado el {fecha})", n=ei["juegos"], fecha=ei["fecha"][:10]) if ei["juegos"]
+            else tr("todavía no se descargó la lista")))
+        f.addRow(b_ind)
+        f.addRow(_ayuda(
+            tr("Dónde guarda cada juego sale de la lista pública de Ludusavi, que se descarga una vez por "
+               "semana. Si un juego no aparece, indica su carpeta en Editar > Partidas guardadas. Las copias "
+               "están en el menú de cada juego > Partidas guardadas.")
+            + ("" if _gu.yaml_disponible() else "\n" + tr(
+                "Para leer la lista hace falta PyYAML: {comando}",
+                comando=plataforma.comando_instalar("python-yaml") or "pip install pyyaml"))))
+
+        # sincronización
+        from . import sincro as _si
+        self.sincro = QCheckBox(tr("Sincronizar perfiles y progreso con los otros equipos de la casa"))
+        self.sincro.setChecked(config["sincro"])
+        self.sincro_codigo = QLineEdit(config["sincro_codigo"])
+        self.sincro_codigo.setPlaceholderText(tr("El mismo código en todos los equipos"))
+        b_cod = QPushButton(tr("Generar"))
+        b_cod.clicked.connect(lambda: self.sincro_codigo.setText(_si.nuevo_codigo()))
+        cod = QWidget()
+        h = QHBoxLayout(cod)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.addWidget(self.sincro_codigo, 1)
+        h.addWidget(b_cod)
+        self.pedir_sincro = False
+        b_sy = QPushButton(tr("Sincronizar ahora"))
+        b_sy.clicked.connect(lambda: (setattr(self, "pedir_sincro", True), self.accept()))
+        sy = QWidget()
+        f = QFormLayout(sy)
+        f.addRow(self.sincro)
+        f.addRow(tr("Código"), cod)
+        f.addRow(b_sy)
+        f.addRow(_ayuda(tr("Se comparten los perfiles, sus ajustes de apariencia, favoritos, estados, notas, "
+                           "tiempo jugado, logros y nivel. Cada equipo conserva su propio catálogo: los juegos "
+                           "se reconocen por su id de Steam o por su nombre. Usa el mismo código en cada "
+                           "equipo; se sincroniza al iniciar, al cerrar un juego y cada 5 minutos. Usa el "
+                           "puerto del control remoto ({puerto}/TCP) y el 8764/UDP para encontrarse.",
+                           puerto=config["remoto_puerto"])))
+
         # sistema
         self.inicio = QLineEdit(config["pagina_inicio"])
         self.ocultar = QCheckBox(tr("Ocultar Estante X mientras juegas y volver al cerrar el juego"))
@@ -568,10 +728,36 @@ class SettingsDialog(QDialog):
         self.detectar = QCheckBox(tr("Buscar juegos nuevos al iniciar y cada media hora (tú decides si se agregan)"))
         self.detectar.setChecked(config["detectar_nuevos"])
         f.addRow(self.detectar)
+        self.ligero = QComboBox()
+        for k, t in (("auto", tr("Automático (si no hay aceleración gráfica)")), ("si", tr("Siempre")),
+                     ("no", tr("Nunca"))):
+            self.ligero.addItem(t, k)
+        self.ligero.setCurrentIndex(max(0, self.ligero.findData(config["modo_ligero"])))
+        f.addRow(tr("Modo ligero"), self.ligero)
+        self.forzar_gpu = QCheckBox(tr("Usar la tarjeta gráfica aunque Chromium la tenga en su lista de bloqueo "
+                                       "(se aplica al reiniciar)"))
+        self.forzar_gpu.setChecked(config["forzar_gpu"])
+        f.addRow(self.forzar_gpu)
+        self.pedir_diag = False
+        b_diag = QPushButton(tr("Medir el rendimiento (F3)"))
+        b_diag.clicked.connect(lambda: (setattr(self, "pedir_diag", True), self.accept()))
+        f.addRow(b_diag)
+        f.addRow(_ayuda(tr("El modo ligero quita desenfoques, brillos, sombras y videos de fondo. La medición "
+                           "muestra los cuadros por segundo y si se usa la tarjeta gráfica; al cerrarla con F3 se "
+                           "guarda un informe en la carpeta de datos (diagnostico.txt).")))
+        self.protondb = QCheckBox(tr("Mostrar la compatibilidad con Linux de los juegos de Steam (ProtonDB)"))
+        self.protondb.setChecked(config["protondb"])
+        self.protondb.setVisible(not plataforma.WINDOWS)
+        f.addRow(self.protondb)
+        if not plataforma.WINDOWS:
+            f.addRow(_ayuda(tr("Modo consola: para arrancar el equipo directo en Estante X, sin escritorio, "
+                               "ejecuta herramientas/sesion-consola.sh y elige «Estante X» en la pantalla de "
+                               "inicio de sesión.")))
 
         tabs = QTabWidget()
-        for w, t in ((ap, tr("Apariencia")), (so, tr("Sonido")), (ma, tr("Mando")), (cl, tr("Clips")), (cu, tr("Cuentas")),
-                     (st, tr("Streaming")), (re_, tr("Control remoto")), (si, tr("Sistema"))):
+        for w, t in ((ap, tr("Apariencia")), (so, tr("Sonido")), (ma, tr("Mando")), (cl, tr("Clips")),
+                     (gu, tr("Guardados")), (cu, tr("Cuentas")), (st, tr("Streaming")),
+                     (re_, tr("Control remoto")), (sy, tr("Sincronización")), (si, tr("Sistema"))):
             tabs.addTab(w, t)
         btns = _botones(self)
         btns.accepted.connect(self.accept)
@@ -610,9 +796,20 @@ class SettingsDialog(QDialog):
             steam_api_key=self.steam_key.text().strip(), steam_id=self.steam_id.text().strip(),
             ra_usuario=self.ra_user.text().strip(), ra_clave=self.ra_key.text().strip(),
             igdb_id=self.igdb_id.text().strip(), igdb_secreto=self.igdb_sec.text().strip(),
-            idioma=self.idioma.currentData())
+            idioma=self.idioma.currentData(),
+            estantes_auto=[k for k, chk in self.estantes.items() if chk.isChecked()],
+            discord=self.discord.isChecked(), discord_id=self.discord_id.text().strip(),
+            guardados=self.guardados.isChecked(), guardados_copias=self.guardados_copias.value(),
+            guardados_limite_mb=self.guardados_mb.value(), sincro=self.sincro.isChecked(),
+            sincro_codigo=self.sincro_codigo.text().strip(), protondb=self.protondb.isChecked(),
+            modo_ligero=self.ligero.currentData(), forzar_gpu=self.forzar_gpu.isChecked())
 
     def accept(self):
+        if self.sincro.isChecked() and len(self.sincro_codigo.text().strip()) < 8:
+            QMessageBox.warning(self, tr("Sincronización"),
+                                tr("El código debe tener al menos 8 caracteres. Pulsa «Generar» y escribe el "
+                                   "mismo código en los otros equipos."))
+            return
         if self.combo.currentData() == self.combo_clip.currentData():
             QMessageBox.warning(self, tr("Combinaciones repetidas"),
                                 tr("La captura y el clip necesitan combinaciones distintas (pestaña Mando)."))

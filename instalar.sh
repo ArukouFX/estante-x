@@ -15,14 +15,14 @@ preguntar() { read -r -p "$1 [S/n] " r; [[ ! "$r" =~ ^[nN]$ ]]; }
 
 if command -v pacman >/dev/null; then
     echo "==> Dependencias (pacman)"
-    sudo pacman -S --needed python-pyqt6 python-pyqt6-webengine qt6-svg
+    sudo pacman -S --needed python-pyqt6 python-pyqt6-webengine qt6-svg python-yaml
     echo "Opcionales: python-evdev (mando), spectacle (capturas), gamemode, mangohud, gamescope, ffmpeg y yt-dlp (videos de fondo), noto-fonts y noto-fonts-cjk (chino, japonés, hindi y árabe)."
     if preguntar "¿Instalar los opcionales?"; then
         sudo pacman -S --needed python-evdev spectacle gamemode mangohud gamescope ffmpeg yt-dlp noto-fonts noto-fonts-cjk
     fi
 elif command -v apt >/dev/null; then
     echo "==> Dependencias (apt)"
-    sudo apt install -y python3-pyqt6 python3-pyqt6.qtwebengine python3-pyqt6.qtwebchannel python3-pyqt6.qtsvg
+    sudo apt install -y python3-pyqt6 python3-pyqt6.qtwebengine python3-pyqt6.qtwebchannel python3-pyqt6.qtsvg python3-yaml
     echo "Opcionales: python3-evdev (mando), gamemode, mangohud, ffmpeg y yt-dlp (videos de fondo)."
     if preguntar "¿Instalar los opcionales?"; then
         sudo apt install -y python3-evdev gamemode mangohud ffmpeg yt-dlp fonts-noto-core fonts-noto-cjk || true
@@ -31,7 +31,7 @@ else
     echo "==> Entorno virtual en $DIR/.venv (pip)"
     python3 -m venv "$DIR/.venv"
     "$DIR/.venv/bin/pip" install --upgrade pip
-    "$DIR/.venv/bin/pip" install PyQt6 PyQt6-WebEngine evdev
+    "$DIR/.venv/bin/pip" install PyQt6 PyQt6-WebEngine evdev pyyaml
 fi
 
 echo "==> Icono"

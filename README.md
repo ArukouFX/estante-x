@@ -43,6 +43,8 @@ Está pensado para Arch Linux con KDE Plasma y funciona en cualquier distribuci�
 | ![Vitrina](docs/capturas/vitrina.jpg) Vista de vitrina: la caja abierta con el disco | ![Nota y duración](docs/capturas/nota-y-duracion.jpg) Nota del juego y tiempo para completarlo |
 | ![Juegos nuevos](docs/capturas/nuevos.jpg) Juegos nuevos encontrados, a tu elección | ![Decoración de temporada](docs/capturas/temporada.jpg) Decoración de temporada (Halloween) |
 | ![Animación de arranque](docs/capturas/arranque.jpg) Animación de arranque | <img src="docs/capturas/remoto-escritorio.png" width="260" alt="Estante X Remoto"> Estante X Remoto: elegir la PC desde otro equipo |
+| ![Resumen del año](docs/capturas/resumen-del-anio.jpg) Resumen del año | ![Lista de deseos](docs/capturas/lista-de-deseos.jpg) Lista de deseos con precios |
+| ![Partidas guardadas](docs/capturas/partidas-guardadas.jpg) Copias de las partidas guardadas | ![Diagnóstico de rendimiento](docs/capturas/diagnostico.jpg) Diagnóstico de rendimiento (F3) |
 | ![Rendimiento por juego](docs/capturas/rendimiento.png) Rendimiento por juego | <img src="docs/capturas/control-remoto.png" width="260" alt="Control remoto desde el móvil"> Control remoto desde el móvil |
 
 ## Instalación
@@ -61,6 +63,7 @@ Está pensado para Arch Linux con KDE Plasma y funciona en cualquier distribuci�
 | spectacle | Tomar capturas en KDE Plasma (también sirven grim, gnome-screenshot o ImageMagick) |
 | gpu-screen-recorder y ffmpeg | Clips de los últimos segundos y sus miniaturas; ffmpeg también guarda los tráileres de Steam |
 | yt-dlp | Videos de fondo desde YouTube y otros sitios |
+| python-yaml (PyYAML) | Respaldo de partidas guardadas (lee la lista de juegos de Ludusavi) |
 | noto-fonts y noto-fonts-cjk | Ver la interfaz en chino, japonés, hindi y árabe |
 | Sunshine | Jugar desde otro equipo con Moonlight |
 | gamemode, mangohud, gamescope | Opciones de rendimiento por juego |
@@ -376,6 +379,77 @@ Además del navegador, hay aplicaciones que encuentran solas las PC de la casa c
 
 Si encuentra una sola PC, se conecta directamente; si hay varias, eliges de la lista o escribes la dirección. La próxima vez vuelve a la última usada. El PIN se pide una sola vez por dispositivo. **Esc** (o Atrás en Android) vuelve a la lista. Para encontrar la PC se usa el puerto **8764/UDP**: si no aparece, permítelo en el cortafuegos de la PC.
 
+#### Galería y avisos en el móvil
+
+La página del control remoto y sus aplicaciones tienen una pestaña **Galería** con las últimas capturas y clips de todos los juegos: se ven en el móvil y se pueden descargar. Además, el móvil recibe los avisos de la PC (logros, bajadas de precio, tiempo de juego, descargas terminadas). Las aplicaciones de Android y de escritorio los muestran como notificaciones del sistema mientras están abiertas.
+
+### Estantes automáticos
+
+Además de Favoritos, En curso, Pendientes y tus categorías, Estante X arma estantes que se llenan solos:
+
+- **Casi terminados**: llevas al menos el 70 % del tiempo estimado para completarlos.
+- **Para una tarde**: se terminan en menos de 5 horas.
+- **Sin estrenar**: nunca los abriste desde Estante X.
+- **Hace mucho que no juegas**: en curso, pero sin jugar desde hace más de 60 días.
+- **Funcionan bien en Linux**: nativos o con calificación Oro o Platino en ProtonDB.
+
+Un estante aparece cuando tiene al menos dos juegos. Se eligen en **Ajustes > Apariencia > Estantes automáticos**.
+
+### Compatibilidad con Linux (ProtonDB)
+
+En Linux, la ficha de cada juego de Steam muestra si tiene versión nativa o su calificación en ProtonDB (Platino, Oro, Plata, Bronce o No funciona), según los informes de la comunidad. Se revisa una vez al día y, si la calificación cambia, recibes un aviso. Se desactiva en **Ajustes > Sistema**.
+
+### Resumen del año
+
+**Menú rápido > Resumen del año** muestra tus horas, días con partidas, juegos distintos y nuevos, lo más jugado, el tiempo mes a mes y por día de la semana, tu franja horaria favorita, la sesión más larga, la mejor racha, logros, juegos completados y capturas, con la comparación con el año anterior. Con las flechas o los botones de arriba se cambia de año. Desde mediados de diciembre aparece un aviso cuando el resumen está listo.
+
+### Partidas guardadas
+
+Antes y después de cada partida, Estante X copia las partidas guardadas del juego en un archivo `.zip`, solo si algo cambió, y conserva las últimas 10 copias (se cambia en **Ajustes > Guardados**). Desde el menú del juego, **Partidas guardadas** muestra las copias, permite hacer una al momento y restaurar cualquiera; al restaurar, primero se copia el estado actual.
+
+Dónde guarda cada juego sale de la lista pública de [Ludusavi](https://github.com/mtkennerly/ludusavi-manifest), que se descarga una vez por semana y necesita PyYAML (`python-yaml`). Funciona con juegos nativos y con juegos de Windows dentro de Proton, Wine o Heroic. Si un juego no aparece, indica su carpeta en **Editar > Partidas guardadas**.
+
+### Límites de tiempo
+
+Cada perfil puede tener un límite de minutos por día (distinto entre semana y el fin de semana) y un horario permitido. Se configura al editar el perfil, en **Límites de tiempo…**, y pide un **PIN de control** que se crea la primera vez y es distinto del PIN de los perfiles.
+
+Estante X avisa 10 minutos y 1 minuto antes. Al terminar el tiempo, según lo elegido, solo avisa o cierra el juego un minuto después. Con el tiempo agotado no se abren juegos desde Estante X, salvo que alguien escriba el PIN de control para dar 30 minutos más. Es un límite para la casa, no un bloqueo de seguridad: cuenta los juegos abiertos desde Estante X (y desde los equipos sincronizados).
+
+### Lista de deseos
+
+**Menú rápido > Lista de deseos** guarda los juegos que quieres comprar. Con **Añadir juego…** se busca por nombre en Steam (y en CheapShark si no está en Steam). Estante X revisa los precios cada 6 horas y avisa cuando uno baja, también en el móvil. Los precios de Steam están en la moneda de tu región; los de CheapShark, en dólares. **Ver en la tienda** abre la página en el navegador integrado.
+
+### Estado en Discord
+
+Con Discord abierto en la PC, tu estado puede mostrar el juego que abriste desde Estante X y desde cuándo juegas. Hace falta crear una vez una aplicación en [discord.com/developers/applications](https://discord.com/developers/applications) (su nombre es el que aparece en «Jugando a…», por ejemplo Estante X) y copiar su «Application ID» en **Ajustes > Cuentas**.
+
+### Sincronización entre equipos
+
+Con la PC y la laptop, por ejemplo, actívala en **Ajustes > Sincronización** en cada equipo con el mismo código (el botón **Generar** crea uno). Se comparten los perfiles (con su PIN), sus ajustes de apariencia, favoritos, estados, notas, tiempo jugado, logros y nivel; cada equipo conserva su propio catálogo, y los juegos se reconocen por su id de Steam o por su nombre. Se sincroniza al iniciar, al cerrar un juego y cada 5 minutos, o con **+ > Sincronizar ahora**.
+
+Si los dos equipos tienen un perfil con el mismo nombre, se unen en uno. En favoritos, estados, notas y ajustes gana el cambio más reciente; las sesiones y los logros se suman sin repetirse. Usa el puerto del control remoto (8765/TCP por omisión) y el 8764/UDP; cada intercambio va firmado con el código.
+
+### Modo consola
+
+Para que el equipo arranque directo en Estante X, sin escritorio:
+
+```bash
+./herramientas/sesion-consola.sh            # agrega la sesión «Estante X (modo consola)»
+./herramientas/sesion-consola.sh --quitar   # la quita
+```
+
+En la pantalla de inicio de sesión elige **Estante X (modo consola)**. Usa gamescope si está instalado y, si no, KWin. Estante X ocupa toda la pantalla, y Steam y los juegos se abren dentro de la misma sesión. **Energía > Cerrar sesión** vuelve a la pantalla de inicio. Para que arranque solo, activa el inicio de sesión automático con esa sesión en la configuración de la pantalla de inicio de sesión (SDDM en KDE).
+
+### Rendimiento y modo ligero
+
+Si la estantería no se mueve con fluidez:
+
+1. Pulsa **F3** (o **+ > Medir el rendimiento**): se muestran los cuadros por segundo, el peor cuadro, cuántas cajas se dibujan y si Chromium usa la tarjeta gráfica. Muévete un rato por la estantería y vuelve a pulsar F3: se guarda un informe en `~/.local/share/estante-x/diagnostico.txt`.
+2. Si dice «Tarjeta gráfica: no», Chromium está dibujando con el procesador. Estante X activa entonces el **modo ligero** (sin desenfoques, brillos, sombras ni videos de fondo). Revisa también que esté marcada **Ajustes > Sistema > Usar la tarjeta gráfica aunque Chromium la tenga en su lista de bloqueo**.
+3. El modo ligero también se puede forzar en **Ajustes > Sistema > Modo ligero > Siempre**.
+
+Estante X dibuja solo las cajas cercanas a la cámara, así que el tamaño de la biblioteca casi no influye.
+
 ### Idiomas
 
 Estante X usa el idioma del sistema si está entre los disponibles: español, English, 中文（普通话）, हिन्दी, العربية, Français, Português (Brasil), 日本語 y Русский. Se cambia en **Ajustes > Apariencia > Idioma** y es de cada perfil, así que cada persona de la casa puede tener el suyo. Al cambiarlo, la interfaz se recarga al instante.
@@ -441,6 +515,9 @@ El primer arranque copia el catálogo, los ajustes, el arte descargado y la sesi
 | Capturas | `~/.local/share/estante-x/capturas/<id del juego>/` |
 | Arte descargado | `~/.local/share/estante-x/arte/` |
 | Sesión del navegador | `~/.local/share/estante-x/web/` |
+| Copias de partidas guardadas | `~/.local/share/estante-x/guardados/<id del juego>/` |
+| Lista de deseos de cada perfil | `~/.config/estante-x/perfiles/<id>/deseos.json` |
+| Informe de rendimiento (F3) | `~/.local/share/estante-x/diagnostico.txt` |
 
 Todos son archivos JSON legibles; puedes editarlos con Estante X cerrado.
 
@@ -473,6 +550,14 @@ estante_x/
   remoto.py         servidor HTTP del control remoto
   cliente.py        aplicación Estante X Remoto (estante-x --remoto)
   plataforma.py     diferencias entre sistemas: carpetas, procesos, apertura de archivos y comandos de instalación
+  complementos.py   funciones de la 0.9 unidas a la ventana (avisos, límites, deseos, sincronización...)
+  guardados.py      respaldo de partidas guardadas con la lista de Ludusavi
+  sincro.py         sincronización entre equipos (exportar, fusionar y firmar)
+  limites.py        límites de tiempo por perfil y PIN de control
+  resumen.py        resumen del año
+  deseos.py         lista de deseos: búsqueda y precios (Steam y CheapShark)
+  compat.py         compatibilidad con Linux (Steam y ProtonDB)
+  discord.py        estado en Discord por su canal local
   navegador.py      navegador integrado sin barra propia
   dialogos.py       diálogos de Qt: juego, ajustes y ROMs
   web/
@@ -483,6 +568,8 @@ estante_x/
     extras.js       perfiles, vitrina, videos de fondo, juegos nuevos, arranque y temporadas
     idioma.js       T(), formatos de fecha y número, y traducción de los textos fijos
     iconos.js       iconos SVG
+    complementos.js vistas del resumen, partidas guardadas y lista de deseos
+    diagnostico.js  medición de rendimiento (F3) y modo ligero
     remoto.html     página del móvil
 herramientas/       streaming, paquete .deb, APK, instalador de Windows (windows/) y textos.py para las traducciones
 android/            aplicación del control remoto para Android (Java, sin dependencias)
@@ -571,6 +658,10 @@ En el código, los textos se marcan con `tr("...")` en Python y `T("...")` en la
 | La aplicación del control remoto no encuentra la PC | Revisa que el control remoto esté activo y permite en el cortafuegos de la PC el puerto 8764/UDP y el del control remoto (8765/TCP por omisión). También puedes escribir la dirección. |
 | Windows avisa de que el instalador no es de confianza | El instalador no está firmado. Pulsa **Más información > Ejecutar de todas formas**. |
 | En Windows no se graban clips | Instala ffmpeg (`winget install ffmpeg`) y reinicia Estante X. |
+| La estantería no se mueve con fluidez | Pulsa F3 para ver si se usa la tarjeta gráfica y sigue los pasos de [Rendimiento y modo ligero](#rendimiento-y-modo-ligero). |
+| No se copian las partidas de un juego | Instala PyYAML (`python-yaml`) y, si el juego no está en la lista de Ludusavi, indica su carpeta en Editar > Partidas guardadas. |
+| La sincronización no encuentra el otro equipo | Usa el mismo código en ambos y permite en el cortafuegos el puerto del control remoto (8765/TCP) y el 8764/UDP. |
+| Discord no muestra el juego | Discord debe estar abierto en la misma PC (también sirve la versión Flatpak) y el ID de aplicación debe ser correcto. |
 | La interfaz se ve muy chica o muy grande | Cambia la escala en Ajustes > Apariencia. |
 
 ## Licencia

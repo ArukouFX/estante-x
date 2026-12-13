@@ -36,6 +36,21 @@ function fmtUltima(iso) {
 }
 
 /* ---------- estantes ---------- */
+// horas estimadas para completarlo (la primera cifra de «25» o «25-60»)
+const horasEst = j => { const n = String(j.horas_estimadas || "").replace(",", ".").match(/\d+(\.\d+)?/); return n ? +n[0] : 0; };
+const diasDesde = iso => iso ? (Date.now() - new Date(iso)) / 864e5 : Infinity;
+const sinTerminar = j => j.estado !== "completado" && j.estado !== "abandonado";
+const ESTANTES_AUTO = [
+  ["casi", T("Casi terminados"), j => sinTerminar(j) && horasEst(j) > 0 && j.tiempo / 3600 >= horasEst(j) * .7,
+    (a, b) => b.tiempo / 3600 / horasEst(b) - a.tiempo / 3600 / horasEst(a)],
+  ["corto", T("Para una tarde"), j => sinTerminar(j) && horasEst(j) > 0 && horasEst(j) <= 5, (a, b) => horasEst(a) - horasEst(b)],
+  ["sin_abrir", T("Sin estrenar"), j => !j.ultima && !j.tiempo && j.estado !== "completado"],
+  ["olvidados", T("Hace mucho que no juegas"), j => sinTerminar(j) && j.ultima && diasDesde(j.ultima) > 60,
+    (a, b) => a.ultima.localeCompare(b.ultima)],
+  ["linux", T("Funcionan bien en Linux"), j => ["nativo", "platinum", "gold"].includes(j.proton)],
+];
+const NIVEL_PROTON = { nativo: T("Nativo de Linux"), platinum: T("Platino"), gold: T("Oro"), silver: T("Plata"),
+  bronze: T("Bronce"), borked: T("No funciona") };
 function armarFilas(lista) {
   const porNombre = (a, b) => comparar(a.nombre, b.nombre);
   const res = [];
@@ -51,6 +66,11 @@ function armarFilas(lista) {
   if (curso.length) trozos(T("En curso"), curso);
   const pend = lista.filter(j => j.estado === "pendiente").sort(porNombre);
   if (pend.length) trozos(T("Pendientes"), pend);
+  for (const [clave, etiqueta, filtroAuto, orden] of ESTANTES_AUTO) {
+    if (!(ajustes.estantes_auto || []).includes(clave)) continue;
+    const js = lista.filter(filtroAuto).sort(orden || porNombre);
+    if (js.length >= 2) trozos(etiqueta, js);
+  }
   const cats = new Map();
   for (const j of lista) for (const c of (j.categorias || [])) {
     if (!cats.has(c)) cats.set(c, []);
@@ -136,33 +156,54 @@ function construir(mantener) {
   } else colocar();
 }
 
+// solo se dibujan las cajas cercanas a la cámara: con bibliotecas grandes, cientos de cajas 3D
+// con varias caras cada una son lo que más carga la tarjeta gráfica (o la CPU si no hay aceleración)
+const FILAS_CERCA = 2;
 function colocar(opc = {}) {
-  let camX = 0;
   const maxAncho = Math.max(0, ...filas.map(fl => fl.juegos.length)) * SLOT + ABIERTO;
-  filas.forEach((fila, f) => {
+  // primera pasada: posiciones y cámara
+  let camX = 0;
+  const xs = filas.map((fila, f) => {
     let x = 0;
-    fila.cajas.forEach((c, i) => {
-      const elegido = f === sel.f && i === sel.i;
-      const ancho = elegido ? ABIERTO : SLOT;
+    return fila.cajas.map((c, i) => {
+      const ancho = f === sel.f && i === sel.i ? ABIERTO : SLOT;
       const cx = x + ancho / 2;
       x += ancho;
+      if (f === sel.f && i === sel.i) camX = cx;
+      return cx;
+    });
+  });
+  if (!camX && filas.length) camX = SLOT * sel.i;
+  const radio = innerWidth * .8 + ABIERTO;
+  filas.forEach((fila, f) => {
+    const cerca = Math.abs(f - sel.f) <= FILAS_CERCA;
+    fila.el.style.display = cerca ? "" : "none";
+    if (!cerca) return;
+    fila.cajas.forEach((c, i) => {
+      const cx = xs[f][i];
+      const visible = Math.abs(cx - camX) < radio;
+      c.style.display = visible ? "" : "none";
+      if (!visible) return;
+      const elegido = f === sel.f && i === sel.i;
       let z = 0, rot = 90, y = 0;
       if (opc.entrada) { z = -500; y = -40; }
-      else if (elegido) { z = 175; rot = 0; y = -18; camX = cx; }
+      else if (elegido) { z = 175; rot = 0; y = -18; }
       else if (f === sel.f) rot = i < sel.i ? 90 : -90;
       c.classList.toggle("sel", elegido && !opc.entrada);
       c.style.transform = `translate3d(${cx - W / 2}px, ${y}px, ${z}px) rotateY(${rot}deg)`;
     });
     const ancho = maxAncho + 160;
-    for (const cls of ["fondo-fila", "tabla-frente", "tabla-sup"]) {
-      const p = fila.el.querySelector("." + cls);
-      p.style.left = "-80px"; p.style.width = ancho + "px";
+    if (fila.ancho !== ancho) {
+      fila.ancho = ancho;
+      for (const cls of ["fondo-fila", "tabla-frente", "tabla-sup"]) {
+        const p = fila.el.querySelector("." + cls);
+        p.style.left = "-80px"; p.style.width = ancho + "px";
+      }
+      fila.el.querySelector(".lateral.izq").style.left = "-108px";
+      fila.el.querySelector(".lateral.der").style.left = (ancho - 80) + "px";
     }
-    fila.el.querySelector(".lateral.izq").style.left = "-108px";
-    fila.el.querySelector(".lateral.der").style.left = (ancho - 80) + "px";
   });
   if (!filas.length) return;
-  if (!camX) camX = SLOT * sel.i;
   mundo.style.transform = `translate3d(${-camX}px, ${-(sel.f * ALTO_FILA + H / 2)}px, 0) rotateX(6deg)`;
   actualizarInfo();
 }
@@ -181,6 +222,7 @@ function actualizarInfo() {
     const chips = [T(j.origen || "Mis juegos"), ...(j.genero ? j.genero.split(",").map(s => s.trim()).filter(Boolean).slice(0, 4) : [])];
     $("chips").innerHTML = (j.estado ? `<span class="chip estado ${j.estado}">${ESTADOS[j.estado]}</span>` : "") +
       chips.map(c => `<span class="chip">${esc(c)}</span>`).join("") +
+      (NIVEL_PROTON[j.proton] ? `<span class="chip proton ${j.proton}" title="ProtonDB">${icono("rayo", 'style="width:12px;height:12px;vertical-align:-2px"')} ${NIVEL_PROTON[j.proton]}</span>` : "") +
       (j.logros ? `<span class="chip">${icono("trofeo", 'style="width:12px;height:12px;vertical-align:-2px"')} ${T("{a}/{b} logros", { a: j.logros[0], b: j.logros[1] })}</span>` : "");
     $("descripcion").textContent = j.descripcion || "";
     $("nota").textContent = j.notas || "";
@@ -463,7 +505,7 @@ function modoJuego(si) { if (si) musica.parar(); else { carga.fin(); musica.apli
   addEventListener("resize", ajustar);
   let t0 = 0;
   const paso = t => {
-    if (t - t0 > 33 && !document.body.classList.contains("modo-nav")) {
+    if (t - t0 > 33 && !document.body.classList.contains("modo-nav") && !document.body.classList.contains("ligero")) {
       t0 = t;
       cx.clearRect(0, 0, cv.width, cv.height);
       const neon = ajustes.tema === "neon", mini = ajustes.tema === "minimal";

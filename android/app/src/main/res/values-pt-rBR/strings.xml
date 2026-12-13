@@ -9,4 +9,7 @@
     <string name="nada">Nenhum PC encontrado. Confira se o controle remoto está ativo e se os dois aparelhos estão na mesma rede, ou digite o endereço.</string>
     <string name="encontrados">Computadores encontrados: %1$d. Toque em um para conectar.</string>
     <string name="sin_conexion">Não foi possível conectar a %1$s</string>
+    <string name="canal">Avisos do Estante X</string>
+    <string name="descargando">Baixando %1$s</string>
+    <string name="sin_descarga">Não foi possível baixar o arquivo</string>
 </resources>

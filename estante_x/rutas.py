@@ -11,7 +11,7 @@ from .idiomas import N_
 
 APP = "estante-x"
 NOMBRE = "Estante X"
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 
 HOME = Path.home()
 CONF_DIR = plataforma.dir_config(APP)
@@ -69,6 +69,19 @@ DEFAULT_CONFIG = {
     "igdb_id": "",
     "igdb_secreto": "",
     "idioma": "",
+    "estantes_auto": ["casi", "corto", "sin_abrir", "olvidados", "linux"],
+    "resumen_visto": 0,
+    "protondb": True,
+    "discord": False,
+    "discord_id": "",
+    "guardados": True,
+    "guardados_copias": 10,
+    "guardados_limite_mb": 500,
+    "sincro": False,
+    "sincro_codigo": "",
+    "equipo_id": "",
+    "modo_ligero": "auto",
+    "forzar_gpu": True,
 }
 
 ESTADOS = {"": N_("Sin estado"), "pendiente": N_("Pendiente"), "jugando": N_("En curso"),

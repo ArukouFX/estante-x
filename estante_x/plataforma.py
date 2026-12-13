@@ -70,6 +70,7 @@ PAQUETES = {
     "gamemode": {"arch": "gamemode", "debian": "gamemode"},
     "mangohud": {"arch": "mangohud", "debian": "mangohud"},
     "gamescope": {"arch": "gamescope", "debian": "gamescope"},
+    "python-yaml": {"arch": "python-yaml", "debian": "python3-yaml"},
 }
 
 
