@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Estante X</title>
+<link rel="stylesheet" href="estanteria.css">
+</head>
+<body data-tema="madera" data-hora="noche">
+<div class="capa" id="base"></div>
+<div class="capa" id="arte"><div></div><div></div></div>
+<div class="capa" id="rayos"></div>
+<div class="capa" id="luz"></div>
+<canvas class="capa" id="polvo"></canvas>
+<div id="escena"><div id="paralaje"><div id="mundo"></div></div></div>
+<div class="capa" id="tinte"></div>
+<div class="capa" id="vineta"></div>
+<div id="congelado"></div>
+<div id="contador"></div>
+
+<div id="sensor-barra"></div>
+<header id="barra">
+  <div class="pildora">
+    <div class="logo">Estante <b>X</b></div>
+    <div class="seg" id="seg">
+      <i class="ind"></i>
+      <button data-modo="estanteria" class="on">Biblioteca</button>
+      <button data-modo="navegador">Navegador</button>
+    </div>
+    <div class="solo-nav" style="gap:2px;align-items:center">
+      <button class="ic" id="b-atras" aria-label="Atrás" data-i="izq"></button>
+      <button class="ic" id="b-adelante" aria-label="Adelante" data-i="der"></button>
+      <button class="ic" id="b-recargar" aria-label="Recargar" data-i="recargar"></button>
+    </div>
+    <label class="url solo-nav" id="url-caja"><span data-i="globo"></span><input id="url" placeholder="Buscar o escribir una dirección" spellcheck="false"><span class="carga-url"></span></label>
+    <div class="sp solo-est"></div>
+    <label class="buscar solo-est"><span data-i="lupa"></span><input id="q" placeholder="Buscar juego" spellcheck="false"></label>
+    <button class="ic solo-est" id="b-mas" aria-label="Añadir" data-i="mas"></button>
+    <button class="ic solo-nav" id="b-pestana" aria-label="Pestaña nueva" data-i="mas"></button>
+    <button class="nivel" id="b-nivel" aria-label="Logros">
+      <svg class="anillo-xp" viewBox="0 0 28 28"><circle class="f" cx="14" cy="14" r="11"/><circle class="p" id="anillo" cx="14" cy="14" r="11" stroke-dasharray="69.1" stroke-dashoffset="69.1"/></svg>
+      <span id="nivel-txt">Nivel 1</span>
+    </button>
+    <button class="ic" id="b-stats" aria-label="Estadísticas" data-i="grafico"></button>
+    <button class="ic" id="b-teclado" aria-label="Teclado en pantalla" data-i="teclado"></button>
+    <span class="estado-ic off" id="ic-mando" title="Mando" data-i="mando"></span>
+    <span class="estado-ic" id="ic-remoto" title="Control remoto activo" data-i="movil" style="display:none"></span>
+    <span class="estado-ic" id="ic-red" title="Conexión" data-i="wifi"></span>
+    <div id="reloj">00:00<small></small></div>
+    <button class="ic" id="b-ajustes" aria-label="Ajustes" data-i="ajustes"></button>
+    <button class="ic" id="b-energia" aria-label="Energía" data-i="energia"></button>
+  </div>
+  <div id="pestanas"></div>
+</header>
+
+<div id="info">
+  <div id="estante-nombre"></div>
+  <div id="nombre"></div>
+  <div id="chips"></div>
+  <div id="descripcion"></div>
+  <div id="stats"></div>
+  <div id="acciones">
+    <button class="btn primario" id="b-jugar">Jugar</button>
+    <button class="btn" id="b-fav">Favorito</button>
+    <button class="btn" id="b-capturas">Capturas</button>
+    <button class="btn" id="b-opciones">Opciones</button>
+  </div>
+</div>
+<div id="ayuda">
+  Moverse <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> · Jugar <kbd>Enter</kbd> · Opciones <kbd>Menú</kbd><br>
+  Favorito <kbd>F</kbd> · Capturas <kbd>C</kbd> · Música <kbd>M</kbd> · Buscar <kbd>Ctrl F</kbd><br>
+  <span class="solo-mando">Jugar<span class="xb a">A</span> Favorito<span class="xb x">X</span> Opciones<span class="xb y">Y</span> Estante<span class="xb lb">LB</span><span class="xb lb">RB</span> Menú<span class="xb lb">☰</span></span>
+</div>
+<div id="vacio">
+  <h1>Tu estantería está vacía</h1>
+  <p>Añade tus juegos uno a uno o impórtalos desde Steam, Lutris, Heroic o una carpeta de ROMs con el botón + de la barra.</p>
+  <button class="btn primario" id="b-anadir">Añadir juego</button>
+</div>
+<div id="destello"></div>
+<div id="toasts"></div>
+<div id="carga">
+  <div id="carga-fondo"></div>
+  <div id="carga-portada"></div>
+  <div id="carga-texto">
+    <div id="carga-titulo"></div>
+    <div id="carga-estado"><div class="anillo"></div><span id="carga-msg">Iniciando…</span></div>
+    <div id="carga-barra"><div></div></div>
+    <div id="carga-cancelar">Cancelar espera <kbd>Esc</kbd><span class="solo-mando"><span class="xb b">B</span></span></div>
+  </div>
+</div>
+
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script src="iconos.js"></script>
+<script src="estanteria.js"></script>
+<script src="interfaz.js"></script>
+</body>
+</html>

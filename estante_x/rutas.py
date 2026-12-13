@@ -1,0 +1,117 @@
+"""Rutas, ajustes por defecto, lectura y escritura de datos, y migracion desde mi-launcher."""
+
+import json
+import shlex
+import shutil
+import sys
+from pathlib import Path
+
+APP = "estante-x"
+NOMBRE = "Estante X"
+VERSION = "0.4.0"
+
+HOME = Path.home()
+CONF_DIR = HOME / ".config" / APP
+DATA_DIR = HOME / ".local" / "share" / APP
+GAMES_FILE = CONF_DIR / "juegos.json"
+CONFIG_FILE = CONF_DIR / "config.json"
+PROGRESO_FILE = CONF_DIR / "progreso.json"
+ART_DIR = DATA_DIR / "arte"
+CAPTURAS_DIR = DATA_DIR / "capturas"
+MINIATURAS_DIR = DATA_DIR / "miniaturas"
+AUTOSTART_FILE = HOME / ".config" / "autostart" / f"{APP}.desktop"
+WEB_DIR = Path(__file__).resolve().parent / "web"
+PROYECTO_DIR = Path(__file__).resolve().parent.parent
+
+OLD_CONF = HOME / ".config" / "mi-launcher"
+OLD_DATA = HOME / ".local" / "share" / "mi-launcher"
+OLD_AUTOSTART = HOME / ".config" / "autostart" / "mi-launcher.desktop"
+
+HOME_PAGE_DEFAULT = "https://duckduckgo.com"
+
+DEFAULT_CONFIG = {
+    "pagina_inicio": HOME_PAGE_DEFAULT,
+    "minimizar_al_jugar": True,
+    "pantalla_completa": True,
+    "tema": "madera",
+    "ambiente": "auto",
+    "sonidos": True,
+    "musica": True,
+    "volumen": 50,
+    "carpeta_musica": "",
+    "ayudas_mando": True,
+    "escala": 100,
+    "combo_captura": "compartir",
+    "remoto": False,
+    "remoto_puerto": 8765,
+    "remoto_pin": "",
+}
+
+ESTADOS = {"": "Sin estado", "pendiente": "Pendiente", "jugando": "En curso",
+           "completado": "Completado", "abandonado": "Abandonado"}
+
+
+def load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def save_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    tmp.replace(path)
+
+
+def migrar_desde_mi_launcher():
+    """Copia catalogo, ajustes, arte y sesion del navegador de la version anterior.
+    No borra nada de mi-launcher. Devuelve True si migro algo."""
+    if CONF_DIR.exists() or not OLD_CONF.exists():
+        return False
+    shutil.copytree(OLD_CONF, CONF_DIR)
+    for sub in ("arte", "web"):
+        src = OLD_DATA / sub
+        if src.exists() and not (DATA_DIR / sub).exists():
+            shutil.copytree(src, DATA_DIR / sub, ignore_dangling_symlinks=True)
+    # las rutas de arte descargado apuntaban a la carpeta vieja
+    games = load_json(GAMES_FILE, [])
+    old, new = str(OLD_DATA), str(DATA_DIR)
+    for g in games:
+        for k in ("portada", "fondo"):
+            if isinstance(g.get(k), str) and g[k].startswith(old):
+                g[k] = new + g[k][len(old):]
+    save_json(GAMES_FILE, games)
+    if OLD_AUTOSTART.exists():
+        OLD_AUTOSTART.unlink()
+        set_autostart(True)
+    return True
+
+
+def comando_lanzar():
+    """Comando con el que se arranca Estante X (para el inicio automatico)."""
+    exe = shutil.which(APP)
+    if exe:
+        return shlex.quote(exe)
+    return f"{shlex.quote(sys.executable)} -m estante_x"
+
+
+def autostart_enabled():
+    return AUTOSTART_FILE.exists()
+
+
+def set_autostart(enabled):
+    if enabled:
+        AUTOSTART_FILE.parent.mkdir(parents=True, exist_ok=True)
+        cmd = comando_lanzar()
+        if " -m " in cmd:
+            cmd = f"env PYTHONPATH={shlex.quote(str(PROYECTO_DIR))} {cmd}"
+        AUTOSTART_FILE.write_text(
+            "[Desktop Entry]\nType=Application\nName=Estante X\n"
+            f"Exec={cmd}\nIcon=applications-games\nX-KDE-autostart-phase=2\n",
+            encoding="utf-8")
+    elif AUTOSTART_FILE.exists():
+        AUTOSTART_FILE.unlink()

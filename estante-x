@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Lanzador de Estante X desde una copia del repositorio (o desde /usr/share con el paquete).
+DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+[ -d "$DIR/estante_x" ] || DIR=/usr/share/estante-x
+PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m estante_x "$@"
