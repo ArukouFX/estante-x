@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
                              QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
                              QMessageBox, QPlainTextEdit, QPushButton, QSlider, QSpinBox,
@@ -94,6 +95,10 @@ class GameDialog(QDialog):
             self.estado.addItem(v, k)
         self.estado.setCurrentIndex(max(0, list(ESTADOS).index(game.get("estado", ""))
                                         if game.get("estado", "") in ESTADOS else 0))
+        self.video = QLineEdit(game.get("video", ""))
+        self.video.setPlaceholderText("Archivo de video o enlace (YouTube y otros se descargan con yt-dlp)")
+        self.horas = QLineEdit(game.get("horas_estimadas", ""))
+        self.horas.setPlaceholderText("Horas para completarlo, por ejemplo 25 o 25-60")
         self.descripcion = QPlainTextEdit(game.get("descripcion", ""))
         self.descripcion.setFixedHeight(80)
         self.favorito = QCheckBox("Favorito")
@@ -106,6 +111,8 @@ class GameDialog(QDialog):
         form.addRow("Carpeta", _fila(self.carpeta, self.pick_dir))
         form.addRow("Portada", _fila(self.portada, lambda: self.pick_img(self.portada)))
         form.addRow("Fondo", _fila(self.fondo, lambda: self.pick_img(self.fondo)))
+        form.addRow("Video de fondo", _fila(self.video, self.pick_video))
+        form.addRow("Duración", self.horas)
         form.addRow("Género", self.genero)
         form.addRow("Categorías", self.categorias)
         form.addRow("Estado", self.estado)
@@ -208,6 +215,12 @@ class GameDialog(QDialog):
         if d:
             self.carpeta.setText(d)
 
+    def pick_video(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Elegir video", str(Path.home()),
+                                              "Videos (*.mp4 *.webm *.mkv *.mov)")
+        if path:
+            self.video.setText(path)
+
     def pick_img(self, edit):
         path, _ = QFileDialog.getOpenFileName(self, "Elegir imagen", str(Path.home()),
                                               "Imágenes (*.png *.jpg *.jpeg *.webp)")
@@ -231,7 +244,59 @@ class GameDialog(QDialog):
                 "fondo": self.fondo.text().strip(), "genero": self.genero.text().strip(),
                 "categorias": cats, "descripcion": self.descripcion.toPlainText().strip(),
                 "favorito": self.favorito.isChecked(), "estado": self.estado.currentData(),
+                "video": self.video.text().strip(), "horas_estimadas": self.horas.text().strip(),
                 "rendimiento": self._rend()}
+
+
+class PerfilDialog(QDialog):
+    def __init__(self, parent, perfil=None):
+        super().__init__(parent)
+        from .perfiles import COLORES
+        self.setWindowTitle("Editar perfil" if perfil else "Nuevo perfil")
+        self.setMinimumWidth(460)
+        self.nombre = QLineEdit(perfil["nombre"] if perfil else "")
+        self.nombre.setPlaceholderText("Nombre del perfil")
+        self.color = QComboBox()
+        colores = list(COLORES)
+        if perfil and perfil["color"] not in colores:
+            colores.insert(0, perfil["color"])
+        for c in colores:
+            self.color.addItem("■ " + c, c)
+            self.color.setItemData(self.color.count() - 1, QColor(c), Qt.ItemDataRole.ForegroundRole)
+        if perfil:
+            self.color.setCurrentIndex(colores.index(perfil["color"]))
+        self.pin = QLineEdit()
+        self.pin.setEchoMode(QLineEdit.EchoMode.Password)
+        self.pin.setMaxLength(6)
+        self.pin.setPlaceholderText("Opcional: de 4 a 6 números" if not (perfil and perfil.get("pin"))
+                                    else "Déjalo vacío para conservar el PIN actual")
+        self.quitar = QCheckBox("Quitar el PIN")
+        self.quitar.setVisible(bool(perfil and perfil.get("pin")))
+        form = QFormLayout()
+        form.addRow("Nombre", self.nombre)
+        form.addRow("Color", self.color)
+        form.addRow("PIN", self.pin)
+        form.addRow("", self.quitar)
+        form.addRow(_ayuda("El PIN se pide al elegir el perfil y al arrancar Estante X con ese perfil."))
+        btns = _botones(self)
+        btns.accepted.connect(self.check)
+        lay = QVBoxLayout(self)
+        lay.addLayout(form)
+        lay.addWidget(btns)
+
+    def check(self):
+        pin = self.pin.text().strip()
+        if not self.nombre.text().strip():
+            QMessageBox.warning(self, "Falta el nombre", "Escribe un nombre para el perfil.")
+            return
+        if pin and (not pin.isdigit() or not 4 <= len(pin) <= 6):
+            QMessageBox.warning(self, "PIN no válido", "El PIN debe tener de 4 a 6 números.")
+            return
+        self.accept()
+
+    def valores(self):
+        return (self.nombre.text().strip(), self.color.currentData(), self.pin.text().strip(),
+                self.quitar.isChecked())
 
 
 class RomsDialog(QDialog):
@@ -317,6 +382,14 @@ class SettingsDialog(QDialog):
         f.addRow("Ambiente", self.ambiente)
         f.addRow("Escala de la interfaz", escala_row)
         f.addRow(_ayuda("Usa una escala mayor si conectas la PC a un televisor."))
+        self.temporadas = QCheckBox("Decoración de temporada (Navidad, Carnaval, Halloween, primavera)")
+        self.temporadas.setChecked(config["temporadas"])
+        self.animacion = QCheckBox("Animación de arranque con el logo")
+        self.animacion.setChecked(config["animacion_inicio"])
+        self.videos = QCheckBox("Videos de fondo del juego elegido (sin sonido)")
+        self.videos.setChecked(config["videos_fondo"])
+        for w in (self.temporadas, self.animacion, self.videos):
+            f.addRow(w)
 
         # sonido
         self.sonidos = QCheckBox("Efectos de sonido al moverse y al jugar")
@@ -411,6 +484,34 @@ class SettingsDialog(QDialog):
             "por cable y tener Wake-on-LAN activado; el script de instalación lo activa."
             if wol["mac"] else ""))
 
+        # cuentas para logros y duración
+        self.steam_key = QLineEdit(config["steam_api_key"])
+        self.steam_key.setEchoMode(QLineEdit.EchoMode.Password)
+        self.steam_key.setPlaceholderText("Clave de la API web de Steam")
+        self.steam_id = QLineEdit(config["steam_id"])
+        self.steam_id.setPlaceholderText("Se detecta solo desde Steam si lo dejas vacío")
+        self.ra_user = QLineEdit(config["ra_usuario"])
+        self.ra_key = QLineEdit(config["ra_clave"])
+        self.ra_key.setEchoMode(QLineEdit.EchoMode.Password)
+        self.igdb_id = QLineEdit(config["igdb_id"])
+        self.igdb_sec = QLineEdit(config["igdb_secreto"])
+        self.igdb_sec.setEchoMode(QLineEdit.EchoMode.Password)
+        cu = QWidget()
+        f = QFormLayout(cu)
+        f.addRow(_ayuda("Steam: crea tu clave en steamcommunity.com/dev/apikey. Tu perfil de Steam "
+                        "debe mostrar los detalles de juego como públicos."))
+        f.addRow("Clave de Steam", self.steam_key)
+        f.addRow("SteamID", self.steam_id)
+        f.addRow(_ayuda("RetroAchievements: tu clave está en retroachievements.org > Configuración > "
+                        "Clave de la API web."))
+        f.addRow("Usuario RA", self.ra_user)
+        f.addRow("Clave RA", self.ra_key)
+        f.addRow(_ayuda("Tiempo para completar (opcional): IGDB usa credenciales gratuitas de "
+                        "dev.twitch.tv (Client ID y Client Secret). Sin ellas puedes anotar las horas "
+                        "a mano o consultarlas en HowLongToBeat desde el menú del juego."))
+        f.addRow("IGDB Client ID", self.igdb_id)
+        f.addRow("IGDB Client Secret", self.igdb_sec)
+
         # control remoto
         self.remoto = QCheckBox("Permitir abrir juegos desde el móvil o la laptop (red de casa)")
         self.remoto.setChecked(config["remoto"])
@@ -449,9 +550,12 @@ class SettingsDialog(QDialog):
         f.addRow(self.ocultar)
         f.addRow(self.completa)
         f.addRow(self.autoinicio)
+        self.detectar = QCheckBox("Buscar juegos nuevos al iniciar y cada media hora (tú decides si se agregan)")
+        self.detectar.setChecked(config["detectar_nuevos"])
+        f.addRow(self.detectar)
 
         tabs = QTabWidget()
-        for w, t in ((ap, "Apariencia"), (so, "Sonido"), (ma, "Mando"), (cl, "Clips"),
+        for w, t in ((ap, "Apariencia"), (so, "Sonido"), (ma, "Mando"), (cl, "Clips"), (cu, "Cuentas"),
                      (st, "Streaming"), (re_, "Control remoto"), (si, "Sistema")):
             tabs.addTab(w, t)
         btns = _botones(self)
@@ -485,7 +589,12 @@ class SettingsDialog(QDialog):
             remoto=self.remoto.isChecked(), remoto_puerto=self.puerto.value(), remoto_pin=pin,
             combo_clip=self.combo_clip.currentData(), clips=self.clips.isChecked(),
             clips_segundos=self.clips_seg.value(), clips_dias=self.clips_dias.value(),
-            clips_limite_gb=self.clips_gb.value(), sunshine_auto=self.sunshine_auto.isChecked())
+            clips_limite_gb=self.clips_gb.value(), sunshine_auto=self.sunshine_auto.isChecked(),
+            temporadas=self.temporadas.isChecked(), animacion_inicio=self.animacion.isChecked(),
+            videos_fondo=self.videos.isChecked(), detectar_nuevos=self.detectar.isChecked(),
+            steam_api_key=self.steam_key.text().strip(), steam_id=self.steam_id.text().strip(),
+            ra_usuario=self.ra_user.text().strip(), ra_clave=self.ra_key.text().strip(),
+            igdb_id=self.igdb_id.text().strip(), igdb_secreto=self.igdb_sec.text().strip())
 
     def accept(self):
         if self.combo.currentData() == self.combo_clip.currentData():

@@ -1,5 +1,16 @@
 # Cambios
 
+## 0.6.0
+- Perfiles: «¿Quién juega?» con avatares grandes en el primer arranque, después el último perfil usado; PIN opcional por perfil (cifrado con PBKDF2) y cambio desde la barra o el menú rápido. Cada perfil tiene sus favoritos, estados, tiempo, logros, retos, notas y apariencia; el catálogo y las capturas son compartidos. Los datos anteriores pasan al primer perfil.
+- Vista de vitrina: la caja se abre y muestra el disco girando junto al librillo del juego.
+- Notas por juego.
+- Tiempo para completar: horas a mano, consulta en IGDB (credenciales opcionales) o búsqueda en HowLongToBeat; la ficha muestra el porcentaje que llevas.
+- Logros de Steam (API web) y RetroAchievements en la vista de logros del juego.
+- Detección de juegos nuevos en Steam, Lutris, Heroic y carpetas de ROMs conocidas: tú decides si se agregan o se ignoran.
+- Videos de fondo: tráiler de Steam guardado con ffmpeg, enlaces con yt-dlp o archivos propios.
+- Animación de arranque con el logo y decoración de temporada (Navidad, Año nuevo, Carnaval, Halloween, primavera).
+- Nueva pestaña Cuentas en Ajustes.
+
 ## 0.5.0
 - Streaming con Sunshine y Moonlight: la biblioteca se envía a Sunshine con portadas; cada juego se abre en Estante X. Scripts de instalación para la PC (Arch) y la laptop (Debian, Ubuntu, KDE neon) con Wake-on-LAN.
 - Clips de los últimos segundos con gpu-screen-recorder y combinación del mando; galería con videos, borrado automático por antigüedad y por espacio, clips protegidos y subida a YouTube por el navegador integrado.

@@ -2,7 +2,7 @@
 
 <h1 align="center">Estante X</h1>
 
-Launcher de juegos para Linux con tu biblioteca en una estantería 3D. Reúne juegos de Steam, Lutris, Heroic (Epic, GOG, Amazon), emuladores y ejecutables propios; sigue tus partidas, te premia con logros y retos semanales, guarda capturas y clips con el mando, se controla desde el móvil y te deja jugar desde otro equipo con Moonlight.
+Launcher de juegos para Linux con tu biblioteca en una estantería 3D. Reúne juegos de Steam, Lutris, Heroic (Epic, GOG, Amazon), emuladores y ejecutables propios; sigue tus partidas, te premia con logros y retos semanales, guarda capturas y clips con el mando, se controla desde el móvil y te deja jugar desde otro equipo con Moonlight. Cada persona de la casa tiene su perfil, con su progreso y sus notas.
 
 Está pensado para Arch Linux con KDE Plasma, pero funciona en cualquier distribución con Python 3.10 o superior y Qt 6.
 
@@ -35,6 +35,10 @@ Está pensado para Arch Linux con KDE Plasma, pero funciona en cualquier distrib
 | ![Navegador integrado](docs/capturas/navegador.jpg) Navegador integrado con pestañas | ![Ajustes](docs/capturas/ajustes.png) Ajustes |
 | ![Retos de la semana](docs/capturas/retos.jpg) Retos de la semana | ![Ruleta](docs/capturas/ruleta.jpg) Ruleta: ¿a qué juego? |
 | ![Clips en la galería](docs/capturas/galeria-clips.jpg) Clips y capturas en la galería | ![Código QR del control remoto](docs/capturas/codigo-qr.jpg) Código QR del control remoto |
+| ![Elegir perfil](docs/capturas/perfiles.jpg) Elegir perfil al arrancar | ![PIN del perfil](docs/capturas/pin.jpg) PIN opcional por perfil |
+| ![Vitrina](docs/capturas/vitrina.jpg) Vista de vitrina: la caja abierta con el disco | ![Nota y duración](docs/capturas/nota-y-duracion.jpg) Nota del juego y tiempo para completarlo |
+| ![Juegos nuevos](docs/capturas/nuevos.jpg) Juegos nuevos encontrados, a tu elección | ![Decoración de temporada](docs/capturas/temporada.jpg) Decoración de temporada (Halloween) |
+| ![Animación de arranque](docs/capturas/arranque.jpg) Animación de arranque | |
 | ![Rendimiento por juego](docs/capturas/rendimiento.png) Rendimiento por juego | <img src="docs/capturas/control-remoto.png" width="260" alt="Control remoto desde el móvil"> Control remoto desde el móvil |
 
 ## Instalación
@@ -50,7 +54,8 @@ Está pensado para Arch Linux con KDE Plasma, pero funciona en cualquier distrib
 |---|---|
 | python-evdev | Usar el mando con el juego abierto (capturas) y en el navegador |
 | spectacle | Tomar capturas en KDE Plasma (también sirven grim, gnome-screenshot o ImageMagick) |
-| gpu-screen-recorder y ffmpeg | Clips de los últimos segundos y sus miniaturas |
+| gpu-screen-recorder y ffmpeg | Clips de los últimos segundos y sus miniaturas; ffmpeg también guarda los tráileres de Steam |
+| yt-dlp | Videos de fondo desde YouTube y otros sitios |
 | Sunshine | Jugar desde otro equipo con Moonlight |
 | gamemode, mangohud, gamescope | Opciones de rendimiento por juego |
 | retroarch y sus núcleos | Juegos de emuladores |
@@ -104,11 +109,12 @@ rm -rf ~/.config/estante-x ~/.local/share/estante-x   # esto borra también tu c
 
 ## Primeros pasos
 
-1. Abre Estante X. Si la estantería está vacía, pulsa **+** en la barra superior.
-2. Elige **Importar > Desde Steam**, **Desde Lutris** o **Desde Heroic**. Las portadas, descripciones y géneros se descargan en segundo plano.
-3. Para un juego que no está en ninguna tienda, usa **Añadir juego…**: elige el ejecutable (si es un `.exe`, el comando se completa con `wine`), una portada vertical y, si quieres, un fondo horizontal.
-4. Para emuladores, usa **Importar > Carpeta de ROMs…**, elige el sistema y la carpeta. Cada sistema tiene su propio estante.
-5. Elige un juego con las flechas o el mando y pulsa **Enter** o **A** para jugar.
+1. Abre Estante X. La primera vez aparece **¿Quién juega?**: elige el perfil creado con tu nombre de usuario o crea otros. Desde entonces arranca con el último perfil usado.
+2. Si la estantería está vacía, pulsa **+** en la barra superior.
+3. Elige **Importar > Desde Steam**, **Desde Lutris** o **Desde Heroic**. Las portadas, descripciones y géneros se descargan en segundo plano.
+4. Para un juego que no está en ninguna tienda, usa **Añadir juego…**: elige el ejecutable (si es un `.exe`, el comando se completa con `wine`), una portada vertical y, si quieres, un fondo horizontal.
+5. Para emuladores, usa **Importar > Carpeta de ROMs…**, elige el sistema y la carpeta. Cada sistema tiene su propio estante.
+6. Elige un juego con las flechas o el mando y pulsa **Enter** o **A** para jugar.
 
 ## Manual de uso
 
@@ -123,7 +129,33 @@ Los juegos están de canto, como libros. El elegido sale del estante, gira para 
 5. Tus **categorías** (incluye un estante por sistema de emulador)
 6. **Todos**
 
-Debajo aparece la ficha del juego: estado, origen, géneros, logros obtenidos, descripción, tiempo jugado y última vez que lo abriste.
+Debajo aparece la ficha del juego: estado, origen, géneros, logros obtenidos, descripción, tu nota, tiempo jugado, última vez que lo abriste y, si lo anotaste, cuánto se tarda en completarlo y qué porcentaje llevas.
+
+### Perfiles
+
+Cada perfil tiene sus favoritos, estados, tiempo jugado, logros, niveles, retos, notas y apariencia (tema, ambiente, sonido, escala). El catálogo de juegos y las capturas son compartidos.
+
+- **La primera vez** que abres esta versión aparece **¿Quién juega?** con avatares grandes. Tus datos anteriores pasan al primer perfil, con tu nombre de usuario.
+- **Después** arranca directamente con el último perfil usado. Si ese perfil tiene PIN, lo pide al arrancar.
+- **Cambiar de perfil**: el avatar de la barra superior o **Menú rápido > Cambiar de perfil**.
+- **Crear, editar o borrar**: en **¿Quién juega?**, la tarjeta **Nuevo perfil**; con **Y** (o clic derecho) sobre un perfil se edita su nombre, color y PIN, o se borra.
+- **PIN**: opcional, de 4 a 6 números, se escribe con el mando en el teclado numérico o con el teclado físico. Se guarda cifrado (PBKDF2), nunca en texto plano.
+
+### Vitrina
+
+Pulsa **V**, **R3** o **Opciones > Ver en vitrina**. El juego sale de la estantería en grande, la caja se abre y el disco, con la portada impresa, gira junto al librillo con tu tiempo, logros, duración estimada y nota. **←/→** cambia de juego sin salir, **X** abre o cierra la caja, **A** juega y **B** vuelve.
+
+### Notas, duración y videos de fondo
+
+En **Opciones** del juego:
+
+- **Añadir nota**: un recordatorio corto, como dónde te quedaste. Se escribe con el teclado en pantalla o el físico. Es personal de cada perfil.
+- **Tiempo para completarlo**: escribe las horas (por ejemplo `25` o `25-60`), consúltalas en **IGDB** si cargaste credenciales en Ajustes > Cuentas, o abre la búsqueda de **HowLongToBeat** en el navegador integrado.
+- **Video de fondo**: tras unos segundos en un juego, su video se reproduce sin sonido detrás de la estantería. Puede ser el **tráiler de Steam** (se guarda una copia local de 90 segundos con ffmpeg), un **enlace** (archivo directo, o YouTube y otros sitios con yt-dlp) o un **archivo** de tu equipo. Se desactiva en Ajustes > Apariencia. Los videos descargados van a `~/.local/share/estante-x/videos/`.
+
+### Juegos nuevos
+
+Al iniciar y cada media hora, Estante X revisa Steam, Lutris, Heroic y las carpetas de ROMs que importaste antes. Si encuentra juegos instalados que no están en la estantería, el botón **+** muestra cuántos y aparece **Juegos nuevos encontrados**: cada uno se **agrega** o se **ignora** (no vuelve a aparecer), o se agregan todos. Nada se agrega sin tu confirmación. Se desactiva en Ajustes > Sistema.
 
 ### La barra superior
 
@@ -184,6 +216,15 @@ Cada juego puede estar **pendiente**, **en curso**, **completado** o **abandonad
 | Cien horas | 100 horas entre todos los juegos | 120 |
 
 La experiencia sube tu nivel: el nivel 2 pide 100 XP, el 3 pide 250 y cada nivel siguiente pide un poco más.
+
+### Logros de Steam y RetroAchievements
+
+En **Ajustes > Cuentas**:
+
+- **Steam**: tu clave de la API web (se crea en steamcommunity.com/dev/apikey) y tu SteamID; si lo dejas vacío se toma del último usuario que inició sesión en Steam en la PC. Tu perfil de Steam debe tener los detalles de juego como públicos.
+- **RetroAchievements**: tu usuario y la clave de la API web (en retroachievements.org, en la configuración de tu cuenta). Se buscan por el nombre del juego de las ROMs importadas.
+
+Con eso, **Logros del juego** muestra también los logros reales de la tienda, con icono y fecha. Las respuestas se guardan seis horas para no consultar las APIs en cada visita.
 
 ### Retos semanales
 
@@ -299,11 +340,13 @@ Las acciones delicadas piden una segunda pulsación. Con «Añadir a pantalla de
 - **Temas**: biblioteca de madera, neón y minimalista.
 - **Ambiente**: según la hora (día de 7 a 17, atardecer de 17 a 20 y noche el resto) o fijo.
 - **Escala de la interfaz**: de 70 % a 160 %, útil en un televisor.
+- **Animación de arranque**: el logo aparece entre dos haces de luz con los colores del tema; se salta con cualquier botón.
+- **Decoración de temporada**: Navidad (guirnaldas en los estantes y nieve), Año nuevo (fuegos artificiales), Carnaval (confeti y banderines), Halloween (hojas secas y telarañas) y primavera del hemisferio sur (pétalos). Se activa sola según la fecha.
 - **Sonido**: efectos al moverse y al jugar. La música ambiente se genera sola o reproduce una carpeta tuya (mp3, ogg, opus, flac, wav, m4a); la tecla **M** la activa o la silencia.
 
 ### Copias de seguridad
 
-**+ > Copia de seguridad > Crear copia** guarda un `.zip` en tu carpeta personal con catálogo, ajustes, progreso y capturas. **Restaurar copia…** lo recupera; antes guarda lo actual en `~/.config/estante-x/antes-de-restaurar`.
+**+ > Copia de seguridad > Crear copia** guarda un `.zip` en tu carpeta personal con catálogo, perfiles, ajustes, progreso y capturas. Las copias anteriores a los perfiles se convierten al restaurarlas. **Restaurar copia…** lo recupera; antes guarda lo actual en `~/.config/estante-x/antes-de-restaurar`.
 
 ### Si venías de mi-launcher
 
@@ -320,6 +363,7 @@ El primer arranque copia el catálogo, los ajustes, el arte descargado y la sesi
 | F | X | Favorito |
 | Menú, O, clic derecho | Y | Opciones del juego |
 | C | | Capturas y clips del juego |
+| V | R3 | Vitrina |
 | R | | Ruleta |
 | Tab | Vista | Biblioteca o navegador |
 | | Menú o Guía | Menú rápido |
@@ -334,9 +378,12 @@ El primer arranque copia el catálogo, los ajustes, el arte descargado y la sesi
 
 | Qué | Dónde |
 |---|---|
-| Catálogo | `~/.config/estante-x/juegos.json` |
-| Ajustes | `~/.config/estante-x/config.json` |
-| Sesiones y logros | `~/.config/estante-x/progreso.json` |
+| Catálogo compartido | `~/.config/estante-x/juegos.json` |
+| Ajustes generales | `~/.config/estante-x/config.json` |
+| Lista de perfiles | `~/.config/estante-x/perfiles.json` |
+| Datos de cada perfil (favoritos, tiempo, notas, sesiones, logros, apariencia) | `~/.config/estante-x/perfiles/<id>/` |
+| Videos de fondo | `~/.local/share/estante-x/videos/` |
+| Respuestas guardadas de Steam, RetroAchievements e IGDB | `~/.local/share/estante-x/cache/` |
 | Capturas | `~/.local/share/estante-x/capturas/<id del juego>/` |
 | Arte descargado | `~/.local/share/estante-x/arte/` |
 | Sesión del navegador | `~/.local/share/estante-x/web/` |
@@ -423,7 +470,6 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 
 ## Hoja de ruta
 
-- **0.6**: perfiles con PIN opcional, notas por juego, logros de Steam y RetroAchievements, tiempo estimado para completar, detección opcional de juegos nuevos, videos de fondo elegibles, animación de arranque, temas de temporada y vista de vitrina.
 - **0.7**: interfaz y documentación en inglés, chino mandarín, hindi, árabe, francés, portugués de Brasil, japonés y ruso.
 - **0.8**: Estante X en Windows y Debian, y aplicaciones instalables del control remoto.
 
@@ -441,6 +487,9 @@ ESTANTEX_DEBUG=1 ./estante-x --ventana
 | Un clip no se reproduce en la galería | Usa «Ver en el reproductor». Algunas versiones de Qt WebEngine no incluyen el códec H.264. |
 | La combinación de clip no hace nada | Los clips se graban solo con un juego abierto desde Estante X y con gpu-screen-recorder instalado. |
 | El control remoto no abre desde el móvil | Revisa que ambos estén en la misma red y que el cortafuegos permita el puerto elegido. |
+| Olvidé el PIN de un perfil | Con Estante X cerrado, en `~/.config/estante-x/perfiles.json` deja vacíos `"pin"` y `"sal"` de ese perfil. |
+| No aparecen los logros de Steam | Revisa la clave y que tu perfil de Steam muestre los detalles de juego como públicos. |
+| El video de fondo no se ve | Usa archivos WebM (VP9 o AV1); algunas versiones de Qt WebEngine no incluyen H.264. El tráiler de Steam se guarda en AV1. |
 | La interfaz se ve muy chica o muy grande | Cambia la escala en Ajustes > Apariencia. |
 
 ## Licencia

@@ -185,14 +185,24 @@ function actualizarInfo() {
       chips.map(c => `<span class="chip">${esc(c)}</span>`).join("") +
       (j.logros ? `<span class="chip">${icono("trofeo", 'style="width:12px;height:12px;vertical-align:-2px"')} ${j.logros[0]}/${j.logros[1]} logros</span>` : "");
     $("descripcion").textContent = j.descripcion || "";
+    $("nota").textContent = j.notas || "";
+    $("nota").style.display = j.notas ? "" : "none";
     const t = fmtTiempo(j.tiempo), u = fmtUltima(j.ultima);
     $("stats").innerHTML = (t ? `<strong>${t}</strong> jugados` : "Sin tiempo registrado") +
-      (u ? ` · Última vez <strong>${u}</strong>` : " · Nunca abierto desde el launcher");
+      (u ? ` · Última vez <strong>${u}</strong>` : " · Nunca abierto desde el launcher") + textoDuracion(j);
     $("b-fav").textContent = j.favorito ? "Quitar de favoritos" : "Favorito";
     $("b-capturas").textContent = j.capturas ? `Capturas (${j.capturas})` : "Capturas";
     info.classList.remove("cambio");
   }, 180);
   ponerArte(j.fondo || j.portada || "");
+}
+function textoDuracion(j) {
+  const n = String(j.horas_estimadas || "").replace(",", ".").match(/\d+(\.\d+)?/g);
+  if (!n) return "";
+  const a = +n[0], b = n[1] ? +n[1] : 0;
+  const rango = b ? `${a}–${b} h` : `${a} h`;
+  const pct = j.tiempo && j.estado !== "completado" ? Math.min(99, Math.round(j.tiempo / 3600 / a * 100)) : 0;
+  return ` · Para completarlo <strong>${rango}</strong>` + (pct ? ` (llevas ${pct}%)` : "");
 }
 function ponerArte(url) {
   if (url === arteActual) return;
@@ -438,6 +448,7 @@ function aplicarAjustesBase(a) {
   if (temaCambio && musica.timer) { clearTimeout(musica.timer); musica.timer = null; }
   musica.aplicar();
   if (actual()) { arteActual = "-"; ponerArte(actual().fondo || actual().portada || ""); }
+  if (window.EXTRA) EXTRA.ajustes(ajustes);
 }
 function modoJuego(si) { if (si) musica.parar(); else { carga.fin(); musica.aplicar(); } }
 

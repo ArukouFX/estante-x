@@ -9,12 +9,14 @@
 <body data-tema="madera" data-hora="noche">
 <div class="capa" id="base"></div>
 <div class="capa" id="arte"><div></div><div></div></div>
+<div class="capa" id="arte-video"></div>
 <div class="capa" id="rayos"></div>
 <div class="capa" id="luz"></div>
 <canvas class="capa" id="polvo"></canvas>
 <div id="escena"><div id="paralaje"><div id="mundo"></div></div></div>
 <div class="capa" id="tinte"></div>
 <div class="capa" id="vineta"></div>
+<canvas class="capa" id="temporada"></canvas>
 <div id="congelado"></div>
 <div id="contador"></div>
 
@@ -49,6 +51,7 @@
     <span class="estado-ic" id="ic-remoto" title="Control remoto activo" data-i="movil" style="display:none"></span>
     <span class="estado-ic" id="ic-red" title="Conexión" data-i="wifi"></span>
     <div id="reloj">00:00<small></small></div>
+    <button class="avatar-b" id="b-perfil" aria-label="Perfil"></button>
     <button class="ic" id="b-ajustes" aria-label="Ajustes" data-i="ajustes"></button>
     <button class="ic" id="b-energia" aria-label="Energía" data-i="energia"></button>
   </div>
@@ -60,6 +63,7 @@
   <div id="nombre"></div>
   <div id="chips"></div>
   <div id="descripcion"></div>
+  <div id="nota" style="display:none"></div>
   <div id="stats"></div>
   <div id="acciones">
     <button class="btn primario" id="b-jugar">Jugar</button>
@@ -79,6 +83,8 @@
   <button class="btn primario" id="b-anadir">Añadir juego</button>
 </div>
 <div id="destello"></div>
+<div id="arranque"><div class="rayo r1"></div><div class="rayo r2"></div><div class="logo-a"></div>
+  <div class="marca">Estante <b>X</b></div><div class="saltar">Pulsa cualquier botón para saltar</div></div>
 <div id="toasts"></div>
 <div id="carga">
   <div id="carga-fondo"></div>
@@ -95,5 +101,6 @@
 <script src="iconos.js"></script>
 <script src="estanteria.js"></script>
 <script src="interfaz.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>

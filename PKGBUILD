@@ -1,7 +1,7 @@
 # Maintainer: Luis Felipe Carballo Lovato
 pkgname=estante-x-git
 _pkgname=estante-x
-pkgver=0.5.0
+pkgver=0.6.0
 pkgrel=1
 pkgdesc="Launcher de juegos con estantería 3D, logros, capturas, navegador y control remoto"
 arch=('any')
@@ -15,7 +15,10 @@ optdepends=('python-evdev: captura y navegador con el mando'
             'gamescope: opción Gamescope por juego'
             'retroarch: juegos de emuladores'
             'steam: juegos de Steam'
-            'lutris: juegos de Lutris')
+            'lutris: juegos de Lutris'
+            'ffmpeg: tráileres de Steam como video de fondo y miniaturas de clips'
+            'yt-dlp: videos de fondo desde YouTube y otros sitios'
+            'gpu-screen-recorder: clips de los últimos segundos')
 makedepends=('git')
 provides=("$_pkgname")
 conflicts=("$_pkgname")

@@ -124,6 +124,7 @@ UI.menuJuego = (ancla) => {
     ["completado", "Completado"], ["abandonado", "Abandonado"]];
   menu([
     { t: "Jugar", i: "play", accion: lanzar },
+    { t: "Ver en vitrina", i: "disco", ex: "V", accion: () => UI.vitrina() },
     { t: j.favorito ? "Quitar de favoritos" : "Marcar como favorito", i: "estrella", accion: favorito },
     { t: "Estado", i: "bandera", ex: ESTADOS[j.estado] || "", sub: () => estados.map(([k, t]) =>
         ({ t, check: (j.estado || "") === k, accion: () => py("estado", j.id, k) })) },
@@ -131,6 +132,17 @@ UI.menuJuego = (ancla) => {
         ...categoriasExistentes().map(c => ({ t: c, check: (j.categorias || []).includes(c), accion: () => py("categoria", j.id, c) })),
         ...(categoriasExistentes().length ? ["-"] : []),
         { t: "Nueva categoría…", i: "mas", accion: () => py("nuevaCategoria", j.id) }] },
+    "-",
+    { t: j.notas ? "Editar nota" : "Añadir nota", i: "nota", accion: () => teclado.abrir("nota", j.notas || "", j.id) },
+    { t: "Tiempo para completarlo", i: "reloj", ex: j.horas_estimadas ? `${j.horas_estimadas} h` : "", sub: () => [
+        { t: "Escribir horas…", i: "editar", accion: () => teclado.abrir("horas", j.horas_estimadas || "", j.id) },
+        { t: "Consultar en IGDB", i: "descargar", oculto: !ajustes.igdb, accion: () => py("accionJuego", "igdb", j.id) },
+        { t: "Ver en HowLongToBeat", i: "globo", accion: () => py("accionJuego", "hltb", j.id) }] },
+    { t: "Video de fondo", i: "video", ex: j.video ? "Sí" : "", sub: () => [
+        { t: "Tráiler de Steam", i: "descargar", oculto: !j.steam, accion: () => py("accionJuego", "trailer", j.id) },
+        { t: "Enlace de internet…", i: "globo", accion: () => teclado.abrir("video", "", j.id) },
+        { t: "Archivo del equipo…", i: "carpeta", accion: () => py("accionJuego", "video_archivo", j.id) },
+        { t: "Quitar video", i: "basura", oculto: !j.video, accion: () => py("accionJuego", "video_quitar", j.id) }] },
     "-",
     { t: "Capturas", i: "imagen", ex: j.capturas ? String(j.capturas) : "", accion: () => py("pedir", "galeria", j.id) },
     { t: "Logros del juego", i: "trofeo", ex: j.logros ? `${j.logros[0]}/${j.logros[1]}` : "", accion: () => py("pedir", "logros", j.id) },
@@ -153,6 +165,7 @@ function menuMas(ancla) {
   menu([
     { t: "Añadir juego…", i: "mas", accion: () => py("anadir") },
     { t: "Importar", i: "caja", sub: menuImportar },
+    { t: "Juegos nuevos encontrados", i: "caja", ex: String(UI.nNuevos || ""), oculto: !UI.nNuevos, accion: () => py("verNuevos") },
     "-",
     { t: "Copia de seguridad", i: "respaldo", sub: [
       { t: "Crear copia", i: "descargar", accion: () => py("respaldo", "crear") },
@@ -180,7 +193,9 @@ function menuRapido() {
     { t: nav ? "Volver a la biblioteca" : "Abrir el navegador", i: nav ? "estante" : "globo", accion: () => cambiarModo(nav ? "estanteria" : "navegador") },
     { t: "Añadir juego…", i: "mas", oculto: nav, accion: () => py("anadir") },
     { t: "Importar", i: "caja", oculto: nav, sub: menuImportar },
+    { t: "Juegos nuevos encontrados", i: "caja", ex: String(UI.nNuevos || ""), oculto: !UI.nNuevos, accion: () => py("verNuevos") },
     "-",
+    { t: "Cambiar de perfil", i: "persona", accion: () => py("perfiles") },
     { t: "Retos de la semana", i: "bandera", accion: () => py("pedir", "retos", "") },
     { t: "¿A qué juego? (ruleta)", i: "dado", oculto: nav, accion: () => ruleta() },
     { t: "Estadísticas", i: "grafico", accion: () => py("pedir", "estadisticas", "") },
@@ -445,13 +460,14 @@ const teclado = (() => {
     ["-", "+", "=", "/", ":", ";", "'", '"', "?", "¿"],
     ["⇧", ".", ",", "¡", "<", ">", "[", "]", "\\", "⌫"]];
   const ACENTOS = { a: "á", e: "é", i: "í", o: "ó", u: "ú", A: "Á", E: "É", I: "Í", O: "Ó", U: "Ú" };
-  const NOMBRES = { buscar: "Buscar juego", url: "Dirección o búsqueda", pagina: "Texto para la página" };
-  let el = null, capa = null, destino = "", texto = "", may = false, sim = false, acento = false;
+  const NOMBRES = { buscar: "Buscar juego", url: "Dirección o búsqueda", pagina: "Texto para la página",
+    nota: "Nota del juego", horas: "Horas para completarlo (ej. 25 o 25-60)", video: "Enlace del video" };
+  let el = null, capa = null, destino = "", texto = "", may = false, sim = false, acento = false, extra = "";
   let f = 1, c = 0, filas = [];
 
-  function abrir(dest, inicial = "") {
+  function abrir(dest, inicial = "", ex = "") {
     if (capa) capa.cerrar();
-    destino = dest; texto = inicial; may = sim = acento = false; f = 1; c = 0;
+    destino = dest; texto = inicial; extra = ex; may = sim = acento = false; f = 1; c = 0;
     el = crear("div");
     el.id = "teclado";
     document.body.appendChild(el);
@@ -522,9 +538,10 @@ const teclado = (() => {
     pintar();
   }
   function aceptar(enviar) {
-    const t = texto, d = destino;
+    const t = texto, d = destino, ex = extra;
     cerrar();
-    if (d === "url") py("navIr", t);
+    if (d === "nota" || d === "horas" || d === "video") py("guardarCampo", d === "nota" ? "nota" : d, ex, t);
+    else if (d === "url") py("navIr", t);
     else if (d === "pagina") py("tecladoTexto", t, enviar);
   }
   function cerrar() {
@@ -681,6 +698,7 @@ function entrada(b, deMando) {
     case "menu": case "guia": menuRapido(); break;
     case "vista": cambiarModo("navegador"); break;
     case "l3": teclado.abrir("buscar", $("q").value); break;
+    case "r3": UI.vitrina(); break;
     case "b": if (filtro) { $("q").value = ""; filtrar(""); } break;
   }
 }
@@ -697,6 +715,7 @@ addEventListener("keydown", e => {
   else if ((e.key === "m" || e.key === "M") && !capas.length) py("alternarMusica");
   else if ((e.key === "r" || e.key === "R") && !capas.length && modo === "estanteria") ruleta();
   else if ((e.key === "c" || e.key === "C") && !capas.length && actual()) py("pedir", "galeria", actual().id);
+  else if ((e.key === "v" || e.key === "V") && !capas.length && modo === "estanteria" && actual()) UI.vitrina();
   else if (e.key === "Delete" && !capas.length && actual()) UI.menuJuego();
   else if (mapa[e.key]) entrada(mapa[e.key], false);
   else return;
@@ -718,7 +737,7 @@ addEventListener("mousemove", e => {
 });
 
 // mando por la API del navegador, solo si Python no lee el mando directamente
-const BOTONES_API = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "lb", 5: "rb", 8: "vista", 9: "menu", 10: "l3", 16: "guia",
+const BOTONES_API = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "lb", 5: "rb", 8: "vista", 9: "menu", 10: "l3", 11: "r3", 16: "guia",
   12: "arriba", 13: "abajo", 14: "izq", 15: "der" };
 let previos = [], ultimoEje = 0;
 function sondearMando() {
@@ -784,7 +803,7 @@ window.EX = {
     if (subida) toast({ subida: true, nivel: subida, t1: "Subiste de nivel", t2: `Nivel ${subida}`, sonido: true, dur: 4500 });
   },
   aviso(t1, t2, ic) { toast({ t1, t2, icono: ic || "check", dur: 3000 }); },
-  teclado: (dest, txt) => teclado.abrir(dest, txt || ""),
+  teclado: (dest, txt, ex) => teclado.abrir(dest, txt || "", ex || ""),
   buscar() { if (modo !== "estanteria") return; mostrarBarra(true); $("q").focus(); $("q").select(); },
   url() { $("url").focus(); },
   carga: window.carga,

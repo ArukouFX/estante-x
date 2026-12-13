@@ -16,16 +16,16 @@ preguntar() { read -r -p "$1 [S/n] " r; [[ ! "$r" =~ ^[nN]$ ]]; }
 if command -v pacman >/dev/null; then
     echo "==> Dependencias (pacman)"
     sudo pacman -S --needed python-pyqt6 python-pyqt6-webengine qt6-svg
-    echo "Opcionales: python-evdev (mando), spectacle (capturas), gamemode, mangohud, gamescope."
+    echo "Opcionales: python-evdev (mando), spectacle (capturas), gamemode, mangohud, gamescope, ffmpeg y yt-dlp (videos de fondo)."
     if preguntar "¿Instalar los opcionales?"; then
-        sudo pacman -S --needed python-evdev spectacle gamemode mangohud gamescope
+        sudo pacman -S --needed python-evdev spectacle gamemode mangohud gamescope ffmpeg yt-dlp
     fi
 elif command -v apt >/dev/null; then
     echo "==> Dependencias (apt)"
     sudo apt install -y python3-pyqt6 python3-pyqt6.qtwebengine
-    echo "Opcionales: python3-evdev (mando), gamemode, mangohud."
+    echo "Opcionales: python3-evdev (mando), gamemode, mangohud, ffmpeg y yt-dlp (videos de fondo)."
     if preguntar "¿Instalar los opcionales?"; then
-        sudo apt install -y python3-evdev gamemode mangohud || true
+        sudo apt install -y python3-evdev gamemode mangohud ffmpeg yt-dlp || true
     fi
 else
     echo "==> Entorno virtual en $DIR/.venv (pip)"

@@ -23,10 +23,10 @@ from PyQt6.QtNetwork import QLocalServer
 from PyQt6.QtWidgets import (QApplication, QFileDialog, QInputDialog, QMainWindow, QMenu,
                              QMessageBox, QSystemTrayIcon, QWidget)
 
-from . import clips, rutas, streaming
+from . import clips, externos, nuevos, perfiles, rutas, streaming
 from .arte import Descargas
 from .dialogos import STYLE as DIALOG_STYLE
-from .dialogos import GameDialog, RomsDialog, SettingsDialog
+from .dialogos import GameDialog, PerfilDialog, RomsDialog, SettingsDialog
 from .importadores import (import_heroic, import_lutris, import_roms, import_steam,
                            steam_screenshots)
 from .mando import COMBOS, Mando, aviso_captura, nombre_captura, tomar_captura
@@ -36,7 +36,7 @@ from .progreso import LOGROS_JUEGO, Progreso, nivel, semana_actual
 from .qr import svg as qr_svg
 from .remoto import Remoto, ip_local, nuevo_pin
 from .rutas import (CAPTURAS_DIR, CLIPS_DIR, CONF_DIR, CONFIG_FILE, DEFAULT_CONFIG, GAMES_FILE,
-                    PROGRESO_FILE, PROYECTO_DIR, WEB_DIR, load_json, save_json)
+                    PROYECTO_DIR, WEB_DIR, load_json, save_json)
 
 TOP_NAV = 112          # alto de la barra en modo navegador, en pixeles CSS
 
@@ -60,6 +60,11 @@ class Puente(QObject):
         self.w.push_games()
         self.w.push_progreso()
         self.w.push_retos()
+        self.w.push_perfil()
+        if self.w.pin_al_iniciar():
+            self.w.elegir_perfil = True
+        if self.w.elegir_perfil:
+            self.w.mostrar_perfiles(primera=True)
         self.w.shelf.js(f"EX.mandoConectado({json.dumps(self.w.mando_nombre)})")
         QTimer.singleShot(1500, self.w.evaluate)
 
@@ -99,7 +104,7 @@ class Puente(QObject):
     @pyqtSlot()
     def alternarMusica(self):
         self.w.config["musica"] = not self.w.config["musica"]
-        save_json(CONFIG_FILE, self.w.config)
+        self.w.save_config()
         self.w.push_config()
 
     @pyqtSlot(str)
@@ -160,6 +165,39 @@ class Puente(QObject):
     def cerrarJuego(self): self.w.cerrar_juego()
 
     @pyqtSlot()
+    def perfiles(self): self.w.mostrar_perfiles()
+
+    @pyqtSlot(str, str, str)
+    def guardarCampo(self, campo, gid, texto): self.w.guardar_campo(campo, gid, texto)
+
+    @pyqtSlot(str, str)
+    def accionJuego(self, accion, gid): self.w.accion_juego(accion, gid)
+
+    @pyqtSlot(str)
+    def agregarNuevo(self, comando): self.w.agregar_nuevos([comando])
+
+    @pyqtSlot(str)
+    def ignorarNuevo(self, comando): self.w.ignorar_nuevos([comando])
+
+    @pyqtSlot()
+    def agregarTodosNuevos(self): self.w.agregar_nuevos([g["comando"] for g in self.w.nuevos])
+
+    @pyqtSlot()
+    def verNuevos(self): self.w.ver_nuevos()
+
+    @pyqtSlot(str, str)
+    def entrarPerfil(self, pid, pin): self.w.entrar_perfil(pid, pin)
+
+    @pyqtSlot()
+    def nuevoPerfil(self): self.w.nuevo_perfil()
+
+    @pyqtSlot(str)
+    def editarPerfil(self, pid): self.w.nuevo_perfil(pid)
+
+    @pyqtSlot(str)
+    def borrarPerfil(self, pid): self.w.borrar_perfil(pid)
+
+    @pyqtSlot()
     def sunshine(self): self.w.sync_sunshine(avisar=True)
 
     @pyqtSlot()
@@ -203,6 +241,7 @@ class Shelf(QWebEngineView):
 
 class Ventana(QMainWindow):
     capturada = pyqtSignal(str, str)
+    en_principal = pyqtSignal(object)      # funciones que deben correr en el hilo de la interfaz
     clip_guardado = pyqtSignal(str, str)
     actualizado = pyqtSignal(int, str)
 
@@ -211,7 +250,11 @@ class Ventana(QMainWindow):
         self.setWindowTitle(rutas.NOMBRE)
         self.setWindowIcon(rutas.icono_app())
         self.migrado = rutas.migrar_desde_mi_launcher()
-        self.config = {**DEFAULT_CONFIG, **load_json(CONFIG_FILE, {})}
+        self.perfiles = perfiles.cargar()
+        ultimo = perfiles.buscar(self.perfiles, self.perfiles.get("ultimo"))
+        self.pid = ultimo["id"] if ultimo else self.perfiles["lista"][0]["id"]
+        self.elegir_perfil = ultimo is None      # primer arranque: pantalla de selección
+        self.load_config()
         self.load_data()
         self.partida = None
         self.oculto_por_juego = False
@@ -269,6 +312,9 @@ class Ventana(QMainWindow):
         self.mando.boton.connect(self.on_mando)
         self.mando.conectado.connect(self.on_mando_conectado)
         self.capturada.connect(self.on_captura)
+        self.en_principal.connect(lambda f: f())
+        self.nuevos = []
+        self.nuevos_avisados = set()
         self.clip_guardado.connect(self.on_clip)
         self.grabador = clips.Grabador()
         self.actualizado.connect(self.on_actualizado)
@@ -300,26 +346,116 @@ class Ventana(QMainWindow):
         self.sunshine_timer.setSingleShot(True)
         self.sunshine_timer.timeout.connect(self.sync_sunshine)
 
+        # juegos nuevos: al iniciar y cada media hora
+        self.detector = QTimer(self)
+        self.detector.timeout.connect(self.detectar_nuevos)
+        self.detector.start(30 * 60 * 1000)
+        QTimer.singleShot(20000, self.detectar_nuevos)
+
         self.watch_timer = QTimer(self)
         self.watch_timer.timeout.connect(self.watch_tick)
         QApplication.instance().applicationStateChanged.connect(self.on_app_state)
 
     # ================================================================ datos
+    def dir_perfil(self):
+        return perfiles.carpeta(self.pid)
+
+    def load_config(self):
+        self.config = {**DEFAULT_CONFIG, **load_json(CONFIG_FILE, {}),
+                       **load_json(self.dir_perfil() / "config.json", {})}
+
+    def save_config(self):
+        global_ = {k: v for k, v in self.config.items() if k not in perfiles.CONFIG_PERSONAL}
+        personal = {k: self.config[k] for k in perfiles.CONFIG_PERSONAL if k in self.config}
+        save_json(CONFIG_FILE, global_)
+        save_json(self.dir_perfil() / "config.json", personal)
+
     def load_data(self):
-        self.games = load_json(GAMES_FILE, [])
-        for g in self.games:
+        catalogo = load_json(GAMES_FILE, [])
+        for g in catalogo:
             g.setdefault("id", uuid.uuid4().hex)
             g.setdefault("categorias", [])
-        self.progreso = Progreso(load_json(PROGRESO_FILE, {}))
+        self.games = perfiles.unir(catalogo, load_json(self.dir_perfil() / "personal.json", {}))
+        self.progreso = Progreso(load_json(self.dir_perfil() / "progreso.json", {}))
 
     def save(self):
-        save_json(GAMES_FILE, self.games)
+        catalogo, personal = perfiles.separar(self.games)
+        save_json(GAMES_FILE, catalogo)
+        save_json(self.dir_perfil() / "personal.json", personal)
         self.remoto.cambio()
         if self.config["sunshine_auto"] and streaming.instalado():
             self.sunshine_timer.start(4000)
 
     def save_progress(self):
-        save_json(PROGRESO_FILE, self.progreso.to_json())
+        save_json(self.dir_perfil() / "progreso.json", self.progreso.to_json())
+
+    # ================================================================ perfiles
+    def mostrar_perfiles(self, primera=False):
+        lista = [perfiles.publico(p) for p in self.perfiles["lista"]]
+        self.shelf.js(f"EX.perfiles({json.dumps(lista)}, {json.dumps(self.pid)}, {json.dumps(primera)})")
+
+    def pin_al_iniciar(self):
+        """Un perfil con PIN lo pide también al arrancar."""
+        p = perfiles.buscar(self.perfiles, self.pid)
+        return bool(p and p.get("pin"))
+
+    def push_perfil(self):
+        p = perfiles.buscar(self.perfiles, self.pid)
+        if p:
+            self.shelf.js(f"window.EX && EX.perfil({json.dumps(perfiles.publico(p))})")
+
+    def entrar_perfil(self, pid, pin):
+        p = perfiles.buscar(self.perfiles, pid)
+        if not p:
+            return
+        if not perfiles.verificar(p, pin):
+            self.shelf.js("EX.pinIncorrecto()")
+            return
+        if pid != self.pid:
+            self.save()
+            self.save_progress()
+            self.pid = pid
+            self.load_config()
+            self.load_data()
+            self.apply_scale()
+            self.push_config()
+            self.push_games()
+            self.push_progreso()
+            self.push_retos()
+        self.perfiles["ultimo"] = pid
+        perfiles.guardar(self.perfiles)
+        self.elegir_perfil = False
+        self.push_perfil()
+        self.shelf.js("EX.perfilListo()")
+        QTimer.singleShot(1200, self.evaluate)
+
+    def nuevo_perfil(self, editar=None):
+        p = perfiles.buscar(self.perfiles, editar) if editar else None
+        d = PerfilDialog(self, p)
+        if not d.exec():
+            return
+        nombre, color, pin, quitar_pin = d.valores()
+        if p:
+            p["nombre"], p["color"] = nombre or p["nombre"], color
+            if pin or quitar_pin:
+                perfiles.poner_pin(p, pin)
+            perfiles.guardar(self.perfiles)
+        else:
+            perfiles.crear(self.perfiles, nombre, color, pin)
+        self.push_perfil()
+        self.mostrar_perfiles(self.elegir_perfil)
+
+    def borrar_perfil(self, pid):
+        if pid == self.pid or len(self.perfiles["lista"]) < 2:
+            self.shelf.js("EX.aviso('Perfiles', 'No puedes borrar el perfil en uso ni el único perfil', 'x')")
+            return
+        p = perfiles.buscar(self.perfiles, pid)
+        if p and QMessageBox.question(
+                self, "Borrar perfil",
+                f"¿Borrar el perfil «{p['nombre']}»? Se pierden su progreso, logros y notas. "
+                "Los juegos y las capturas no se borran.") == QMessageBox.StandardButton.Yes:
+            perfiles.borrar(self.perfiles, pid)
+            self.mostrar_perfiles()
 
     def find(self, gid):
         return next((g for g in self.games if g["id"] == gid), None)
@@ -358,6 +494,9 @@ class Ventana(QMainWindow):
                 "tiempo": g.get("tiempo", 0), "ultima": g.get("ultima", ""),
                 "estado": g.get("estado", ""), "capturas": conteo.get(g["id"], 0),
                 "logros": list(self.progreso.logros_de(g["id"])),
+                "notas": g.get("notas", ""), "horas_estimadas": g.get("horas_estimadas", ""),
+                "video": file_url(g.get("video")) if g.get("video") and Path(g["video"]).exists() else "",
+                "steam": bool(steam_appid(g)),
                 "descargable": bool(steam_appid(g) or g.get("portada_url") or g.get("libretro"))})
         self.shelf.js(f"window.EX && EX.juegos({json.dumps(data)}, {json.dumps(keep_id)})")
 
@@ -368,7 +507,9 @@ class Ventana(QMainWindow):
         if folder and folder.is_dir():
             exts = (".mp3", ".ogg", ".opus", ".flac", ".wav", ".m4a")
             pistas = [file_url(str(p)) for p in sorted(folder.rglob("*")) if p.suffix.lower() in exts]
-        cfg = {k: self.config[k] for k in ("tema", "ambiente", "sonidos", "musica", "ayudas_mando")}
+        cfg = {k: self.config[k] for k in ("tema", "ambiente", "sonidos", "musica", "ayudas_mando",
+                                           "temporadas", "animacion_inicio", "videos_fondo")}
+        cfg["igdb"] = bool(self.config["igdb_id"] and self.config["igdb_secreto"])
         cfg["volumen"] = self.config["volumen"] / 100
         cfg["pistas"] = pistas
         cfg["mando_nativo"] = self.mando.disponible
@@ -462,8 +603,8 @@ class Ventana(QMainWindow):
         self.raise_()
         self.activateWindow()
         (self.browser.view() if self.modo == "navegador" and self.browser.view() else self.shelf).setFocus()
-        for nuevos, subida in self.logros_pendientes:
-            self.shelf.js(f"EX.logros({json.dumps(nuevos)}, {subida})")
+        for lista, subida in self.logros_pendientes:
+            self.shelf.js(f"EX.logros({json.dumps(lista)}, {subida})")
         self.logros_pendientes.clear()
 
     # ================================================================ mando
@@ -642,6 +783,8 @@ class Ventana(QMainWindow):
             d["n_juego"] = len(LOGROS_JUEGO)
             self.shelf.js("EX.cerrarVistas()")
             self.shelf.js(f"EX.vista('logros', {json.dumps(d)})")
+            if g:
+                self.logros_externos(g)
         elif tipo == "galeria":
             g = self.find(gid)
             if not g:
@@ -830,6 +973,146 @@ class Ventana(QMainWindow):
         elif msg == "mostrar":
             self.restore()
 
+    # ================================================================ en segundo plano
+    def en_fondo(self, fn, al_listo, titulo="Estante X"):
+        def correr():
+            try:
+                r = fn()
+                self.en_principal.emit(lambda: al_listo(r))
+            except Exception as e:      # noqa: BLE001  (errores de red o de herramientas externas)
+                msg = str(e) or e.__class__.__name__
+                self.en_principal.emit(lambda: self.shelf.js(
+                    f"EX.aviso({json.dumps(titulo)}, {json.dumps(msg[:180])}, 'x')"))
+        threading.Thread(target=correr, daemon=True).start()
+
+    # ================================================================ notas, duración y videos
+    def guardar_campo(self, campo, gid, texto):
+        g = self.find(gid)
+        if not g:
+            return
+        texto = texto.strip()
+        if campo == "nota":
+            g["notas"] = texto
+        elif campo == "horas":
+            g["horas_estimadas"] = texto
+        elif campo == "video":
+            if texto:
+                self.bajar_video(g, url=texto)
+            return
+        self.save()
+        self.push_games(gid)
+
+    def bajar_video(self, g, url=None):
+        gid = g["id"]
+        titulo = "Video de fondo"
+        self.shelf.js(f"EX.aviso({json.dumps(titulo)}, 'Descargando en segundo plano…', 'video')")
+
+        def listo(ruta):
+            g["video"] = ruta
+            self.save()
+            self.push_games(gid)
+            self.shelf.js(f"EX.aviso({json.dumps(titulo)}, {json.dumps(g['nombre'] + ': listo')}, 'video')")
+        if url:
+            self.en_fondo(lambda: externos.video_url(url, gid), listo, titulo)
+        else:
+            self.en_fondo(lambda: externos.video_steam(steam_appid(g), gid), listo, titulo)
+
+    def accion_juego(self, accion, gid):
+        g = self.find(gid)
+        if not g:
+            return
+        if accion == "hltb":
+            self.set_modo("navegador")
+            self.browser.new_tab("https://howlongtobeat.com/?q=" + QUrl.toPercentEncoding(g["nombre"]).data().decode())
+        elif accion == "igdb":
+            if not (self.config["igdb_id"] and self.config["igdb_secreto"]):
+                self.shelf.js("EX.aviso('Duración', 'Carga tus credenciales de IGDB en Ajustes > Cuentas', 'reloj')")
+                return
+
+            def listo(h):
+                if not h:
+                    self.shelf.js("EX.aviso('Duración', 'IGDB no tiene datos de este juego', 'reloj')")
+                    return
+                g["horas_estimadas"] = h
+                self.save()
+                self.push_games(gid)
+                self.shelf.js(f"EX.aviso('Duración', {json.dumps(g['nombre'] + ': ' + h + ' h')}, 'reloj')")
+            self.en_fondo(lambda: externos.duracion_igdb(g["nombre"], self.config["igdb_id"],
+                                                         self.config["igdb_secreto"]), listo, "Duración")
+        elif accion == "trailer":
+            self.bajar_video(g)
+        elif accion == "video_archivo":
+            ruta, _ = QFileDialog.getOpenFileName(self, "Elegir video", str(Path.home()),
+                                                  "Videos (*.mp4 *.webm *.mkv *.mov)")
+            if ruta:
+                g["video"] = ruta
+                self.save()
+                self.push_games(gid)
+        elif accion == "video_quitar":
+            v = g.pop("video", "")
+            if v and externos.VIDEOS_DIR in Path(v).parents:
+                Path(v).unlink(missing_ok=True)
+            self.save()
+            self.push_games(gid)
+
+    def logros_externos(self, g):
+        """Completa la vista de logros con los de Steam o RetroAchievements, si hay cuenta."""
+        appid = steam_appid(g)
+        c = self.config
+        if appid and c["steam_api_key"]:
+            sid = c["steam_id"] or externos.steamid_local()
+            if not sid:
+                return
+            self.en_fondo(lambda: externos.logros_steam(appid, c["steam_api_key"], sid),
+                          lambda l: self.shelf.js(f"EX.logrosExternos('Steam', {json.dumps(l)})"), "Logros de Steam")
+        elif g.get("libretro") and c["ra_usuario"] and c["ra_clave"]:
+            def pedir():
+                r = externos.ra_buscar(g["nombre"], c["ra_usuario"], c["ra_clave"])
+                return externos.logros_ra(r["GameID"], c["ra_usuario"], c["ra_clave"]) if r else None
+            self.en_fondo(pedir, lambda l: l is not None and self.shelf.js(
+                f"EX.logrosExternos('RetroAchievements', {json.dumps(l)})"), "RetroAchievements")
+
+    # ================================================================ juegos nuevos
+    def detectar_nuevos(self):
+        if not self.config["detectar_nuevos"] or self.partida:
+            return
+
+        def listo(lista):
+            self.nuevos = lista
+            comandos = {g["comando"] for g in lista}
+            nuevos_de_verdad = comandos - self.nuevos_avisados
+            self.shelf.js(f"window.EX && EX.hayNuevos({len(lista)})")
+            if nuevos_de_verdad and self.isVisible():
+                n = len(lista)
+                self.shelf.js(f"EX.aviso('Juegos nuevos', {json.dumps(f'{n} sin agregar · míralos en el menú +')}, 'caja')")
+            self.nuevos_avisados |= comandos
+        self.en_fondo(lambda: nuevos.detectar(self.games, self.config), listo, "Juegos nuevos")
+
+    def ver_nuevos(self):
+        lista = [{"comando": g["comando"], "nombre": g["nombre"], "origen": g.get("origen", ""),
+                  "portada": file_url(g.get("portada"))} for g in self.nuevos]
+        self.shelf.js("EX.cerrarVistas()")
+        self.shelf.js(f"EX.vista('nuevos', {json.dumps(lista)})")
+
+    def agregar_nuevos(self, comandos):
+        elegidos = [g for g in self.nuevos if g["comando"] in comandos]
+        for g in elegidos:
+            g["id"] = uuid.uuid4().hex
+            g.setdefault("categorias", [])
+            self.queue_art(g)
+            self.games.append(g)
+        self.nuevos = [g for g in self.nuevos if g["comando"] not in comandos]
+        self.save()
+        self.push_games(elegidos[-1]["id"] if elegidos else None)
+        self.shelf.js(f"window.EX && EX.hayNuevos({len(self.nuevos)})")
+        self.evaluate()
+
+    def ignorar_nuevos(self, comandos):
+        self.config["ignorados"] = sorted(set(self.config["ignorados"]) | set(comandos))
+        self.save_config()
+        self.nuevos = [g for g in self.nuevos if g["comando"] not in comandos]
+        self.shelf.js(f"window.EX && EX.hayNuevos({len(self.nuevos)})")
+
     # ================================================================ streaming
     def sync_sunshine(self, avisar=False):
         if not streaming.instalado():
@@ -851,10 +1134,15 @@ class Ventana(QMainWindow):
         d = GameDialog(self, categorias=self.categories())
         if d.exec():
             g = {"id": uuid.uuid4().hex, **d.data()}
+            url = g.get("video", "")
+            if url.startswith(("http://", "https://")):
+                g["video"] = ""
             self.games.append(g)
             self.save()
             self.push_games(g["id"])
             self.evaluate()
+            if url.startswith(("http://", "https://")):
+                self.bajar_video(g, url=url)
 
     def edit_game(self, gid, pestana=0):
         g = self.find(gid)
@@ -864,7 +1152,12 @@ class Ventana(QMainWindow):
         if d.exec():
             nuevo = d.data()
             self._track_state(g, nuevo.get("estado", ""))
+            url = nuevo.get("video", "")
+            if url.startswith(("http://", "https://")):
+                nuevo["video"] = g.get("video", "")
             g.update(nuevo)
+            if url.startswith(("http://", "https://")):
+                self.bajar_video(g, url=url)
             self.save()
             self.save_progress()
             self.push_games(gid)
@@ -928,6 +1221,10 @@ class Ventana(QMainWindow):
                 return
             found = import_roms(d.carpeta.text(), d.sistema.currentText(), d.plantilla.text())
             nombre = d.sistema.currentText()
+            carpetas = [c for c in self.config["carpetas_roms"] if c["carpeta"] != d.carpeta.text()]
+            carpetas.append({"carpeta": d.carpeta.text(), "sistema": nombre, "plantilla": d.plantilla.text()})
+            self.config["carpetas_roms"] = carpetas
+            self.save_config()
         else:
             fn = {"steam": import_steam, "lutris": import_lutris, "heroic": import_heroic}[origen]
             nombre = {"steam": "Steam", "lutris": "Lutris", "heroic": "Heroic"}[origen]
@@ -988,7 +1285,7 @@ class Ventana(QMainWindow):
         if self.config["remoto"]:
             if not self.config["remoto_pin"]:
                 self.config["remoto_pin"] = nuevo_pin()
-                save_json(CONFIG_FILE, self.config)
+                self.save_config()
             try:
                 self.remoto.iniciar(self.config["remoto_puerto"], self.config["remoto_pin"])
             except OSError as e:
@@ -1005,7 +1302,7 @@ class Ventana(QMainWindow):
         self.config.update(d.valores())
         if d.nuevo_pin:
             self.remoto.olvidar_dispositivos()
-        save_json(CONFIG_FILE, self.config)
+        self.save_config()
         rutas.set_autostart(d.autoinicio.isChecked())
         self.mando.combo = self.config["combo_captura"]
         self.mando.combo_clip = self.config["combo_clip"]
@@ -1030,9 +1327,12 @@ class Ventana(QMainWindow):
         if a == "crear":
             dest = Path.home() / f"EstanteX-respaldo-{datetime.now():%Y%m%d-%H%M}.zip"
             with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
-                for f in (GAMES_FILE, CONFIG_FILE, PROGRESO_FILE):
+                for f in (GAMES_FILE, CONFIG_FILE, perfiles.PERFILES_FILE):
                     if f.exists():
                         z.write(f, f"config/{f.name}")
+                if perfiles.PERFILES_DIR.exists():
+                    for p in perfiles.PERFILES_DIR.rglob("*.json"):
+                        z.write(p, f"config/perfiles/{p.relative_to(perfiles.PERFILES_DIR)}")
                 if CAPTURAS_DIR.exists():
                     for p in CAPTURAS_DIR.rglob("*"):
                         if p.is_file():
@@ -1049,20 +1349,36 @@ class Ventana(QMainWindow):
             return
         previo = CONF_DIR / "antes-de-restaurar"
         previo.mkdir(parents=True, exist_ok=True)
-        for f in (GAMES_FILE, CONFIG_FILE, PROGRESO_FILE):
+        for f in (GAMES_FILE, CONFIG_FILE, perfiles.PERFILES_FILE):
             if f.exists():
                 shutil.copy2(f, previo / f.name)
+        if perfiles.PERFILES_DIR.exists():
+            shutil.copytree(perfiles.PERFILES_DIR, previo / "perfiles", dirs_exist_ok=True)
         with zipfile.ZipFile(path) as z:
             for n in z.namelist():
                 if ".." in n or n.startswith("/"):
                     continue
-                if n.startswith("config/") and n.count("/") == 1:
-                    (CONF_DIR / n.split("/", 1)[1]).write_bytes(z.read(n))
+                if n.startswith("config/") and not n.endswith("/"):
+                    dest = CONF_DIR / n.split("/", 1)[1]
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(z.read(n))
                 elif n.startswith("capturas/") and not n.endswith("/"):
                     dest = CAPTURAS_DIR / n.split("/", 1)[1]
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     dest.write_bytes(z.read(n))
-        self.config = {**DEFAULT_CONFIG, **load_json(CONFIG_FILE, {})}
+        self.perfiles = perfiles.cargar()
+        if not perfiles.buscar(self.perfiles, self.pid):
+            self.pid = self.perfiles["lista"][0]["id"]
+        # una copia anterior a los perfiles trae el progreso y los datos personales sueltos:
+        # pasan al perfil actual
+        viejo = CONF_DIR / "progreso.json"
+        if viejo.exists():
+            shutil.move(str(viejo), self.dir_perfil() / "progreso.json")
+        catalogo, personal = perfiles.separar(load_json(GAMES_FILE, []))
+        if personal:
+            save_json(GAMES_FILE, catalogo)
+            save_json(self.dir_perfil() / "personal.json", personal)
+        self.load_config()
         self.load_data()
         self.apply_scale()
         self.push_config()

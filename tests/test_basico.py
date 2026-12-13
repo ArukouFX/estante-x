@@ -21,7 +21,8 @@ from PyQt6.QtGui import QGuiApplication, QImage  # noqa: E402
 
 APP = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])
 
-from estante_x import clips, importadores, partidas, progreso, qr, remoto, streaming  # noqa: E402
+from estante_x import (clips, externos, importadores, nuevos, partidas, perfiles, progreso, qr,  # noqa: E402
+                       remoto, rutas, streaming)
 
 
 class PruebaQR(unittest.TestCase):
@@ -170,3 +171,73 @@ class PruebaRemoto(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PruebaPerfiles(unittest.TestCase):
+    def test_migracion_y_pin(self):
+        rutas.save_json(rutas.GAMES_FILE, [{"id": "a", "nombre": "A", "comando": "a", "favorito": True,
+                                            "tiempo": 120, "notas": "hola"}])
+        perfiles.PERFILES_FILE.unlink(missing_ok=True)
+        data = perfiles.cargar()
+        self.assertIsNone(data["ultimo"])
+        pid = data["lista"][0]["id"]
+        cat = rutas.load_json(rutas.GAMES_FILE, [])
+        self.assertNotIn("favorito", cat[0])
+        personal = rutas.load_json(perfiles.carpeta(pid) / "personal.json", {})
+        self.assertEqual(personal["a"]["tiempo"], 120)
+        self.assertEqual(perfiles.unir(cat, personal)[0]["notas"], "hola")
+        otro = perfiles.crear(data, "Ana", "", "4321")
+        self.assertTrue(perfiles.verificar(otro, "4321"))
+        self.assertFalse(perfiles.verificar(otro, "1111"))
+        self.assertNotIn("sal", perfiles.publico(otro))
+        self.assertTrue(perfiles.verificar(data["lista"][0], ""))
+
+    def test_separar(self):
+        cat, per = perfiles.separar([{"id": "x", "nombre": "X", "estado": "jugando", "ultima": "hoy"}])
+        self.assertEqual(cat, [{"id": "x", "nombre": "X"}])
+        self.assertEqual(per, {"x": {"estado": "jugando", "ultima": "hoy"}})
+
+
+class PruebaExternos(unittest.TestCase):
+    def test_horas(self):
+        self.assertEqual(externos.horas_estimadas("25-60"), (25, 60))
+        self.assertEqual(externos.horas_estimadas("12,5 h"), (12.5, None))
+        self.assertEqual(externos.horas_estimadas(""), (None, None))
+
+    def test_normalizar(self):
+        self.assertEqual(externos.normalizar("Pokémon: Edición ~Hack~ Roja"), externos.normalizar("pokemon edicion roja"))
+
+    def test_steamid(self):
+        cfg = Path(HOME) / ".local/share/Steam/config"
+        cfg.mkdir(parents=True, exist_ok=True)
+        (Path(HOME) / ".local/share/Steam/steamapps").mkdir(parents=True, exist_ok=True)
+        (cfg / "loginusers.vdf").write_text('''"users"
+{
+	"76561190000000001"
+	{
+		"AccountName"		"otro"
+		"MostRecent"		"0"
+	}
+	"76561190000000002"
+	{
+		"AccountName"		"yo"
+		"MostRecent"		"1"
+	}
+}
+''')
+        self.assertEqual(externos.steamid_local(), "76561190000000002")
+
+
+class PruebaNuevos(unittest.TestCase):
+    def test_detectar(self):
+        d = Path(HOME) / "roms-nuevos"
+        d.mkdir(exist_ok=True)
+        (d / "Uno.sfc").write_text("x")
+        (d / "Dos.sfc").write_text("x")
+        cfg = {"carpetas_roms": [{"carpeta": str(d), "sistema": "SNES", "plantilla": "retroarch {rom}"}], "ignorados": []}
+        hallados = nuevos.detectar([], cfg)
+        roms = [g for g in hallados if g["origen"] == "SNES"]
+        self.assertEqual(len(roms), 2)
+        cfg["ignorados"] = [roms[0]["comando"]]
+        ya = [{"comando": roms[1]["comando"]}]
+        self.assertFalse([g for g in nuevos.detectar(ya, cfg) if g["origen"] == "SNES"])

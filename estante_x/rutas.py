@@ -8,7 +8,7 @@ from pathlib import Path
 
 APP = "estante-x"
 NOMBRE = "Estante X"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 HOME = Path.home()
 CONF_DIR = HOME / ".config" / APP
@@ -53,6 +53,18 @@ DEFAULT_CONFIG = {
     "clips_limite_gb": 10,
     "combo_clip": "vista_lb",
     "sunshine_auto": True,
+    "temporadas": True,
+    "animacion_inicio": True,
+    "videos_fondo": True,
+    "detectar_nuevos": True,
+    "carpetas_roms": [],
+    "ignorados": [],
+    "steam_api_key": "",
+    "steam_id": "",
+    "ra_usuario": "",
+    "ra_clave": "",
+    "igdb_id": "",
+    "igdb_secreto": "",
 }
 
 ESTADOS = {"": "Sin estado", "pendiente": "Pendiente", "jugando": "En curso",
