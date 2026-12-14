@@ -20,7 +20,8 @@ PERSONALES = ("favorito", "estado", "tiempo", "ultima", "notas", "_m")   # _m: f
 # ajustes que son de cada perfil (el resto es del equipo)
 CONFIG_PERSONAL = ("tema", "ambiente", "sonidos", "musica", "volumen", "carpeta_musica", "escala",
                    "ayudas_mando", "temporadas", "animacion_inicio", "videos_fondo", "idioma",
-                   "estantes_auto", "resumen_visto")
+                   "estantes_auto", "resumen_visto", "vista", "tamano_texto", "contraste",
+                   "menos_movimiento", "acento_portada")
 COLORES = ["#e8a24a", "#5ec8f2", "#c86bff", "#6fd3a0", "#ff6b81", "#f2d45e", "#8aa1ff", "#ff9f5e"]
 
 

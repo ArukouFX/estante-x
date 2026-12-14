@@ -4,7 +4,6 @@ import glob
 import os
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
 from urllib.parse import quote
@@ -77,10 +76,10 @@ def steam_screenshots(appid):
 # ---------------------------------------------------------------- Lutris
 
 def import_lutris():
-    if not shutil.which("lutris"):
+    if not plataforma.which("lutris"):
         return []
     try:
-        out = subprocess.run(["lutris", "-l", "-j"], capture_output=True,
+        out = subprocess.run(plataforma.anfitrion(["lutris", "-l", "-j"]), capture_output=True,
                              text=True, timeout=60).stdout
         data = json.loads(out[out.index("["):])
     except (subprocess.SubprocessError, ValueError, OSError):
@@ -207,8 +206,8 @@ def retroarch():
         for d in RETROARCH_WIN:
             if (d / "retroarch.exe").exists():
                 return str(d / "retroarch.exe"), [str(d / "cores")]
-        return shutil.which("retroarch"), []
-    return shutil.which("retroarch"), CORE_DIRS
+        return plataforma.which("retroarch"), []
+    return plataforma.which("retroarch"), CORE_DIRS
 
 
 def find_core(cores):
@@ -229,7 +228,7 @@ def plantilla_sistema(sistema):
     if core and ra:
         ra = plataforma.citar(ra) if plataforma.WINDOWS else "retroarch"
         return f"{ra} -f -L {plataforma.citar(core)} {{rom}}"
-    if propio and shutil.which(propio.split()[0]):
+    if propio and plataforma.which(propio.split()[0]):
         return propio
     if cores:
         return f"retroarch -f -L /usr/lib/libretro/{cores[0]}_libretro.so {{rom}}"

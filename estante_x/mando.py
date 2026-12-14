@@ -46,6 +46,7 @@ COMBOS = {
 
 class Mando(QObject):
     boton = pyqtSignal(str)          # a b x y lb rb vista menu guia l3 r3 arriba abajo izq der captura
+    soltado = pyqtSignal(str)        # al soltar un botón (para arrastrar con el puntero)
     conectado = pyqtSignal(str)      # nombre del mando, o "" si no hay ninguno
 
     REPETIR = 0.17
@@ -61,6 +62,11 @@ class Mando(QObject):
         self._held = set()
         self._dir = {}            # direccion -> (inicio, ultima emision)
         self._ultima_captura = 0
+        # ejes analógicos: sticks de -1 a 1 (y hacia abajo positivo) y gatillos de 0 a 1
+        self.ejes = {"lx": 0.0, "ly": 0.0, "rx": 0.0, "ry": 0.0, "lt": 0.0, "rt": 0.0}
+        # con el puntero activo, el stick izquierdo mueve el puntero y no emite direcciones
+        self.puntero_activo = False
+        self._vibrar = None
         if self.disponible:
             objetivo = self._run_xinput if plataforma.WINDOWS else self._run
             threading.Thread(target=objetivo, daemon=True).start()
@@ -150,9 +156,19 @@ class Mando(QObject):
                 self._set_dir(pos, ev.value > 0)
             elif ev.code in (E.ABS_X, E.ABS_Y):
                 v = self._norm(dev, ev.code, ev.value)
+                self.ejes["lx" if ev.code == E.ABS_X else "ly"] = v
                 neg, pos = ("izq", "der") if ev.code == E.ABS_X else ("arriba", "abajo")
                 self._set_dir(neg, v < -0.6, stick=True)
                 self._set_dir(pos, v > 0.6, stick=True)
+            elif ev.code in (E.ABS_RX, E.ABS_RY):
+                self.ejes["rx" if ev.code == E.ABS_RX else "ry"] = self._norm(dev, ev.code, ev.value)
+            elif ev.code in (E.ABS_Z, E.ABS_RZ, E.ABS_BRAKE, E.ABS_GAS):
+                try:
+                    info = dev.absinfo(ev.code)
+                    v = (ev.value - info.min) / ((info.max - info.min) or 1)
+                except OSError:
+                    v = 0.0
+                self.ejes["lt" if ev.code in (E.ABS_Z, E.ABS_BRAKE) else "rt"] = max(0.0, min(1.0, v))
 
     def _pulsar(self, b):
         self._held.add(b)
@@ -166,6 +182,48 @@ class Mando(QObject):
     def _soltar(self, b):
         self._held.discard(b)
         self._dir.pop(b, None)
+        self.soltado.emit(b)
+
+    def pulsado(self, b):
+        return b in self._held
+
+    # ----- vibración
+    def vibrar(self, fuerza=0.5, ms=120):
+        """Vibración breve; si el mando o el sistema no la admiten, no hace nada."""
+        if plataforma.WINDOWS:                     # pragma: no cover - solo en Windows
+            if _xinput is None:
+                return
+
+            class Vib(ctypes.Structure):
+                _fields_ = [("izq", ctypes.c_ushort), ("der", ctypes.c_ushort)]
+            v = int(65535 * max(0.0, min(1.0, fuerza)))
+
+            def correr():
+                for i in range(4):
+                    _xinput.XInputSetState(i, ctypes.byref(Vib(v, v)))
+                time.sleep(ms / 1000)
+                for i in range(4):
+                    _xinput.XInputSetState(i, ctypes.byref(Vib(0, 0)))
+            threading.Thread(target=correr, daemon=True).start()
+            return
+        dev = next((d for d in getattr(self, "_activos", []) if E.EV_FF in d.capabilities()), None)
+        if dev is None:
+            return
+        try:
+            fuerte = int(0xFFFF * max(0.0, min(1.0, fuerza)))
+            efecto = evdev.ff.Effect(E.FF_RUMBLE, -1, 0, evdev.ff.Trigger(0, 0),
+                                     evdev.ff.Replay(ms, 0),
+                                     evdev.ff.EffectType(ff_rumble_effect=evdev.ff.Rumble(
+                                         strong_magnitude=fuerte, weak_magnitude=fuerte)))
+            if self._vibrar is not None:
+                try:
+                    dev.erase_effect(self._vibrar)
+                except OSError:
+                    pass
+            self._vibrar = dev.upload_effect(efecto)
+            dev.write(E.EV_FF, self._vibrar, 1)
+        except (OSError, AttributeError, TypeError):
+            pass
 
     # ----- Windows (XInput)
     XINPUT = {0x0001: "arriba", 0x0002: "abajo", 0x0004: "izq", 0x0008: "der", 0x0010: "menu",
@@ -205,6 +263,8 @@ class Mando(QObject):
                     self._soltar(b)
             previo = botones
             x, y = st.Gamepad.sThumbLX / 32768, -st.Gamepad.sThumbLY / 32768
+            self.ejes.update(lx=x, ly=y, rx=st.Gamepad.sThumbRX / 32768, ry=-st.Gamepad.sThumbRY / 32768,
+                             lt=st.Gamepad.bLeftTrigger / 255, rt=st.Gamepad.bRightTrigger / 255)
             self._set_dir("izq", x < -0.6, stick=True)
             self._set_dir("der", x > 0.6, stick=True)
             self._set_dir("arriba", y < -0.6, stick=True)
@@ -214,6 +274,8 @@ class Mando(QObject):
 
     def _set_dir(self, d, activo, stick=False):
         key = d + ("_s" if stick else "")
+        if stick and self.puntero_activo:
+            activo = False
         if activo and key not in self._dir:
             self._dir[key] = [time.time(), time.time()]
             self.boton.emit(d)

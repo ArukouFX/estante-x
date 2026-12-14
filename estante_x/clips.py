@@ -22,11 +22,11 @@ EXTS = (".mp4", ".mkv", ".webm")
 
 def comando_gsr():
     if plataforma.WINDOWS:
-        return ["ffmpeg"] if shutil.which("ffmpeg") else None
-    if shutil.which("gpu-screen-recorder"):
+        return ["ffmpeg"] if plataforma.which("ffmpeg") else None
+    if plataforma.which("gpu-screen-recorder"):
         return ["gpu-screen-recorder"]
-    if shutil.which("flatpak"):
-        r = subprocess.run(["flatpak", "info", "com.dec05eba.gpu_screen_recorder"], capture_output=True)
+    if plataforma.which("flatpak"):
+        r = subprocess.run(plataforma.anfitrion(["flatpak", "info", "com.dec05eba.gpu_screen_recorder"]), capture_output=True)
         if r.returncode == 0:
             return ["flatpak", "run", "--command=gpu-screen-recorder", "com.dec05eba.gpu_screen_recorder"]
     return None
@@ -50,9 +50,9 @@ class GrabadorGSR:
         TMP_DIR.mkdir(parents=True, exist_ok=True)
         self.gid = gid
         try:
-            self.proc = subprocess.Popen(
+            self.proc = subprocess.Popen(plataforma.anfitrion(
                 cmd + ["-w", "screen", "-f", "60", "-a", "default_output", "-c", "mp4",
-                       "-r", str(int(segundos)), "-o", str(TMP_DIR)],
+                       "-r", str(int(segundos)), "-o", str(TMP_DIR)]),
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         except OSError:
             self.proc = None
@@ -114,12 +114,12 @@ class GrabadorSegmentos:
         self.entrada = entrada or ["-f", "gdigrab", "-framerate", "30", "-i", "desktop"]
 
     def disponible(self):
-        return bool(shutil.which("ffmpeg"))
+        return bool(plataforma.which("ffmpeg"))
 
     @staticmethod
     def _codificador():
         try:
-            enc = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True,
+            enc = subprocess.run(plataforma.anfitrion(["ffmpeg", "-hide_banner", "-encoders"]), capture_output=True,
                                  text=True, timeout=10).stdout
         except (OSError, subprocess.SubprocessError):
             enc = ""
@@ -168,8 +168,8 @@ class GrabadorSegmentos:
         lista = TMP_DIR / "lista.txt"
         lista.write_text("".join(f"file '{p.as_posix()}'\n" for p in tramos), encoding="utf-8")
         try:
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
-                            "-i", str(lista), "-c", "copy", "-movflags", "+faststart", str(destino)],
+            subprocess.run(plataforma.anfitrion(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
+                            "-i", str(lista), "-c", "copy", "-movflags", "+faststart", str(destino)]),
                            capture_output=True, timeout=timeout + 30)
         except (OSError, subprocess.SubprocessError):
             return None
@@ -195,11 +195,11 @@ Grabador = GrabadorSegmentos if plataforma.WINDOWS else GrabadorGSR
 
 def miniatura(video):
     """Imagen de portada del clip (necesita ffmpeg; si no está, la galería usa el video)."""
-    if not shutil.which("ffmpeg"):
+    if not plataforma.which("ffmpeg"):
         return None
     dest = video.with_suffix(".jpg")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", str(video),
-                    "-frames:v", "1", "-vf", "scale=640:-2", str(dest)],
+    subprocess.run(plataforma.anfitrion(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", str(video),
+                    "-frames:v", "1", "-vf", "scale=640:-2", str(dest)]),
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
     return dest if dest.exists() else None
 

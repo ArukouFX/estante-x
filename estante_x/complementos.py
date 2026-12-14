@@ -17,6 +17,7 @@ from . import compat, deseos, discord, guardados, limites, perfiles, plataforma,
 from .dialogos import LimitesDialog
 from .idiomas import N_, tr
 from .partidas import steam_appid
+from . import rutas
 from .rutas import CAPTURAS_DIR, CLIPS_DIR, load_json, save_json
 
 NIVELES_PROTON = {"nativo": N_("Nativo de Linux"), "platinum": N_("Platino"), "gold": N_("Oro"),
@@ -50,6 +51,7 @@ class Complementos:
         self._cada(60_000, 6 * 3600_000, self.revisar_precios)
         self._cada(90_000, 24 * 3600_000, self.actualizar_indice_guardados)
         self._cada(45_000, 5 * 60_000, self.sincronizar)
+        self._cada(20_000, 15 * 60_000, self.calcular_colores)
         QTimer.singleShot(9000, self.aviso_resumen)
 
     def _cada(self, primero, intervalo, fn):
@@ -457,7 +459,7 @@ class Complementos:
 
     # ================================================================ sincronización
     def config_sincro(self):
-        if not self.config["sincro"] or len(self.config["sincro_codigo"]) < 8:
+        if not rutas.CONECTIVIDAD or not self.config["sincro"] or len(self.config["sincro_codigo"]) < 8:
             return None
         return {"codigo": self.config["sincro_codigo"], "fn": self.sincro_servidor}
 

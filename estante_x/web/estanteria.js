@@ -108,7 +108,7 @@ function crearCaja(j, pos) {
 }
 
 function construir(mantener) {
-  const lista = todos.filter(j => !filtro || j.nombre.toLowerCase().includes(filtro));
+  const lista = todos.filter(typeof pasaFiltros === "function" ? pasaFiltros : j => !filtro || j.nombre.toLowerCase().includes(filtro));
   filas = armarFilas(lista);
   mundo.innerHTML = "";
   $("vacio").style.display = todos.length ? "none" : "flex";
@@ -211,6 +211,7 @@ function colocar(opc = {}) {
 /* ---------- ficha y fondo del juego ---------- */
 let infoTimer = null, arteActual = "", arteCapa = 0;
 function actualizarInfo() {
+  acentoPortada(actual());
   const j = actual();
   if (!j) return;
   const info = $("info");
@@ -252,7 +253,7 @@ function ponerArte(url) {
   capas[arteCapa].style.backgroundImage = url ? `url("${url}")` : "none";
   capas[arteCapa].classList.add("on");
   capas[arteCapa ^ 1].classList.remove("on");
-  const op = ajustes.tema === "neon" ? .22 : ajustes.tema === "minimal" ? .2 : .26;
+  const op = familia() === "neon" ? .22 : familia() === "mini" ? .2 : .26;
   $("arte").style.opacity = url ? op : 0;
 }
 
@@ -362,7 +363,7 @@ function sonido(tipo) {
   if (!ajustes.sonidos) return;
   audioInit();
   if (ctx.state === "suspended") ctx.resume();
-  const neon = ajustes.tema === "neon", mini = ajustes.tema === "minimal";
+  const neon = familia() === "neon", mini = familia() === "mini";
   if (tipo === "mover") {
     if (neon) tono1(880, .08, "square", .05); else if (mini) tono1(1320, .07, "sine", .07);
     else { ruido(.05, 2500, 1200, .12); tono1(420, .06, "triangle", .06); }
@@ -420,7 +421,7 @@ const musica = {
   // ambiente sintetizado: acordes largos con campanas suaves
   paso: 0,
   generar() {
-    const tema = ajustes.tema;
+    const tema = { neon: "neon", mini: "minimal" }[familia()] || "madera";
     const prog = tema === "neon" ? [[57, 64, 69, 72], [53, 60, 65, 69], [55, 62, 67, 71], [52, 59, 64, 67]]
       : tema === "minimal" ? [[60, 67, 71, 76], [57, 64, 67, 72], [53, 60, 64, 69], [55, 62, 67, 71]]
       : [[50, 57, 62, 66], [47, 54, 59, 62], [43, 50, 55, 59], [45, 52, 57, 61]];
@@ -479,10 +480,39 @@ function ponerJuegos(lista, mantenerId) {
   construir(mantenerId ? { id: mantenerId } : a ? { id: a.id, etiqueta: filas[sel.f].etiqueta } : null);
 }
 function filtrar(q) { filtro = (q || "").toLowerCase().trim(); const a = actual(); construir(a ? { id: a.id } : null); }
+// familia de sonidos y partículas de cada material de estantería
+const familia = () => ({ neon: "neon", arcade: "neon", minimal: "mini", consola: "mini", claro: "mini" })[ajustes.tema] || "madera";
+function aplicarTema(def) {
+  const b = document.body, raiz = document.documentElement.style;
+  for (const v of ["--acento", "--acento2", "--fondo-propio"]) raiz.removeProperty(v);
+  b.classList.remove("fondo-propio");
+  delete b.dataset.fuente;
+  if (def && def.propio) {
+    if (def.acento) raiz.setProperty("--acento", def.acento);
+    if (def.acento2) raiz.setProperty("--acento2", def.acento2);
+    if (def.fondo) { raiz.setProperty("--fondo-propio", def.fondo); b.classList.add("fondo-propio"); }
+  }
+  if (def && def.fuente && def.fuente !== "tema") b.dataset.fuente = def.fuente;
+  acentoTema = getComputedStyle(b).getPropertyValue("--acento").trim();
+}
+// acento tomado de la portada del juego elegido (si está activado)
+let acentoTema = "";
+function acentoPortada(j) {
+  const raiz = document.documentElement.style;
+  if (ajustes.acento_portada && j && j.color) raiz.setProperty("--acento", j.color);
+  else if (ajustes.acento_portada) {
+    const def = ajustes.tema_def || {};
+    if (def.propio && def.acento) raiz.setProperty("--acento", def.acento); else raiz.removeProperty("--acento");
+  }
+}
 function aplicarAjustesBase(a) {
   const temaCambio = a.tema !== ajustes.tema;
   ajustes = { ...ajustes, ...a };
   document.body.dataset.tema = ajustes.tema;
+  aplicarTema(ajustes.tema_def);
+  document.documentElement.dataset.texto = ajustes.tamano_texto || "normal";
+  document.body.classList.toggle("contraste", !!ajustes.contraste);
+  document.body.classList.toggle("menos-movimiento", !!ajustes.menos_movimiento);
   document.body.classList.toggle("mando-oculto", !ajustes.ayudas_mando);
   aplicarHora();
   if (temaCambio && musica.timer) { clearTimeout(musica.timer); musica.timer = null; }
@@ -508,7 +538,7 @@ function modoJuego(si) { if (si) musica.parar(); else { carga.fin(); musica.apli
     if (t - t0 > 33 && !document.body.classList.contains("modo-nav") && !document.body.classList.contains("ligero")) {
       t0 = t;
       cx.clearRect(0, 0, cv.width, cv.height);
-      const neon = ajustes.tema === "neon", mini = ajustes.tema === "minimal";
+      const neon = familia() === "neon", mini = familia() === "mini";
       for (const p of ps) {
         p.y -= p.v * (neon ? 1.6 : 1); p.f += .01; p.x += Math.sin(p.f) * .2;
         if (p.y < -5) { p.y = cv.height + 5; p.x = Math.random() * cv.width; }

@@ -10,6 +10,8 @@ Un lanceur de jeux pour Linux et Windows qui présente votre bibliothèque sur u
 
 Il est conçu pour Arch Linux avec KDE Plasma et fonctionne sur toute distribution disposant de Python 3.10 ou plus récent et de Qt 6 ; un paquet `.deb` existe pour Debian et Ubuntu. La version Windows est prête, mais n'a pas encore été testée sur un vrai ordinateur. La télécommande dispose d'une application pour Android, Linux et Windows.
 
+> **Version 1.0 :** la télécommande, le streaming avec Sunshine et Moonlight et la synchronisation entre ordinateurs sont masqués dans cette version et reviendront dans une mise à jour future. En échange, tout se contrôle à la manette : les paramètres, l'éditeur de jeux et un pointeur pour le navigateur.
+
 ![Étagère](capturas/estanteria.jpg)
 
 > Les captures utilisent des jeux fictifs avec des jaquettes générées pour la démonstration. La plupart montrent l'interface en espagnol.
@@ -113,6 +115,16 @@ sudo apt install ./estante-x_0.8.0_all.deb
 
 Il installe les dépendances Qt du système et ajoute **Estante X** et **Estante X Télécommande** au menu. Pour mettre à jour, installez le `.deb` de la nouvelle version. Pour le construire vous-même : `./herramientas/construir-deb.sh` (le résultat va dans `dist/`).
 
+### Flatpak
+
+```bash
+flatpak install flathub org.kde.Sdk//6.9 com.riverbankcomputing.PyQt.BaseApp//6.9
+flatpak-builder --user --install --force-clean compilado flatpak/io.github.ArukouFX.EstanteX.yml
+flatpak run io.github.ArukouFX.EstanteX
+```
+
+Chaque version publiée sur GitHub inclut aussi le fichier `EstanteX-<version>.flatpak`, qui s'installe avec `flatpak install --user EstanteX-<version>.flatpak`. Dans Flatpak, les jeux, Steam, Lutris, Heroic, ffmpeg et les outils de capture s'exécutent sur le système via `flatpak-spawn --host` : ils doivent donc être installés sur l'ordinateur. Le temps de jeu des titres qui se détachent de leur lanceur (certains jeux Wine) peut être moins précis qu'avec le paquet habituel.
+
 ### Windows (non testé)
 
 > La version Windows est prête, mais n'a pas encore été testée sur un vrai ordinateur. Si vous l'essayez, indiquez dans une issue ce qui fonctionne et ce qui ne fonctionne pas.
@@ -145,6 +157,8 @@ Avec le paquet `.deb` : `sudo apt remove estante-x`. Sous Windows : **Paramètre
 
 ## Premiers pas
 
+La première fois, l'**assistant de bienvenue** s'ouvre : langue, thème, taille du texte, utilisation de la manette et import des jeux. Il peut être relancé depuis **Paramètres > Système**.
+
 1. Ouvrez Estante X. La première fois apparaît **Qui joue ?** : choisissez le profil créé avec votre nom d'utilisateur ou créez-en d'autres. Ensuite, il démarre avec le dernier profil utilisé.
 2. Si l'étagère est vide, appuyez sur **+** dans la barre du haut.
 3. Choisissez **Importer > Depuis Steam**, **Depuis Lutris** ou **Depuis Heroic**. Les jaquettes, descriptions et genres se téléchargent en arrière-plan.
@@ -166,6 +180,58 @@ Les jeux sont rangés sur la tranche, comme des livres. Le jeu choisi sort de l'
 6. **Tous**
 
 En dessous s'affiche la fiche du jeu : statut, origine, genres, succès obtenus, description, votre note, temps de jeu, dernière ouverture et, si vous l'avez indiquée, la durée pour le terminer et le pourcentage accompli.
+
+### Vues : étagère, grille et liste
+
+La bibliothèque s'affiche de trois façons, depuis **Paramètres > Apparence > Vue de la bibliothèque** ou **Menu rapide > Vue** :
+
+- **Étagère 3D** : la vue habituelle, avec les jeux posés sur la tranche.
+- **Grille** : une rangée de jaquettes par étagère, comme sur les consoles. Haut et bas changent d'étagère.
+- **Liste** : les étagères en onglets et chaque jeu sur une ligne avec son origine, son temps de jeu, sa dernière partie et son état. Haut et bas parcourent les jeux ; gauche et droite changent d'étagère.
+
+La vue est propre à chaque profil.
+
+### Fiche du jeu
+
+Appuyez sur **Y** sur un jeu (ou **Options > Fiche du jeu**) pour tout voir ensemble : jaquette, état, genres et catégories, description, votre note, temps total et des 30 derniers jours, nombre de sessions, session la plus longue, première et dernière partie, succès du jeu, captures et sauvegardes de parties. Depuis la fiche, on joue (**A**), on marque en favori (**X**), on ouvre les options (**Y**), l'éditeur, les captures et les succès.
+
+### Recherche et filtres
+
+La recherche ignore les majuscules et les accents, accepte les mots dans n'importe quel ordre et reconnaît les initiales : `gtav` trouve *Grand Theft Auto V*. Le bouton de filtres de la barre (ou **Menu rapide > Filtres**) limite la bibliothèque par plateforme, état, catégorie, favoris ou jeux qui fonctionnent bien sous Linux. Les filtres actifs s'affichent en haut à gauche, avec un bouton pour les retirer.
+
+### Paramètres et éditeur de jeux
+
+**Paramètres** s'ouvre dans Estante X et se contrôle à la manette : haut et bas parcourent les options, gauche et droite changent la valeur, **A** active ou ouvre le clavier à l'écran, **X** choisit un fichier ou un dossier, **LB/RB** changent de section et **B** revient. Les changements s'appliquent aussitôt. Les sections sont Apparence, Accessibilité, Son, Manette, Clips, Sauvegardes, Comptes et Système.
+
+**Ajouter un jeu…** et **Modifier…** utilisent le même écran, avec les sections Général, Images et vidéo, Performances, Sauvegardes et Retirer.
+
+### Thèmes
+
+Six thèmes sont inclus : **Bibliothèque en bois**, **Néon**, **Minimaliste**, **Console moderne**, **Arcade rétro** (avec lignes de téléviseur et sons 8 bits) et **Clair**. Dans **Paramètres > Apparence > Créer ou modifier des thèmes…**, on crée un thème à partir de celui qui est utilisé : étagère, couleur d'accent, deuxième couleur, couleur de fond et police. L'éditeur s'ouvre sur le côté pour voir les changements sur l'étagère aussitôt. Vos thèmes sont enregistrés en fichiers `.json` dans `~/.config/estante-x/temas/` et peuvent être copiés sur un autre ordinateur.
+
+Avec **Couleur d'accent tirée de la jaquette du jeu choisi**, l'accent suit la jaquette de chaque jeu.
+
+### Accessibilité
+
+Dans **Paramètres > Accessibilité** : taille du texte (petit, normal, grand ou très grand), contraste élevé et réduction des animations (sans rotation des boîtiers, poussière ni longues transitions).
+
+### Pointeur de la manette
+
+Dans le navigateur et les fenêtres d'Estante X, la manette dirige un pointeur :
+
+| Manette | Action |
+|---|---|
+| Stick gauche | Déplacer le pointeur |
+| A | Clic (maintenu, fait glisser) |
+| Stick droit | Faire défiler la page |
+| LT maintenu | Pointeur lent, pour viser avec précision |
+| B | Retour ou fermer la fenêtre |
+
+Le pointeur se rapproche seul des liens et boutons proches. La vitesse, la zone morte des sticks, le sens du défilement, l'attraction et la vibration se règlent dans **Paramètres > Manette**. La croix directionnelle parcourt toujours les liens comme avant.
+
+### Notifications
+
+Les avis et les succès restent dans **Menu rapide > Notifications**, au cas où vous les auriez manqués.
 
 ### Profils
 
@@ -304,6 +370,8 @@ L'envoi passe par le navigateur et non par l'API YouTube, car Google verrouille 
 
 ### Jouer depuis un autre ordinateur (streaming)
 
+> Non disponible dans la version 1.0 : revient dans une mise à jour future.
+
 Estante X s'intègre à **Sunshine**, qui diffuse le PC, et à **Moonlight**, qui le reçoit sur un portable, un téléphone ou une télévision :
 
 1. Sur le PC : `./herramientas/instalar-streaming.sh`. Il installe Sunshine depuis l'AUR, lui accorde l'autorisation de capture, en fait un service, active la découverte sur le réseau et l'allumage à distance (Wake-on-LAN), et propose gpu-screen-recorder pour les clips.
@@ -357,6 +425,8 @@ Commandes :
 Vous pouvez aussi écrire au clavier physique.
 
 ### Télécommande
+
+> Non disponible dans la version 1.0 : revient dans une mise à jour future.
 
 1. Activez-la dans **Paramètres > Télécommande**. Un PIN à 6 chiffres est généré.
 2. Sur le téléphone ou le portable, connecté au même réseau, ouvrez l'adresse affichée (par exemple `http://<IP de votre PC>:8765`).
@@ -427,6 +497,8 @@ Avec Discord ouvert sur le PC, votre statut peut afficher le jeu ouvert depuis E
 
 ### Synchronisation entre ordinateurs
 
+> Non disponible dans la version 1.0 : revient dans une mise à jour future.
+
 Par exemple avec le PC et l'ordinateur portable : activez-la dans **Paramètres > Synchronisation** sur chaque ordinateur avec le même code (le bouton **Générer** en crée un). Sont partagés les profils (avec leur PIN), leurs réglages d'apparence, favoris, statuts, notes, temps de jeu, succès et niveau ; chaque ordinateur garde son propre catalogue et les jeux sont reconnus par leur ID Steam ou leur nom. La synchronisation a lieu au démarrage, à la fermeture d'un jeu et toutes les 5 minutes, ou avec **+ > Synchroniser maintenant**.
 
 Si les deux ordinateurs ont un profil du même nom, ils sont fusionnés. Pour les favoris, statuts, notes et réglages, la modification la plus récente l'emporte ; les sessions et les succès s'additionnent sans doublons. Elle utilise le port de la télécommande (8765/TCP par défaut) et 8764/UDP ; chaque échange est signé avec le code.
@@ -490,7 +562,8 @@ Le premier démarrage copie le catalogue, les paramètres, les illustrations té
 | Entrée | A | Jouer |
 | Échap | B | Retour, annuler le chargement |
 | F | X | Favori |
-| Menu, O, clic droit | Y | Options du jeu |
+| Menu, O, clic droit | | Options du jeu |
+| | Y | Fiche du jeu |
 | C | | Captures et clips du jeu |
 | V | R3 | Vitrine |
 | R | | Roulette |
@@ -510,6 +583,7 @@ Le premier démarrage copie le catalogue, les paramètres, les illustrations té
 | Catalogue partagé | `~/.config/estante-x/juegos.json` |
 | Paramètres généraux | `~/.config/estante-x/config.json` |
 | Liste des profils | `~/.config/estante-x/perfiles.json` |
+| Vos thèmes | `~/.config/estante-x/temas/` |
 | Données de chaque profil (favoris, temps, notes, sessions, succès, apparence, langue) | `~/.config/estante-x/perfiles/<id>/` |
 | Vidéos d'arrière-plan | `~/.local/share/estante-x/videos/` |
 | Traductions de l'interface | `estante_x/idiomas/textos.tsv` (dans le code) |

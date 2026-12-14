@@ -11,7 +11,10 @@ from .idiomas import N_
 
 APP = "estante-x"
 NOMBRE = "Estante X"
-VERSION = "0.9.0"
+VERSION = "1.0.0"
+# Control remoto, sincronización y streaming: ocultos en la 1.0 hasta que vuelvan en una versión futura.
+# El código se conserva; poner True los vuelve a mostrar.
+CONECTIVIDAD = False
 
 HOME = Path.home()
 CONF_DIR = plataforma.dir_config(APP)
@@ -81,6 +84,17 @@ DEFAULT_CONFIG = {
     "sincro_codigo": "",
     "equipo_id": "",
     "modo_ligero": "auto",
+    "puntero_velocidad": 5,
+    "puntero_zona": 15,
+    "puntero_invertir": False,
+    "puntero_iman": True,
+    "vibracion": True,
+    "vista": "estanteria",
+    "tamano_texto": "normal",
+    "contraste": False,
+    "menos_movimiento": False,
+    "acento_portada": False,
+    "asistente_visto": False,
     "forzar_gpu": True,
 }
 
@@ -142,6 +156,8 @@ def comando_lanzar():
     if plataforma.WINDOWS:
         pyw = Path(sys.executable).with_name("pythonw.exe")
         return f'"{pyw if pyw.exists() else sys.executable}" -m estante_x'
+    if plataforma.FLATPAK:
+        return "flatpak run io.github.ArukouFX.EstanteX"
     local = PROYECTO_DIR / APP
     if local.is_file():
         return shlex.quote(str(local))

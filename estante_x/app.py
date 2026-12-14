@@ -6,7 +6,7 @@ import sys
 
 from PyQt6.QtWidgets import QApplication
 
-from . import rutas
+from . import plataforma, rutas
 
 # Qt WebEngine debe cargarse antes de crear la QApplication
 importlib.import_module("PyQt6.QtWebEngineWidgets")
@@ -51,7 +51,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName(rutas.APP)
     app.setApplicationDisplayName(rutas.NOMBRE)
-    app.setDesktopFileName(rutas.APP)
+    app.setDesktopFileName("io.github.ArukouFX.EstanteX" if plataforma.FLATPAK else rutas.APP)
     app.setWindowIcon(rutas.icono_app())
     app.setQuitOnLastWindowClosed(False)      # la ventana se oculta mientras juegas
     from .ventana import Ventana

@@ -3,7 +3,6 @@
 import os
 import re
 import shlex
-import shutil
 import time
 from pathlib import Path
 
@@ -39,7 +38,7 @@ def tipo_juego(g):
 def herramientas():
     if plataforma.WINDOWS:
         return {"gamemode": False, "mangohud": False, "gamescope": False}
-    return {t: bool(shutil.which(b)) for t, b in
+    return {t: bool(plataforma.which(b)) for t, b in
             (("gamemode", "gamemoderun"), ("mangohud", "mangohud"), ("gamescope", "gamescope"))}
 
 

@@ -23,11 +23,13 @@ from PyQt6.QtNetwork import QLocalServer
 from PyQt6.QtWidgets import (QApplication, QFileDialog, QInputDialog, QMainWindow, QMenu,
                              QMessageBox, QSystemTrayIcon, QWidget)
 
-from . import clips, externos, idiomas, nuevos, perfiles, plataforma, rutas, sincro, streaming
+from . import clips, externos, idiomas, nuevos, perfiles, plataforma, rutas, sincro, streaming, temas
 from .complementos import Complementos
+from .pantallas import Pantallas
+from .puntero import Puntero
 from .arte import Descargas
 from .dialogos import STYLE as DIALOG_STYLE
-from .dialogos import GameDialog, PerfilDialog, RomsDialog, SettingsDialog
+from .dialogos import PerfilDialog, RomsDialog
 from .importadores import (import_heroic, import_lutris, import_roms, import_steam,
                            steam_screenshots)
 from .mando import COMBOS, Mando, aviso_captura, nombre_captura, tomar_captura
@@ -70,6 +72,14 @@ class Puente(QObject):
             self.w.mostrar_perfiles(primera=True)
         self.w.shelf.js(f"EX.mandoConectado({json.dumps(self.w.mando_nombre)})")
         QTimer.singleShot(1500, self.w.evaluate)
+        if self.w.reabrir_ajustes == "asistente":
+            self.w.reabrir_ajustes = None
+            QTimer.singleShot(300, self.w.abrir_asistente)
+        elif self.w.reabrir_ajustes:
+            seccion, self.w.reabrir_ajustes = self.w.reabrir_ajustes, None
+            QTimer.singleShot(300, lambda: self.w.abrir_ajustes(seccion))
+        elif not self.w.config.get("asistente_visto") and not self.w.elegir_perfil:
+            QTimer.singleShot(1200, self.w.abrir_asistente)
 
     @pyqtSlot(str)
     def jugar(self, gid): self.w.play(gid)
@@ -207,6 +217,21 @@ class Puente(QObject):
     def ruleta(self): self.w.shelf.js("EX.ruleta()")
 
     @pyqtSlot(str, str, str)
+    def ajusteCambiar(self, ctx, clave, valor): self.w.cambiar_ajuste(ctx, clave, valor)
+
+    @pyqtSlot(str, str)
+    def ajusteAccion(self, ctx, ident): self.w.accion_ajuste(ctx, ident)
+
+    @pyqtSlot(str, str)
+    def ajusteElegir(self, ctx, clave): self.w.elegir_ajuste(ctx, clave)
+
+    @pyqtSlot(str)
+    def editorCerrado(self, gid): self.w.cerrar_editor(gid)
+
+    @pyqtSlot()
+    def asistenteListo(self): self.w.terminar_asistente()
+
+    @pyqtSlot(str, str, str)
     def guardadosAccion(self, accion, gid, ruta): self.w.accion_guardados(accion, gid, ruta)
 
     @pyqtSlot(str)
@@ -263,7 +288,7 @@ class Shelf(QWebEngineView):
         self.page().runJavaScript(code)
 
 
-class Ventana(QMainWindow, Complementos):
+class Ventana(QMainWindow, Complementos, Pantallas):
     capturada = pyqtSignal(str, str)
     en_principal = pyqtSignal(object)      # funciones que deben correr en el hilo de la interfaz
     clip_guardado = pyqtSignal(str, str)
@@ -332,6 +357,9 @@ class Ventana(QMainWindow, Complementos):
         self.mando = Mando(self, self.config["combo_captura"], self.config["combo_clip"])
         self.mando.boton.connect(self.on_mando)
         self.mando.conectado.connect(self.on_mando_conectado)
+        self.mando.soltado.connect(self.on_mando_soltado)
+        self.puntero = Puntero(self, self.mando)
+        self.puntero.configurar(self.config)
         self.capturada.connect(self.on_captura)
         self.en_principal.connect(lambda f: f())
         self.nuevos = []
@@ -458,7 +486,7 @@ class Ventana(QMainWindow, Complementos):
         save_json(GAMES_FILE, catalogo)
         save_json(self.dir_perfil() / "personal.json", personal)
         self.remoto.cambio()
-        if self.config["sunshine_auto"] and streaming.instalado():
+        if rutas.CONECTIVIDAD and self.config["sunshine_auto"] and streaming.instalado():
             self.sunshine_timer.start(4000)
 
     def save_progress(self):
@@ -575,6 +603,7 @@ class Ventana(QMainWindow, Complementos):
                 "notas": g.get("notas", ""), "horas_estimadas": g.get("horas_estimadas", ""),
                 "video": file_url(g.get("video")) if g.get("video") and Path(g["video"]).exists() else "",
                 "steam": bool(steam_appid(g)),
+                "color": g.get("color", ""),
                 "proton": g.get("proton", "") if self.config["protondb"] and not plataforma.WINDOWS else "",
                 "descargable": bool(steam_appid(g) or g.get("portada_url") or g.get("libretro"))})
         self.shelf.js(f"window.EX && EX.juegos({json.dumps(data)}, {json.dumps(keep_id)})")
@@ -587,7 +616,11 @@ class Ventana(QMainWindow, Complementos):
             exts = (".mp3", ".ogg", ".opus", ".flac", ".wav", ".m4a")
             pistas = [file_url(str(p)) for p in sorted(folder.rglob("*")) if p.suffix.lower() in exts]
         cfg = {k: self.config[k] for k in ("tema", "ambiente", "sonidos", "musica", "ayudas_mando",
-                                           "temporadas", "animacion_inicio", "videos_fondo")}
+                                           "temporadas", "animacion_inicio", "videos_fondo", "vista",
+                                           "tamano_texto", "contraste", "menos_movimiento", "acento_portada")}
+        # el tema: material de la estantería y, si es propio, sus colores (durante la edición, el que se edita)
+        definicion = temas.definicion(self.tema_vista or self.config["tema"])
+        cfg["tema"], cfg["tema_def"] = definicion["material"], definicion
         cfg["igdb"] = bool(self.config["igdb_id"] and self.config["igdb_secreto"])
         cfg["volumen"] = self.config["volumen"] / 100
         cfg["pistas"] = pistas
@@ -600,6 +633,7 @@ class Ventana(QMainWindow, Complementos):
             cfg["videos_fondo"] = False
         cfg["consola"] = self.consola
         cfg["sincro"] = bool(self.config_sincro())
+        cfg["conectividad"] = rutas.CONECTIVIDAD
         self.shelf.js(f"window.EX && EX.ajustes({json.dumps(cfg)})")
 
     def push_retos(self):
@@ -620,6 +654,8 @@ class Ventana(QMainWindow, Complementos):
         subida = despues if despues > antes else 0
         for l in nuevos[:3]:
             self.remoto.evento(tr("Logro desbloqueado"), l["titulo"], "trofeo")
+        if nuevos and self.config["vibracion"]:
+            self.mando.vibrar(0.35, 90)
         if self.isVisible():
             self.shelf.js(f"EX.logros({json.dumps(nuevos)}, {subida})")
         else:
@@ -707,11 +743,37 @@ class Ventana(QMainWindow, Complementos):
             self.clip()
             return
         self.ultimo_mando = time.time()
+        if QApplication.activeModalWidget() is not None:
+            self.mando_dialogo(b)
+            return
         if not self.isVisible() or QApplication.applicationState() != Qt.ApplicationState.ApplicationActive:
+            return
+        if self.puntero.activo and b == "a":
+            self.puntero.clic(True)
             return
         if self.modo == "navegador" and not self.congelado and b == "guia":
             b = "menu"
         self.shelf.js(f"EX.mando({json.dumps(b)})")
+
+    def on_mando_soltado(self, b):
+        if b == "a" and self.puntero.arrastrando:
+            self.puntero.clic(False)
+
+    def mando_dialogo(self, b):
+        """Con una ventana de diálogo abierta: el puntero hace clic y la cruceta recorre los controles."""
+        K = Qt.Key
+        if b == "a":
+            self.puntero.clic(True)
+        elif b == "b":
+            self.puntero.tecla(K.Key_Escape)
+        elif b == "menu":
+            self.puntero.tecla(K.Key_Return)
+        elif b in ("abajo", "der"):
+            self.puntero.tecla(K.Key_Tab)
+        elif b in ("arriba", "izq"):
+            self.puntero.tecla(K.Key_Tab, Qt.KeyboardModifier.ShiftModifier)
+        elif b == "x":
+            self.puntero.tecla(K.Key_Space)
 
     def nav_mando(self, b):
         v = self.browser.view()
@@ -848,6 +910,15 @@ class Ventana(QMainWindow, Complementos):
             self.shelf.js("EX.cerrarVistas()")
             v = self.progreso.vista_retos(self.games, self.capturas_semana())
             self.shelf.js(f"EX.vista('retos', {json.dumps(v)})")
+            return
+        if tipo == "ajustes":
+            self.abrir_ajustes(gid)
+            return
+        if tipo == "ficha":
+            self.vista_ficha(gid)
+            return
+        if tipo == "asistente":
+            self.abrir_asistente()
             return
         if tipo == "resumen":
             self.vista_resumen(gid or None)
@@ -986,6 +1057,8 @@ class Ventana(QMainWindow, Complementos):
                 p.estado = "jugando"
                 self.remoto.cambio()
                 self.discord_jugando(p.game, time.time())
+                if self.config["vibracion"]:
+                    self.mando.vibrar(0.6, 180)
                 if self.config["clips"]:
                     self.grabador.iniciar(p.game["id"], self.config["clips_segundos"])
                 self.shelf.js("EX.modoJuego(true)")
@@ -1227,6 +1300,8 @@ class Ventana(QMainWindow, Complementos):
 
     # ================================================================ streaming
     def sync_sunshine(self, avisar=False):
+        if not rutas.CONECTIVIDAD:
+            return
         if not streaming.instalado():
             if avisar:
                 self.aviso(tr("Sunshine"), tr("Sunshine no está instalado. Mira Ajustes > Streaming"), "movil")
@@ -1243,37 +1318,17 @@ class Ventana(QMainWindow, Complementos):
 
     # ================================================================ catalogo
     def add_game(self):
-        d = GameDialog(self, categorias=self.categories())
-        if d.exec():
-            g = {"id": uuid.uuid4().hex, **d.data()}
-            url = g.get("video", "")
-            if url.startswith(("http://", "https://")):
-                g["video"] = ""
-            self.games.append(g)
-            self.save()
-            self.push_games(g["id"])
-            self.evaluate()
-            if url.startswith(("http://", "https://")):
-                self.bajar_video(g, url=url)
+        """Crea un juego en blanco y abre el editor; si se sale sin comando, no se guarda."""
+        g = {"id": uuid.uuid4().hex, "nombre": tr("Juego nuevo"), "comando": "", "categorias": []}
+        self.games.append(g)
+        self.juego_nuevo = g["id"]
+        self.save()
+        self.push_games(g["id"])
+        self.abrir_editor(g["id"])
 
     def edit_game(self, gid, pestana=0):
-        g = self.find(gid)
-        if not g:
-            return
-        d = GameDialog(self, g, self.categories(), pestana)
-        if d.exec():
-            nuevo = d.data()
-            self._track_state(g, nuevo.get("estado", ""))
-            url = nuevo.get("video", "")
-            if url.startswith(("http://", "https://")):
-                nuevo["video"] = g.get("video", "")
-            g.update(nuevo)
-            if url.startswith(("http://", "https://")):
-                self.bajar_video(g, url=url)
-            self.save()
-            self.save_progress()
-            self.push_games(gid)
-            self.evaluate()
+        secciones = ["general", "rendimiento", "imagenes"]
+        self.abrir_editor(gid, secciones[pestana] if isinstance(pestana, int) and 0 <= pestana < 3 else "")
 
     def _track_state(self, g, nuevo):
         prev = g.get("estado", "")
@@ -1397,6 +1452,9 @@ class Ventana(QMainWindow, Complementos):
         return self.remoto.activo() and self.config["remoto"]
 
     def apply_remote(self):
+        if not rutas.CONECTIVIDAD:
+            self.remoto.detener()
+            return
         sincronia = self.config_sincro()
         if self.config["remoto"] or sincronia:
             if self.config["remoto"] and not self.config["remoto_pin"]:
@@ -1413,41 +1471,7 @@ class Ventana(QMainWindow, Complementos):
             self.remoto.detener()
 
     def open_settings(self):
-        d = SettingsDialog(self, self.config, self.remote_url() if self.control_remoto_activo() else "")
-        if not d.exec():
-            return
-        prev = dict(self.config)
-        self.config.update(d.valores())
-        if prev.get("idioma") != self.config["idioma"]:
-            self.save_config()
-            self.aplicar_idioma()
-        if d.nuevo_pin:
-            self.remoto.olvidar_dispositivos()
-        self.save_config()
-        rutas.set_autostart(d.autoinicio.isChecked())
-        self.mando.combo = self.config["combo_captura"]
-        self.mando.combo_clip = self.config["combo_clip"]
-        self.limpiar_clips()
-        if prev["escala"] != self.config["escala"]:
-            self.apply_scale()
-        if any(prev[k] != self.config[k] for k in ("remoto", "remoto_puerto", "remoto_pin", "sincro", "sincro_codigo")):
-            self.apply_remote()
-        self.push_config()
-        self.push_games()
-        if prev["discord"] and not self.config["discord"]:
-            self.presencia.quitar()
-        if self.config["protondb"] and not prev["protondb"]:
-            self.revisar_compat()
-        if d.pedir_sync:
-            self.sync_sunshine(avisar=True)
-        if d.pedir_diag:
-            QTimer.singleShot(400, lambda: self.shelf.js("EX.diagnostico()"))
-        if prev["forzar_gpu"] != self.config["forzar_gpu"]:
-            self.aviso(tr("Rendimiento"), tr("El cambio de aceleración gráfica se aplica al reiniciar Estante X"), "rayo")
-        if d.pedir_indice:
-            self.actualizar_indice_guardados(forzar=True)
-        if d.pedir_sincro or (self.config["sincro"] and not prev["sincro"]):
-            QTimer.singleShot(1500, lambda: self.sincronizar(avisar=True))
+        self.abrir_ajustes()
 
     def energia(self, a):
         if a == "salir":
@@ -1522,7 +1546,7 @@ class Ventana(QMainWindow, Complementos):
         if not (PROYECTO_DIR / ".git").exists():
             msg = tr("Estante X se instaló como paquete. Actualízalo con el gestor de paquetes de tu "
                      "sistema o con el instalador nuevo de la página de versiones de GitHub.") \
-                if str(PROYECTO_DIR).startswith("/usr") or plataforma.EMPAQUETADO \
+                if str(PROYECTO_DIR).startswith(("/usr", "/app")) or plataforma.EMPAQUETADO \
                 else tr("Esta copia no viene de git. Descarga la última versión del repositorio.")
             self.aviso(tr("Actualizar"), msg, "actualizar")
             return

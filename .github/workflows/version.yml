@@ -2,7 +2,7 @@ name: Publicar versión
 
 # Al subir una etiqueta como v0.8.0 se crea la versión en GitHub con el código
 # y los paquetes ya construidos: Arch Linux, Debian/Ubuntu, Windows (instalador)
-# y la aplicación de control remoto para Android.
+# y Flatpak. (La aplicación de control remoto para Android vuelve cuando vuelva la conectividad.)
 on:
   push:
     tags: ["v*"]
@@ -65,29 +65,29 @@ jobs:
           name: windows
           path: dist/EstanteX-*-Windows.exe
 
-  android:
+  flatpak:
     runs-on: ubuntu-latest
+    container:
+      # la imagen solo aporta flatpak-builder: el SDK de KDE y la base de PyQt se descargan de Flathub
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-48
+      options: --privileged
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          distribution: temurin
-          java-version: "17"
-      - uses: android-actions/setup-android@v3
-      - name: Construir la aplicación
-        working-directory: android
-        run: ./gradlew --no-daemon assembleRelease
+          bundle: EstanteX.flatpak
+          manifest-path: flatpak/io.github.ArukouFX.EstanteX.yml
+          cache-key: flatpak-${{ github.sha }}
+          upload-artifact: false
       - name: Copiar
-        run: |
-          mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk dist/EstanteX-Remoto.apk
+        run: mkdir -p dist && mv EstanteX.flatpak "dist/EstanteX-${GITHUB_REF_NAME#v}.flatpak"
       - uses: actions/upload-artifact@v4
         with:
-          name: android
-          path: dist/EstanteX-Remoto.apk
+          name: flatpak
+          path: dist/*.flatpak
 
   publicar:
-    needs: [arch, debian, windows, android]
+    needs: [arch, debian, windows, flatpak]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

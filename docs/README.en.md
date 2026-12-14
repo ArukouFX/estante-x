@@ -10,6 +10,8 @@ A game launcher for Linux and Windows that shows your library on a 3D shelf. It 
 
 It is designed for Arch Linux with KDE Plasma and works on any distribution with Python 3.10 or later and Qt 6; there is a `.deb` package for Debian and Ubuntu. The Windows version is ready but has not been tested on a real computer yet. The remote control has an app for Android, Linux and Windows.
 
+> **Version 1.0:** the remote control, streaming with Sunshine and Moonlight, and sync between computers are hidden in this version and will come back in a future update. In exchange, everything works with the controller: settings, the game editor and a pointer for the browser.
+
 ![Shelf](capturas/estanteria.jpg)
 
 > The screenshots use fictional games with covers generated for the demo. Most of them show the Spanish interface.
@@ -113,6 +115,16 @@ sudo apt install ./estante-x_0.8.0_all.deb
 
 It installs the system Qt dependencies and adds **Estante X** and **Estante X Remote** to the menu. To update, install the `.deb` of the new version. To build it yourself: `./herramientas/construir-deb.sh` (the result goes to `dist/`).
 
+### Flatpak
+
+```bash
+flatpak install flathub org.kde.Sdk//6.9 com.riverbankcomputing.PyQt.BaseApp//6.9
+flatpak-builder --user --install --force-clean compilado flatpak/io.github.ArukouFX.EstanteX.yml
+flatpak run io.github.ArukouFX.EstanteX
+```
+
+Every release on GitHub also includes an `EstanteX-<version>.flatpak` file, installed with `flatpak install --user EstanteX-<version>.flatpak`. Inside Flatpak, games, Steam, Lutris, Heroic, ffmpeg and the screenshot tools run on the system through `flatpak-spawn --host`, so they must be installed on the computer. Playtime for games that detach from their launcher (some Wine games) can be less precise than with the regular package.
+
 ### Windows (untested)
 
 > The Windows version is ready but has not been tested on a real computer yet. If you try it, please open an issue describing what works and what does not.
@@ -145,6 +157,8 @@ With the `.deb` package: `sudo apt remove estante-x`. On Windows: **Settings > A
 
 ## Getting started
 
+The first time, the **welcome assistant** opens: language, theme, text size, how to use the controller and game import. You can repeat it from **Settings > System**.
+
 1. Open Estante X. The first time, **Who's playing?** appears: choose the profile created with your user name or create others. From then on it starts with the last profile used.
 2. If the shelf is empty, press **+** in the top bar.
 3. Choose **Import > From Steam**, **From Lutris** or **From Heroic**. Covers, descriptions and genres are downloaded in the background.
@@ -166,6 +180,58 @@ Games stand on their spines, like books. The selected one comes out of the shelf
 6. **All**
 
 Below it is the game card: status, source, genres, achievements earned, description, your note, time played, the last time you opened it and, if you entered it, how long it takes to complete and what percentage you have done.
+
+### Views: shelf, grid and list
+
+The library can be shown in three ways, from **Settings > Appearance > Library view** or **Quick menu > View**:
+
+- **3D shelf**: the classic view, with games standing on their spines.
+- **Grid**: one row of covers per shelf, like on consoles. Up and down change shelves.
+- **List**: shelves as tabs and each game in a row with its source, playtime, last session and status. Up and down go through the games; left and right change shelves.
+
+The view belongs to each profile.
+
+### Game details
+
+Press **Y** on a game (or **Options > Game details**) to see everything together: cover, status, genres and categories, description, your note, total playtime and the last 30 days, number of sessions, longest session, first and last session, the game's achievements, screenshots and save backups. From the details page you can play (**A**), mark it as a favorite (**X**), open the options (**Y**), the editor, screenshots and achievements.
+
+### Search and filters
+
+Search ignores case and accents, accepts words in any order and recognizes initials: `gtav` finds *Grand Theft Auto V*. The filter button in the bar (or **Quick menu > Filters**) narrows the library by platform, status, category, favorites or games that run well on Linux. Active filters are shown at the top left, with a button to clear them.
+
+### Settings and game editor
+
+**Settings** opens inside Estante X and works with the controller: up and down go through the options, left and right change the value, **A** toggles or opens the on-screen keyboard, **X** picks a file or folder, **LB/RB** change sections and **B** goes back. Changes apply right away. The sections are Appearance, Accessibility, Sound, Controller, Clips, Saves, Accounts and System.
+
+**Add game…** and **Edit…** use the same screen, with the General, Images and video, Performance, Saved games and Remove sections.
+
+### Themes
+
+Six themes are included: **Wooden bookcase**, **Neon**, **Minimalist**, **Modern console**, **Retro arcade** (with TV scanlines and 8-bit sounds) and **Light**. In **Settings > Appearance > Create or edit themes…** you create your own theme from the one in use: choose the shelf, the accent color, the second color, the background color and the typeface. The editor opens at the side so you see the changes on the shelf right away. Your themes are saved as `.json` files in `~/.config/estante-x/temas/` and can be copied to another computer.
+
+With **Accent color taken from the selected game's cover**, the accent follows each game's cover.
+
+### Accessibility
+
+In **Settings > Accessibility**: text size (small, normal, large or very large), high contrast and reduce motion (no box spins, dust or long transitions).
+
+### Controller pointer
+
+In the browser and in Estante X windows, the controller drives a pointer:
+
+| Controller | Action |
+|---|---|
+| Left stick | Move the pointer |
+| A | Click (hold to drag) |
+| Right stick | Scroll the page |
+| Hold LT | Slow pointer for precise aiming |
+| B | Back or close the window |
+
+The pointer snaps to nearby links and buttons. Speed, stick dead zone, scroll direction, snapping and vibration are changed in **Settings > Controller**. The D-pad still goes through links as before.
+
+### Notifications
+
+Notices and achievements are kept in **Quick menu > Notifications**, in case you missed them.
 
 ### Profiles
 
@@ -304,6 +370,8 @@ Uploading goes through the browser and not the YouTube API because Google locks 
 
 ### Playing from another computer (streaming)
 
+> Not available in version 1.0: it comes back in a future update.
+
 Estante X integrates with **Sunshine**, which streams the PC, and **Moonlight**, which receives it on a laptop, a phone or a TV:
 
 1. On the PC: `./herramientas/instalar-streaming.sh`. It installs Sunshine from the AUR, grants it capture permission, sets it up as a service, enables network discovery and remote power-on (Wake-on-LAN), and offers gpu-screen-recorder for clips.
@@ -357,6 +425,8 @@ Controls:
 You can also type with a physical keyboard.
 
 ### Remote control
+
+> Not available in version 1.0: it comes back in a future update.
 
 1. Turn it on in **Settings > Remote control**. A 6-digit PIN is generated.
 2. On the phone or laptop, connected to the same network, open the address shown there (for example `http://<your PC's IP>:8765`).
@@ -427,6 +497,8 @@ With Discord open on the PC, your status can show the game you opened from Estan
 
 ### Sync between computers
 
+> Not available in version 1.0: it comes back in a future update.
+
 For example, with the PC and the laptop: turn it on in **Settings > Sync** on each computer with the same code (the **Generate** button creates one). Profiles (with their PIN) are shared, along with their appearance settings, favorites, statuses, notes, play time, achievements and level; each computer keeps its own catalog, and games are matched by Steam ID or by name. Syncing happens at startup, when a game closes and every 5 minutes, or with **+ > Sync now**.
 
 If both computers have a profile with the same name, they are merged into one. For favorites, statuses, notes and settings the most recent change wins; sessions and achievements are added without duplicates. It uses the remote control port (8765/TCP by default) and 8764/UDP; each exchange is signed with the code.
@@ -490,7 +562,8 @@ The first start copies the catalog, settings, downloaded artwork and browser ses
 | Enter | A | Play |
 | Esc | B | Back, cancel loading |
 | F | X | Favorite |
-| Menu, O, right click | Y | Game options |
+| Menu, O, right click | | Game options |
+| | Y | Game details |
 | C | | Game screenshots and clips |
 | V | R3 | Display case |
 | R | | Roulette |
@@ -510,6 +583,7 @@ The first start copies the catalog, settings, downloaded artwork and browser ses
 | Shared catalog | `~/.config/estante-x/juegos.json` |
 | General settings | `~/.config/estante-x/config.json` |
 | Profile list | `~/.config/estante-x/perfiles.json` |
+| Your themes | `~/.config/estante-x/temas/` |
 | Each profile's data (favorites, time, notes, sessions, achievements, appearance, language) | `~/.config/estante-x/perfiles/<id>/` |
 | Background videos | `~/.local/share/estante-x/videos/` |
 | Interface translations | `estante_x/idiomas/textos.tsv` (in the code) |

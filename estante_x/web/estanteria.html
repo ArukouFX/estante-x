@@ -5,6 +5,7 @@
 <title>Estante X</title>
 <link rel="icon" href="icono.svg">
 <link rel="stylesheet" href="estanteria.css">
+<link rel="stylesheet" href="temas.css">
 </head>
 <body data-tema="madera" data-hora="noche">
 <div class="capa" id="base"></div>
@@ -37,6 +38,7 @@
     <label class="url solo-nav" id="url-caja"><span data-i="globo"></span><input id="url" placeholder="Buscar o escribir una dirección" spellcheck="false"><span class="carga-url"></span></label>
     <div class="sp solo-est"></div>
     <label class="buscar solo-est"><span data-i="lupa"></span><input id="q" placeholder="Buscar juego" spellcheck="false"></label>
+    <button class="ic solo-est" id="b-filtros" aria-label="Filtros" data-i="filtro"></button>
     <button class="ic solo-est" id="b-mas" aria-label="Añadir" data-i="mas"></button>
     <button class="ic solo-nav" id="b-pestana" aria-label="Pestaña nueva" data-i="mas"></button>
     <button class="nivel" id="b-nivel" aria-label="Logros">
@@ -75,7 +77,7 @@
 <div id="ayuda">
   <span data-t>Moverse</span> <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> · <span data-t>Jugar</span> <kbd>Enter</kbd> · <span data-t>Opciones</span> <kbd data-t>Menú</kbd><br>
   <span data-t>Favorito</span> <kbd>F</kbd> · <span data-t>Capturas</span> <kbd>C</kbd> · <span data-t>Música</span> <kbd>M</kbd> · <span data-t>Buscar</span> <kbd>Ctrl F</kbd><br>
-  <span class="solo-mando"><span data-t>Jugar</span><span class="xb a">A</span> <span data-t>Favorito</span><span class="xb x">X</span> <span data-t>Opciones</span><span class="xb y">Y</span> <span data-t>Estante</span><span class="xb lb">LB</span><span class="xb lb">RB</span> <span data-t>Menú</span><span class="xb lb">☰</span></span>
+  <span class="solo-mando"><span data-t>Jugar</span><span class="xb a">A</span> <span data-t>Favorito</span><span class="xb x">X</span> <span data-t>Ficha</span><span class="xb y">Y</span> <span data-t>Estante</span><span class="xb lb">LB</span><span class="xb lb">RB</span> <span data-t>Menú</span><span class="xb lb">☰</span></span>
 </div>
 <div id="vacio">
   <h1 data-t>Tu estantería está vacía</h1>
@@ -105,5 +107,7 @@
 <script src="extras.js"></script>
 <script src="complementos.js"></script>
 <script src="diagnostico.js"></script>
+<script src="ajustes.js"></script>
+<script src="coleccion.js"></script>
 </body>
 </html>

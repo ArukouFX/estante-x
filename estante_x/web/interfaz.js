@@ -122,6 +122,7 @@ UI.menuJuego = (ancla) => {
     ["completado", T("Completado")], ["abandonado", T("Abandonado")]];
   menu([
     { t: T("Jugar"), i: "play", accion: lanzar },
+    { t: T("Ficha del juego"), i: "juego", ex: "Y", accion: () => py("pedir", "ficha", j.id) },
     { t: T("Ver en vitrina"), i: "disco", ex: "V", accion: () => UI.vitrina() },
     { t: j.favorito ? T("Quitar de favoritos") : T("Marcar como favorito"), i: "estrella", accion: favorito },
     { t: T("Estado"), i: "bandera", ex: ESTADOS[j.estado] || "", sub: () => estados.map(([k, t]) =>
@@ -171,7 +172,7 @@ function menuMas(ancla) {
     { t: T("Copia de seguridad"), i: "respaldo", sub: [
       { t: T("Crear copia"), i: "descargar", accion: () => py("respaldo", "crear") },
       { t: T("Restaurar copia…"), i: "regreso", accion: () => py("respaldo", "restaurar") }] },
-    { t: T("Enviar biblioteca a Sunshine"), i: "movil", accion: () => py("sunshine") },
+    { t: T("Enviar biblioteca a Sunshine"), i: "movil", oculto: !ajustes.conectividad, accion: () => py("sunshine") },
     { t: T("Buscar actualizaciones"), i: "actualizar", accion: () => py("actualizar") },
     { t: T("Medir el rendimiento"), i: "rayo", ex: "F3", accion: () => EX.diagnostico() },
   ], ancla);
@@ -192,6 +193,9 @@ function menuRapido() {
   const nav = modo === "navegador";
   menu([
     { t: nav ? T("Escribir dirección") : T("Buscar juego"), i: nav ? "globo" : "lupa", accion: () => teclado.abrir(nav ? "url" : "buscar") },
+    { t: T("Filtros"), i: "filtro", oculto: nav, ex: hayFiltros() ? "•" : "", accion: () => menuFiltros() },
+    { t: T("Vista"), i: "cuadricula", oculto: nav, sub: () => [["estanteria", T("Estantería 3D")], ["cuadricula", T("Cuadrícula")], ["lista", T("Lista")]]
+        .map(([k, t]) => ({ t, check: coleccion.modo() === k, accion: () => py("ajusteCambiar", "", "vista", JSON.stringify(k)) })) },
     { t: nav ? T("Volver a la biblioteca") : T("Abrir el navegador"), i: nav ? "estante" : "globo", accion: () => cambiarModo(nav ? "estanteria" : "navegador") },
     { t: T("Añadir juego…"), i: "mas", oculto: nav, accion: () => py("anadir") },
     { t: T("Importar"), i: "caja", oculto: nav, sub: menuImportar },
@@ -206,7 +210,8 @@ function menuRapido() {
     { t: T("Logros"), i: "trofeo", accion: () => py("pedir", "logros", (actual() || {}).id || "") },
     { t: T("Capturas del juego"), i: "imagen", oculto: nav || !actual(), accion: () => py("pedir", "galeria", actual().id) },
     { t: T("Tomar captura ahora"), i: "camara", accion: () => py("tomarCaptura") },
-    { t: T("Control remoto"), i: "qr", accion: () => py("pedir", "remoto", "") },
+    { t: T("Notificaciones"), i: "campana", accion: () => historial.ver() },
+    { t: T("Control remoto"), i: "qr", oculto: !ajustes.conectividad, accion: () => py("pedir", "remoto", "") },
     "-",
     { t: T("Ajustes"), i: "ajustes", accion: () => py("ajustes") },
     { t: T("Energía"), i: "energia", sub: itemsEnergia },
@@ -215,7 +220,7 @@ function menuRapido() {
 
 /* ====================================================================== vistas */
 function vista(titulo, sub, html, opc = {}) {
-  const v = velo(false, () => capa.cerrar());
+  const v = velo(!!opc.claro, () => capa.cerrar());
   const el = crear("section", "vista", `<header><div><h2>${esc(titulo)}</h2><div class="sub">${sub || ""}</div></div>
     <div class="sp"></div><button class="ic" aria-label="Cerrar">${icono("x")}</button></header><div class="cuerpo">${html}</div>`);
   document.body.appendChild(el);
@@ -481,9 +486,12 @@ const teclado = (() => {
   let el = null, capa = null, destino = "", texto = "", may = false, sim = false, acento = false, extra = "";
   let f = 1, c = 0, filas = [];
 
-  function abrir(dest, inicial = "", ex = "") {
+  // alAceptar: función que recibe el texto (campos de los ajustes); titulo: lo que se está escribiendo
+  let alAceptar = null, tituloLibre = "";
+  function abrir(dest, inicial = "", ex = "", cb = null, titulo = "") {
     if (capa) capa.cerrar();
     destino = dest; texto = inicial; extra = ex; may = sim = acento = false; f = 1; c = 0;
+    alAceptar = cb; tituloLibre = titulo;
     el = crear("div");
     el.id = "teclado";
     document.body.appendChild(el);
@@ -518,7 +526,7 @@ const teclado = (() => {
   function pintar() {
     filas = teclasActuales();
     f = Math.min(f, filas.length - 1); c = Math.min(c, filas[f].length - 1);
-    el.innerHTML = `<div class="campo"><span class="dest">${NOMBRES[destino] || ""}</span><span class="txt">${esc(texto)}</span></div>` +
+    el.innerHTML = `<div class="campo"><span class="dest">${esc(NOMBRES[destino] || tituloLibre || "")}</span><span class="txt">${esc(texto)}</span></div>` +
       filas.map((r, fi) => `<div class="tfila">${r.map((k, ci) => {
         const ancha = k.length > 1 && k !== "⌫" && k !== "⇧";
         const cls = ["tecla", ancha ? "ancha" : "", k === "espacio" ? "espacio" : "", fi === f && ci === c ? "sel" : "",
@@ -558,9 +566,10 @@ const teclado = (() => {
     pintar();
   }
   function aceptar(enviar) {
-    const t = texto, d = destino, ex = extra;
+    const t = texto, d = destino, ex = extra, cb = alAceptar;
     cerrar();
-    if (d === "nota" || d === "horas" || d === "video") py("guardarCampo", d === "nota" ? "nota" : d, ex, t);
+    if (cb) cb(t);
+    else if (d === "nota" || d === "horas" || d === "video") py("guardarCampo", d === "nota" ? "nota" : d, ex, t);
     else if (d === "url") py("navIr", t);
     else if (d === "pagina") py("tecladoTexto", t, enviar);
     else if (d === "deseo") py("deseoBuscar", t);
@@ -645,6 +654,7 @@ function red() { $("ic-red").classList.toggle("off", !navigator.onLine); $("ic-r
 addEventListener("online", red); addEventListener("offline", red); red();
 
 $("b-mas").onclick = e => menuMas(e.currentTarget);
+$("b-filtros").onclick = e => menuFiltros(e.currentTarget);
 $("b-energia").onclick = e => menuEnergia(e.currentTarget);
 $("b-ajustes").onclick = () => py("ajustes");
 $("b-stats").onclick = () => py("pedir", "estadisticas", "");
@@ -715,7 +725,7 @@ function entrada(b, deMando) {
     case "rb": mover(1, 0); break;
     case "a": lanzar(); break;
     case "x": favorito(); break;
-    case "y": UI.menuJuego(); break;
+    case "y": if (actual()) py("pedir", "ficha", actual().id); break;
     case "menu": case "guia": menuRapido(); break;
     case "vista": cambiarModo("navegador"); break;
     case "l3": teclado.abrir("buscar", $("q").value); break;

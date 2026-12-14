@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ArukouFX.EstanteX</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Estante X</name>
+  <summary>Game library on a 3D shelf, made to be used with a controller</summary>
+  <summary xml:lang="es">Biblioteca de juegos en una estantería 3D, pensada para usarse con mando</summary>
+  <developer id="io.github.ArukouFX">
+    <name>Luis Felipe Carballo Lovato</name>
+  </developer>
+  <description>
+    <p>Estante X gathers your Steam, Lutris, Heroic and emulator games on a 3D shelf, a grid or a list.
+      Everything works with an Xbox controller, including a built-in browser with a controller pointer.</p>
+    <ul>
+      <li>Themes, including a theme editor</li>
+      <li>Achievements, statistics, screenshots and clips</li>
+      <li>Profiles, save backups and playtime tracking</li>
+      <li>Available in nine languages</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.ArukouFX.EstanteX.desktop</launchable>
+  <url type="homepage">https://github.com/ArukouFX/estante-x</url>
+  <url type="bugtracker">https://github.com/ArukouFX/estante-x/issues</url>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>gamepad</control>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <releases>
+    <release version="1.0.0" date="2026-12-14">
+      <description>
+        <p>Controller pointer for the browser and dialogs, in-app settings, themes and theme editor,
+          grid and list views, game detail page, search filters and a welcome assistant.</p>
+      </description>
+    </release>
+  </releases>
+</component>

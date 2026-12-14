@@ -12,6 +12,7 @@ from pathlib import Path
 
 WINDOWS = sys.platform == "win32"
 EMPAQUETADO = getattr(sys, "frozen", False)      # ejecutable de PyInstaller (Windows)
+FLATPAK = not WINDOWS and os.path.exists("/.flatpak-info")
 HOME = Path.home()
 
 if WINDOWS:                                      # pragma: no cover - solo en Windows
@@ -94,6 +95,42 @@ def comando_instalar(paquete):
     return nombre
 
 
+# ---------------------------------------------------------------- Flatpak
+# Dentro de Flatpak, los juegos y los programas del sistema (Steam, Lutris, ffmpeg, capturas,
+# apagado) están fuera de la caja de arena: se ejecutan en el equipo con flatpak-spawn --host.
+
+def anfitrion(args, cwd=None, env=None):
+    """Comando para ejecutar args en el sistema anfitrión (sin cambios fuera de Flatpak)."""
+    args = list(args)
+    if not FLATPAK:
+        return args
+    pre = ["flatpak-spawn", "--host"]
+    if cwd:
+        pre.append(f"--directory={cwd}")
+    if env:
+        for k, v in env.items():
+            if os.environ.get(k) != v:
+                pre.append(f"--env={k}={v}")
+    return pre + args
+
+
+_which = {}
+
+
+def which(programa):
+    """Ruta de un programa del sistema; dentro de Flatpak se busca en el anfitrión."""
+    if not FLATPAK:
+        return shutil.which(programa)
+    if programa not in _which:
+        try:
+            r = subprocess.run(["flatpak-spawn", "--host", "sh", "-c", 'command -v "$1"', "sh", programa],
+                               capture_output=True, text=True, timeout=5)
+            _which[programa] = r.stdout.strip() or None
+        except (OSError, subprocess.SubprocessError):
+            _which[programa] = None
+    return _which[programa]
+
+
 # ---------------------------------------------------------------- abrir, energía
 
 def abrir(objetivo):
@@ -120,7 +157,7 @@ def energia(accion):
         cmds = {"suspender": ["systemctl", "suspend"], "reiniciar": ["systemctl", "reboot"],
                 "apagar": ["systemctl", "poweroff"]}
     if accion in cmds:
-        subprocess.Popen(cmds[accion])
+        subprocess.Popen(anfitrion(cmds[accion]))
 
 
 # ---------------------------------------------------------------- comandos y procesos
@@ -148,6 +185,10 @@ def lanzar(args, cwd=None, env=None):
         extra["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP   # pragma: no cover
     else:
         extra["start_new_session"] = True
+    if FLATPAK:
+        # flatpak-spawn sigue vivo mientras el juego corre en el anfitrión: la partida se sigue por él
+        return subprocess.Popen(anfitrion(args, cwd, env), stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, **extra)
     return subprocess.Popen(args, cwd=cwd, env=env, stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL, **extra)
 
@@ -159,6 +200,8 @@ def procesos():
     hay sesiones, grupo es el proceso padre y Partida recorre la cadena de padres."""
     if WINDOWS:
         return _procesos_windows()
+    if FLATPAK:
+        return _procesos_anfitrion()
     out = []
     for d in os.scandir("/proc"):
         if not d.name.isdigit():
@@ -173,6 +216,24 @@ def procesos():
         except (OSError, ValueError, IndexError):
             continue
         out.append((int(d.name), args, sid, comm))
+    return out
+
+
+def _procesos_anfitrion():
+    """Procesos del equipo vistos desde Flatpak (la caja de arena tiene su propio /proc)."""
+    try:
+        r = subprocess.run(["flatpak-spawn", "--host", "ps", "-eo", "pid=,sid=,args="],
+                           capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    out = []
+    for linea in r.stdout.splitlines():
+        partes = linea.split(None, 2)
+        if len(partes) < 3 or not partes[0].isdigit():
+            continue
+        args = partes[2].split()
+        out.append((int(partes[0]), args, int(partes[1]) if partes[1].isdigit() else 0,
+                    os.path.basename(args[0])[:15] if args else ""))
     return out
 
 
@@ -256,17 +317,17 @@ def captura_pantalla(destino: Path):
         except (ImportError, OSError):
             return None
     opciones = []
-    if shutil.which("spectacle"):
+    if which("spectacle"):
         opciones.append(["spectacle", "-b", "-n", "-m", "-o", str(destino)])
-    if shutil.which("grim"):
+    if which("grim"):
         opciones.append(["grim", str(destino)])
-    if shutil.which("gnome-screenshot"):
+    if which("gnome-screenshot"):
         opciones.append(["gnome-screenshot", "-f", str(destino)])
-    if shutil.which("import"):
+    if which("import"):
         opciones.append(["import", "-window", "root", str(destino)])
     for cmd in opciones:
         try:
-            subprocess.run(cmd, timeout=15, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(anfitrion(cmd), timeout=15, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except (OSError, subprocess.SubprocessError):
             continue
         if destino.exists() and destino.stat().st_size > 0:
@@ -284,6 +345,6 @@ def sonido_obturador():
         return
     for f in ("/usr/share/sounds/freedesktop/stereo/camera-shutter.oga",
               "/usr/share/sounds/ocean/stereo/screen-capture.oga"):
-        if os.path.exists(f) and shutil.which("paplay"):
-            subprocess.Popen(["paplay", f], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if os.path.exists(f) and which("paplay"):
+            subprocess.Popen(anfitrion(["paplay", f]), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return

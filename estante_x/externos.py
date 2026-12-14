@@ -3,7 +3,6 @@
 
 import json
 import re
-import shutil
 import subprocess
 import time
 import unicodedata
@@ -171,7 +170,7 @@ def horas_estimadas(texto):
 def video_steam(appid, gid, segundos=90):
     """Descarga el tráiler principal de Steam como archivo local (Steam ya solo lo ofrece por
     transmisión DASH/HLS, que el navegador interno no reproduce directamente)."""
-    if not shutil.which("ffmpeg"):
+    if not plataforma.which("ffmpeg"):
         raise OSError(tr("Hace falta ffmpeg para guardar el tráiler de Steam"))
     d = _get(f"https://store.steampowered.com/api/appdetails?appids={appid}")
     pelis = d.get(str(appid), {}).get("data", {}).get("movies", [])
@@ -189,8 +188,8 @@ def video_steam(appid, gid, segundos=90):
         if u:
             intentos.append((u, VIDEOS_DIR / f"{gid}.{k}"))
     for url, dest in intentos:
-        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-t", str(segundos), "-i", url,
-                            "-map", "0:v:0", "-an", "-c", "copy", str(dest)],
+        r = subprocess.run(plataforma.anfitrion(["ffmpeg", "-y", "-loglevel", "error", "-t", str(segundos), "-i", url,
+                            "-map", "0:v:0", "-an", "-c", "copy", str(dest)]),
                            capture_output=True, timeout=300)
         if r.returncode == 0 and dest.exists() and dest.stat().st_size > 50_000:
             return str(dest)
@@ -213,12 +212,12 @@ def video_url(url, gid, segundos=120):
                     raise OSError(tr("El video pesa más de 300 MB"))
                 f.write(chunk)
         return str(dest)
-    if not shutil.which("yt-dlp"):
+    if not plataforma.which("yt-dlp"):
         raise OSError(tr("Para enlaces de YouTube y otros sitios instala yt-dlp: {comando}", comando=plataforma.comando_instalar("yt-dlp")))
     for viejo in VIDEOS_DIR.glob(f"{gid}.*"):
         viejo.unlink()
-    r = subprocess.run(["yt-dlp", "-q", "--no-playlist", "-f", "bv*[height<=1080][vcodec^=av01]/bv*[height<=1080]",
-                        "--download-sections", f"*0-{segundos}", "-o", str(VIDEOS_DIR / f"{gid}.%(ext)s"), url],
+    r = subprocess.run(plataforma.anfitrion(["yt-dlp", "-q", "--no-playlist", "-f", "bv*[height<=1080][vcodec^=av01]/bv*[height<=1080]",
+                        "--download-sections", f"*0-{segundos}", "-o", str(VIDEOS_DIR / f"{gid}.%(ext)s"), url]),
                        capture_output=True, text=True, timeout=600)
     hechos = list(VIDEOS_DIR.glob(f"{gid}.*"))
     if r.returncode != 0 or not hechos:

@@ -10,6 +10,8 @@ Um launcher de jogos para Linux e Windows que mostra sua biblioteca em uma estan
 
 Foi pensado para Arch Linux com KDE Plasma e funciona em qualquer distribuição com Python 3.10 ou superior e Qt 6; para Debian e Ubuntu há um pacote `.deb`. A versão para Windows está pronta, mas ainda não foi testada em um computador real. O controle remoto tem aplicativo para Android, Linux e Windows.
 
+> **Versão 1.0:** o controle remoto, o streaming com Sunshine e Moonlight e a sincronização entre computadores ficam ocultos nesta versão e voltam em uma atualização futura. Em troca, tudo funciona com o controle: as configurações, o editor de jogos e um ponteiro para o navegador.
+
 ![Estante](capturas/estanteria.jpg)
 
 > As capturas usam jogos fictícios com capas geradas para a demonstração. A maioria mostra a interface em espanhol.
@@ -113,6 +115,16 @@ sudo apt install ./estante-x_0.8.0_all.deb
 
 Ele instala as dependências do Qt do sistema e adiciona **Estante X** e **Estante X Remoto** ao menu. Para atualizar, instale o `.deb` da versão nova. Para gerar o pacote você mesmo: `./herramientas/construir-deb.sh` (o resultado fica em `dist/`).
 
+### Flatpak
+
+```bash
+flatpak install flathub org.kde.Sdk//6.9 com.riverbankcomputing.PyQt.BaseApp//6.9
+flatpak-builder --user --install --force-clean compilado flatpak/io.github.ArukouFX.EstanteX.yml
+flatpak run io.github.ArukouFX.EstanteX
+```
+
+Cada versão publicada no GitHub também inclui o arquivo `EstanteX-<versão>.flatpak`, que se instala com `flatpak install --user EstanteX-<versão>.flatpak`. Dentro do Flatpak, os jogos, Steam, Lutris, Heroic, ffmpeg e as ferramentas de captura são executados no sistema com `flatpak-spawn --host`, então precisam estar instalados no computador. O tempo de jogo dos títulos que se separam do seu inicializador (alguns do Wine) pode ser medido com menos precisão do que no pacote normal.
+
 ### Windows (não testado)
 
 > A versão para Windows está pronta, mas ainda não foi testada em um computador real. Se você testar, conte em uma issue o que funciona e o que não funciona.
@@ -145,6 +157,8 @@ Com o pacote `.deb`: `sudo apt remove estante-x`. No Windows: **Configurações 
 
 ## Primeiros passos
 
+Na primeira vez, abre o **assistente de boas-vindas**: idioma, tema, tamanho do texto, como usar o controle e importação de jogos. Ele pode ser repetido em **Configurações > Sistema**.
+
 1. Abra o Estante X. Na primeira vez aparece **Quem vai jogar?**: escolha o perfil criado com seu nome de usuário ou crie outros. Daí em diante ele inicia com o último perfil usado.
 2. Se a estante estiver vazia, toque em **+** na barra superior.
 3. Escolha **Importar > Do Steam**, **Do Lutris** ou **Do Heroic**. Capas, descrições e gêneros são baixados em segundo plano.
@@ -166,6 +180,58 @@ Os jogos ficam em pé, como livros. O escolhido sai da prateleira, gira para mos
 6. **Todos**
 
 Abaixo aparece a ficha do jogo: status, origem, gêneros, conquistas obtidas, descrição, sua nota, tempo jogado, última vez que você o abriu e, se você anotou, quanto tempo leva para completar e quantos por cento você já fez.
+
+### Visualizações: estante, grade e lista
+
+A biblioteca pode ser vista de três formas, em **Configurações > Aparência > Visualização da biblioteca** ou **Menu rápido > Visualização**:
+
+- **Estante 3D**: a visualização de sempre, com os jogos de lado.
+- **Grade**: uma fileira de capas por estante, como nos consoles. Cima e baixo mudam de estante.
+- **Lista**: as estantes como abas e cada jogo em uma linha com origem, tempo jogado, última sessão e estado. Cima e baixo percorrem os jogos; esquerda e direita mudam de estante.
+
+A visualização é de cada perfil.
+
+### Ficha do jogo
+
+Pressione **Y** sobre um jogo (ou **Opções > Ficha do jogo**) para ver tudo junto: capa, estado, gêneros e categorias, descrição, sua nota, tempo total e dos últimos 30 dias, número de sessões, sessão mais longa, primeira e última sessão, conquistas do jogo, capturas e cópias de jogos salvos. Pela ficha você joga (**A**), marca como favorito (**X**), abre as opções (**Y**), o editor, as capturas e as conquistas.
+
+### Busca e filtros
+
+A busca ignora maiúsculas e acentos, aceita as palavras em qualquer ordem e reconhece iniciais: `gtav` encontra *Grand Theft Auto V*. O botão de filtros da barra (ou **Menu rápido > Filtros**) limita a biblioteca por plataforma, estado, categoria, favoritos ou jogos que funcionam bem no Linux. Os filtros ativos aparecem no canto superior esquerdo, com um botão para limpá-los.
+
+### Configurações e editor de jogos
+
+**Configurações** abre dentro do Estante X e funciona com o controle: cima e baixo percorrem as opções, esquerda e direita mudam o valor, **A** ativa ou abre o teclado na tela, **X** escolhe um arquivo ou uma pasta, **LB/RB** mudam de seção e **B** volta. As mudanças são aplicadas na hora. As seções são Aparência, Acessibilidade, Som, Controle, Clipes, Salvos, Contas e Sistema.
+
+**Adicionar jogo…** e **Editar…** usam a mesma tela, com as seções Geral, Imagens e vídeo, Desempenho, Jogos salvos e Remover.
+
+### Temas
+
+Há seis temas incluídos: **Estante de madeira**, **Neon**, **Minimalista**, **Console moderno**, **Fliperama retrô** (com linhas de televisor e sons de 8 bits) e **Claro**. Em **Configurações > Aparência > Criar ou editar temas…** você cria um tema próprio a partir do que está em uso: escolhe a estante, a cor de destaque, a segunda cor, a cor de fundo e a tipografia. O editor abre de lado para ver as mudanças na estante na hora. Os temas próprios são salvos como arquivos `.json` em `~/.config/estante-x/temas/` e podem ser copiados para outro computador.
+
+Com **Cor de destaque tirada da capa do jogo escolhido**, o destaque acompanha a capa de cada jogo.
+
+### Acessibilidade
+
+Em **Configurações > Acessibilidade**: tamanho do texto (pequeno, normal, grande ou muito grande), alto contraste e reduzir animações (sem giro das caixas, poeira nem transições longas).
+
+### Ponteiro do controle
+
+No navegador e nas janelas do Estante X, o controle move um ponteiro:
+
+| Controle | Ação |
+|---|---|
+| Analógico esquerdo | Mover o ponteiro |
+| A | Clique (segurado, arrasta) |
+| Analógico direito | Rolar a página |
+| LT segurado | Ponteiro lento, para mirar com precisão |
+| B | Voltar ou fechar a janela |
+
+O ponteiro se aproxima sozinho de links e botões próximos. A velocidade, a zona morta dos analógicos, a direção da rolagem, a aproximação e a vibração são ajustadas em **Configurações > Controle**. O direcional continua percorrendo os links como antes.
+
+### Notificações
+
+Os avisos e conquistas ficam guardados em **Menu rápido > Notificações**, caso você não tenha visto.
 
 ### Perfis
 
@@ -304,6 +370,8 @@ O envio é feito pelo navegador e não pela API do YouTube porque o Google bloqu
 
 ### Jogar de outro computador (streaming)
 
+> Não disponível na versão 1.0: volta em uma atualização futura.
+
 O Estante X se integra ao **Sunshine**, que transmite o PC, e ao **Moonlight**, que o recebe em um notebook, celular ou TV:
 
 1. No PC: `./herramientas/instalar-streaming.sh`. Instala o Sunshine pelo AUR, dá a ele permissão de captura, o deixa como serviço, ativa a descoberta na rede e o ligar a distância (Wake-on-LAN), e oferece o gpu-screen-recorder para os clipes.
@@ -357,6 +425,8 @@ Controles:
 Você também pode digitar com o teclado físico.
 
 ### Controle remoto
+
+> Não disponível na versão 1.0: volta em uma atualização futura.
 
 1. Ative em **Configurações > Controle remoto**. É gerado um PIN de 6 dígitos.
 2. No celular ou notebook, conectados à mesma rede, abra o endereço mostrado ali (por exemplo `http://<IP do seu PC>:8765`).
@@ -427,6 +497,8 @@ Com o Discord aberto no PC, seu status pode mostrar o jogo aberto pelo Estante X
 
 ### Sincronização entre computadores
 
+> Não disponível na versão 1.0: volta em uma atualização futura.
+
 Por exemplo, com o PC e o notebook: ative em **Configurações > Sincronização** em cada computador com o mesmo código (o botão **Gerar** cria um). São compartilhados os perfis (com o PIN), os ajustes de aparência, favoritos, estados, notas, tempo jogado, conquistas e nível; cada computador mantém o próprio catálogo, e os jogos são reconhecidos pelo ID da Steam ou pelo nome. Sincroniza ao iniciar, ao fechar um jogo e a cada 5 minutos, ou com **+ > Sincronizar agora**.
 
 Se os dois computadores tiverem um perfil com o mesmo nome, eles viram um só. Em favoritos, estados, notas e ajustes vale a mudança mais recente; sessões e conquistas se somam sem repetir. Usa a porta do controle remoto (8765/TCP por padrão) e a 8764/UDP; cada troca é assinada com o código.
@@ -490,7 +562,8 @@ A primeira inicialização copia o catálogo, as configurações, a arte baixada
 | Enter | A | Jogar |
 | Esc | B | Voltar, cancelar o carregamento |
 | F | X | Favorito |
-| Menu, O, clique direito | Y | Opções do jogo |
+| Menu, O, clique direito | | Opções do jogo |
+| | Y | Ficha do jogo |
 | C | | Capturas e clipes do jogo |
 | V | R3 | Vitrine |
 | R | | Roleta |
@@ -510,6 +583,7 @@ A primeira inicialização copia o catálogo, as configurações, a arte baixada
 | Catálogo compartilhado | `~/.config/estante-x/juegos.json` |
 | Configurações gerais | `~/.config/estante-x/config.json` |
 | Lista de perfis | `~/.config/estante-x/perfiles.json` |
+| Temas próprios | `~/.config/estante-x/temas/` |
 | Dados de cada perfil (favoritos, tempo, notas, sessões, conquistas, aparência, idioma) | `~/.config/estante-x/perfiles/<id>/` |
 | Vídeos de fundo | `~/.local/share/estante-x/videos/` |
 | Traduções da interface | `estante_x/idiomas/textos.tsv` (no código) |

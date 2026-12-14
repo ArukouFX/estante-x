@@ -1,5 +1,21 @@
 # Cambios
 
+## 1.0.0 · Mando en todas partes, temas y nueva interfaz
+- Puntero del mando: en el navegador y en las ventanas de Estante X, el stick izquierdo mueve un puntero, A hace clic (mantenido, arrastra), el stick derecho desplaza y LT da precisión. El puntero se acerca solo a enlaces y botones, y en Wayland se dibuja dentro de la ventana. Velocidad, zona muerta, dirección del desplazamiento, acercamiento y vibración en Ajustes > Mando.
+- Las ventanas de aviso y de confirmación también se manejan con el mando (A acepta, B cancela, la cruceta cambia de botón).
+- Vibración del mando al abrir un juego y al ganar logros.
+- Ajustes rehechos dentro de Estante X: se recorren con la cruceta, los valores cambian con izquierda y derecha y todo se aplica al momento. El editor de juegos (añadir y editar) usa la misma pantalla. Ya no se abren ventanas de escritorio.
+- Temas: Consola moderna, Retro arcade (con líneas de televisor y sonidos de 8 bits) y Claro, además de Madera, Neón y Minimalista. Editor de temas propios (estantería, dos colores de acento, fondo y tipografía) con vista previa al momento; se guardan como archivos `.json` que se pueden compartir. Opción para tomar el color de acento de la portada del juego elegido.
+- Vistas de la biblioteca: estantería 3D, cuadrícula de portadas y lista con todos los datos.
+- Ficha completa del juego con Y: tiempo total y de los últimos 30 días, sesiones, sesión más larga, logros del juego, capturas y copias de partidas guardadas.
+- Búsqueda sin tildes, con palabras en cualquier orden e iniciales (`gtav`), y filtros por plataforma, estado, categoría, favoritos y compatibilidad con Linux.
+- Asistente de bienvenida: idioma, tema, tamaño del texto, uso del mando e importación de juegos.
+- Accesibilidad: tamaño del texto, alto contraste y reducir animaciones.
+- Historial de notificaciones en el menú rápido.
+- Flatpak (`flatpak/io.github.ArukouFX.EstanteX.yml`): los juegos y programas del sistema se ejecutan en el equipo con `flatpak-spawn --host`. Cada versión publicada incluye el archivo `.flatpak`.
+- El control remoto, el streaming con Sunshine y Moonlight y la sincronización entre equipos quedan ocultos hasta una actualización futura; su código se conserva. La aplicación de Android no se publica mientras tanto.
+- Nuevas pruebas de ajustes, temas, puntero, búsqueda y ejecución dentro de Flatpak.
+
 ## 0.9.0 · Fluidez, partidas guardadas, sincronización y más
 - Fluidez: la estantería dibuja solo las cajas cercanas a la cámara; las capas de luz ya no usan el modo de mezcla «screen» (que obligaba a recomponer toda la escena 3D en cada cuadro), el brillo de la caja elegida suena una sola vez y la guirnalda de Navidad parpadea sin recalcular su sombra. Sin tarjeta gráfica, el peor cuadro habitual pasó de 4,5 s a 0,5 s en las pruebas.
 - Diagnóstico de rendimiento con F3 (cuadros por segundo, peor cuadro, cajas dibujadas y si Chromium usa la tarjeta gráfica), con informe en `diagnostico.txt`. Modo ligero automático cuando no hay aceleración gráfica, o a mano en Ajustes > Sistema. Chromium ignora por defecto su lista de bloqueo de tarjetas gráficas.

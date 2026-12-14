@@ -1,0 +1,66 @@
+# Flatpak de Estante X.
+#   flatpak install flathub org.kde.Sdk//6.9 com.riverbankcomputing.PyQt.BaseApp//6.9
+#   flatpak-builder --user --install --force-clean compilado flatpak/io.github.ArukouFX.EstanteX.yml
+#   flatpak run io.github.ArukouFX.EstanteX
+#
+# Los juegos, Steam, Lutris, Heroic, ffmpeg y las herramientas de captura se ejecutan en el
+# sistema con flatpak-spawn --host (permiso org.freedesktop.Flatpak): Estante X los usa como si
+# estuviera instalado de forma normal.
+id: io.github.ArukouFX.EstanteX
+runtime: org.kde.Platform
+runtime-version: "6.9"
+sdk: org.kde.Sdk
+base: com.riverbankcomputing.PyQt.BaseApp
+base-version: "6.9"
+command: estante-x
+cleanup-commands:
+  - /app/cleanup-BaseApp.sh
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=all                    # mandos (evdev) y tarjeta gráfica
+  - --filesystem=home               # portadas, ROMs, bibliotecas de Steam y carpetas de juegos
+  - --talk-name=org.freedesktop.Flatpak
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --env=QTWEBENGINEPROCESS_PATH=/app/bin/QtWebEngineProcess
+modules:
+  - name: python3-evdev
+    buildsystem: simple
+    build-commands:
+      - pip3 install --no-index --no-build-isolation --prefix=/app .
+    sources:
+      - type: archive
+        url: https://files.pythonhosted.org/packages/63/fe/a17c106a1f4061ce83f04d14bcedcfb2c38c7793ea56bfb906a6fadae8cb/evdev-1.9.2.tar.gz
+        sha256: 5d3278892ce1f92a74d6bf888cc8525d9f68af85dbe336c95d1c87fb8f423069
+
+  - name: python3-pyyaml
+    buildsystem: simple
+    build-commands:
+      - pip3 install --no-index --no-build-isolation --prefix=/app .
+    sources:
+      - type: archive
+        url: https://files.pythonhosted.org/packages/54/ed/79a089b6be93607fa5cdaedf301d7dfb23af5f25c398d5ead2525b063e17/pyyaml-6.0.2.tar.gz
+        sha256: d584d9ec91ad65861cc08d42e834324ef890a082e591037abe114850ff7bbc3e
+
+  - name: estante-x
+    buildsystem: simple
+    build-commands:
+      - install -d /app/share/estante-x /app/bin
+      - cp -r estante_x /app/share/estante-x/
+      - install -m755 estante-x /app/share/estante-x/estante-x
+      - ln -s ../share/estante-x/estante-x /app/bin/estante-x
+      - install -Dm644 flatpak/io.github.ArukouFX.EstanteX.desktop /app/share/applications/io.github.ArukouFX.EstanteX.desktop
+      - install -Dm644 flatpak/io.github.ArukouFX.EstanteX.metainfo.xml /app/share/metainfo/io.github.ArukouFX.EstanteX.metainfo.xml
+      - install -Dm644 estante_x/web/icono.svg /app/share/icons/hicolor/scalable/apps/io.github.ArukouFX.EstanteX.svg
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - android
+          - dist
+          - compilado
+          - .flatpak-builder
