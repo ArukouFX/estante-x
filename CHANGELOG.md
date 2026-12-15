@@ -15,6 +15,7 @@
 - Flatpak (`flatpak/io.github.ArukouFX.EstanteX.yml`): los juegos y programas del sistema se ejecutan en el equipo con `flatpak-spawn --host`. Cada versión publicada incluye el archivo `.flatpak`.
 - El control remoto, el streaming con Sunshine y Moonlight y la sincronización entre equipos quedan ocultos hasta una actualización futura; su código se conserva. La aplicación de Android no se publica mientras tanto.
 - Nuevas pruebas de ajustes, temas, puntero, búsqueda y ejecución dentro de Flatpak.
+- Corrección: con el texto grande, el menú de energía (suspender, reiniciar, apagar, salir al escritorio) y otros menús quedaban fuera de la pantalla; los menús largos ahora tienen barra de desplazamiento y siguen la selección del mando. Los tamaños de texto «Pequeño» y «Muy grande» no tenían efecto.
 
 ## 0.9.0 · Fluidez, partidas guardadas, sincronización y más
 - Fluidez: la estantería dibuja solo las cajas cercanas a la cámara; las capas de luz ya no usan el modo de mezcla «screen» (que obligaba a recomponer toda la escena 3D en cada cuadro), el brillo de la caja elegida suena una sola vez y la guirnalda de Navidad parpadea sin recalcular su sombra. Sin tarjeta gráfica, el peor cuadro habitual pasó de 4,5 s a 0,5 s en las pruebas.

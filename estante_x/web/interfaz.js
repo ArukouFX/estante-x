@@ -59,20 +59,26 @@ function menu(items, ancla, opc = {}) {
     filas.push(f);
   }
   document.body.appendChild(el);
-  // posicion
+  // posicion: con un tamaño de texto mayor el menú tiene zoom, que agranda su tamaño y también
+  // multiplica left y top; las cuentas se hacen en píxeles de pantalla y se dividen por el zoom
+  const k = parseFloat(getComputedStyle(el).zoom) > 0 ? parseFloat(getComputedStyle(el).zoom) : 1;
+  el.style.maxHeight = (innerHeight - 24) / k + "px";
+  const w = el.offsetWidth * k, h = el.offsetHeight * k;
   const r = ancla instanceof Element ? ancla.getBoundingClientRect() : null;
-  let x = r ? (opc.lado ? r.right + 6 : r.right - el.offsetWidth) : ancla ? ancla.x : 0;
+  let x = r ? (opc.lado ? r.right + 6 : r.right - w) : ancla ? ancla.x : 0;
   let y = r ? (opc.lado ? r.top - 6 : r.bottom + 10) : ancla ? ancla.y : 0;
-  if (opc.centro) { x = (innerWidth - el.offsetWidth) / 2; y = 90; }
-  x = Math.max(12, Math.min(x, innerWidth - el.offsetWidth - 12));
-  y = Math.max(12, Math.min(y, innerHeight - el.offsetHeight - 12));
-  el.style.left = x + "px"; el.style.top = y + "px";
+  if (opc.centro) { x = (innerWidth - w) / 2; y = 90; }
+  if (opc.lado && r && x + w > innerWidth - 12) x = r.left - w - 6;   // submenú a la izquierda si no cabe
+  x = Math.max(12, Math.min(x, innerWidth - w - 12));
+  y = Math.max(12, Math.min(y, innerHeight - h - 12));
+  el.style.left = x / k + "px"; el.style.top = y / k + "px";
 
   let idx = -1;
   function marcar(i) {
     if (!filas.length) return;
     idx = (i + filas.length) % filas.length;
     filas.forEach((f, k) => f.classList.toggle("sel", k === idx));
+    filas[idx].scrollIntoView({ block: "nearest" });   // el menú tiene barra si no cabe en la pantalla
   }
   function activar(f) {
     const it = f._it;

@@ -89,8 +89,9 @@ body[data-fuente="condensada"] { font-family: "Oswald", "Roboto Condensed", "Not
 
 /* ---------------------------------------------------------------- accesibilidad */
 /* el tamaño del texto agranda los paneles y menús, no la estantería (para eso está la escala) */
+html[data-texto="pequeno"] :is(#info, #barra, #ayuda, #toasts, .vista, .menu, #teclado, #carga-texto) { zoom: .9; }
 html[data-texto="grande"] :is(#info, #barra, #ayuda, #toasts, .vista, .menu, #teclado, #carga-texto) { zoom: 1.15; }
-html[data-texto="enorme"] :is(#info, #barra, #ayuda, #toasts, .vista, .menu, #teclado, #carga-texto) { zoom: 1.32; }
+html[data-texto="muy_grande"] :is(#info, #barra, #ayuda, #toasts, .vista, .menu, #teclado, #carga-texto) { zoom: 1.32; }
 body.contraste { --texto: #ffffff; --texto2: rgba(255,255,255,.88); --cristal: rgba(0,0,0,.94); --borde: rgba(255,255,255,.55); }
 body.contraste[data-tema="claro"] { --texto: #000; --texto2: rgba(0,0,0,.85); --cristal: rgba(255,255,255,.97); --borde: rgba(0,0,0,.6); }
 body.contraste .btn, body.contraste .chip, body.contraste .tarjeta, body.contraste .mi, body.contraste .aj-item { border: 2px solid var(--borde) !important; }
